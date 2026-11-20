@@ -1,0 +1,31 @@
+import { NavLink, Outlet } from 'react-router';
+
+const navClass = ({ isActive }: { isActive: boolean }) =>
+  isActive ? 'nav-link active' : 'nav-link';
+
+export function Layout() {
+  return (
+    <div className="app">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <header className="app-header">
+        <NavLink to="/" className="brand" end>
+          <img src="./favicon.svg" alt="" width={22} height={22} />
+          Hardware Explorer
+        </NavLink>
+        <nav aria-label="Labs">
+          <NavLink to="/mcu" className={navClass}>
+            Microcontroller lab
+          </NavLink>
+          <NavLink to="/logic" className={navClass}>
+            Logic lab
+          </NavLink>
+        </nav>
+      </header>
+      <main id="main" className="app-main">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

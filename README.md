@@ -1,0 +1,66 @@
+# Hardware Explorer
+
+Learn how hardware works on the inside. Click any part of a real Arduino Uno, open its
+ATmega328P chip, and watch the blocks inside work while real code runs. A second lab turns
+Verilog into gates you can see and simulate. Everything runs in the browser.
+
+Project brief: <https://claude.ai/artifact/CHmqcPbhHWEkQkzE4vbg9j>
+
+## Getting started
+
+Requires Node.js 22 or newer.
+
+```sh
+npm install
+npm run dev          # start the dev server at http://localhost:5173
+```
+
+| Command                           | What it does                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`                     | Development server with hot reload                                           |
+| `npm run build`                   | Type-check and build the static site into `dist/`                            |
+| `npm run preview`                 | Serve the built site locally                                                 |
+| `npm test`                        | Unit tests (Vitest)                                                          |
+| `npm run test:e2e`                | Browser tests (Playwright); run `npx playwright install chromium` once first |
+| `npm run lint` / `npm run format` | ESLint / Prettier                                                            |
+| `npm run check:content`           | Validate everything in `content/`                                            |
+| `npm run check`                   | Lint, type-check, unit tests and content check together                      |
+
+## Project layout
+
+```
+app/          React app (TypeScript)
+  schemas/    Zod schemas for all content (shared with tools/)
+  routes/     One component per page
+  components/ Shared UI
+  lib/        Small helpers
+content/      Teaching content: datasheet registry, part cards, chip models, lessons
+tools/        Node scripts for content checks and offline asset pipelines
+tests/        unit/ (Vitest), e2e/ (Playwright), fixtures/
+public/       Static files copied as-is into the build
+```
+
+## Deploying
+
+Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and publishes
+it to GitHub Pages. In the repository settings, set **Pages → Source** to **GitHub Actions**.
+
+## Build progress
+
+| Phase                         | Status  |
+| ----------------------------- | ------- |
+| 0 · Setup                     | Done    |
+| 1 · Board explorer            | Next    |
+| 2 · Datasheets and part cards | Planned |
+| 3 · Ask (RAG)                 | Planned |
+| 4 · Chip explorer             | Planned |
+| 5 · Simulation                | Planned |
+| 6 · Live tracer               | Planned |
+| 7 · Guided tours, release 1   | Planned |
+| 8–9 · Logic lab, release 2    | Planned |
+| 10–11 · Extensions, release 3 | Planned |
+
+## Licence
+
+Code: MIT (`LICENSE`). Content in `content/`: CC BY-SA 4.0 (`content/LICENSE.md`).
+Third-party datasheets stay under their owners' terms.

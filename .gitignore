@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+*.log
+.env*
+!.env.example
+# Large generated assets (datasheet PDFs, models) are produced by tools/ scripts
+public/generated/
+tools/.cache/

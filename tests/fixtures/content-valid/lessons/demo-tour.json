@@ -1,0 +1,21 @@
+{
+  "id": "demo-tour",
+  "title": "Meet the demo board",
+  "lab": "mcu",
+  "board": "demo-board",
+  "summary": "A two-step tour used by the tests.",
+  "steps": [
+    {
+      "id": "intro",
+      "title": "The chip",
+      "body": "This is the chip.",
+      "actions": [{ "type": "select-part", "part": "demo-mcu" }]
+    },
+    {
+      "id": "port",
+      "title": "Port B",
+      "body": "Its pins live here.",
+      "actions": [{ "type": "open-block", "block": "port-b" }]
+    }
+  ]
+}

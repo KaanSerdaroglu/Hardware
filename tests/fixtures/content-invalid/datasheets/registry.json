@@ -1,0 +1,12 @@
+[
+  {
+    "id": "demo-mcu",
+    "title": "Demo MCU datasheet",
+    "manufacturer": "Example Corp",
+    "parts": ["DEMO1"],
+    "url": "https://example.com/demo-mcu.pdf",
+    "pages": 20,
+    "license": "link-only",
+    "licenseNote": "Fixture for tests only."
+  }
+]
