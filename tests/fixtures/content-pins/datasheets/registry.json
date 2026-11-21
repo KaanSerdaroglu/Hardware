@@ -1,0 +1,12 @@
+[
+  {
+    "id": "demo-doc",
+    "title": "Demo board schematic",
+    "manufacturer": "Example Corp",
+    "parts": ["DEMO"],
+    "url": "https://example.com/demo.pdf",
+    "pages": 2,
+    "license": "link-only",
+    "licenseNote": "Fixture for tests only."
+  }
+]

@@ -3,7 +3,7 @@
  *
  *   npm run build:board
  *
- * Input:  tools/sources/arduino-uno-rev3e/UNO-TH_Rev3e_Eagle.brd (Arduino, CC BY-SA)
+ * Input:  tools/sources/arduino-uno-rev3e/UNO-TH_Rev3e.brd (Arduino, CC BY-SA 4.0)
  * Output: content/boards/arduino-uno/board.json
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -22,14 +22,19 @@ type Wire = {
   curve?: number;
 };
 
-const SOURCE = 'tools/sources/arduino-uno-rev3e/UNO-TH_Rev3e_Eagle.brd';
-const SCHEMATIC = 'tools/sources/arduino-uno-rev3e/UNO-TH_Rev3e_Eagle.sch';
+const SOURCE = 'tools/sources/arduino-uno-rev3e/UNO-TH_Rev3e.brd';
+const SCHEMATIC = 'tools/sources/arduino-uno-rev3e/UNO-TH_Rev3e.sch';
 /** Chips whose pin names are copied from the schematic. */
 const NAMED_PIN_PARTS = ['ZU4', 'U3'];
 const OUT = 'content/boards/arduino-uno/board.json';
 
 /** Parts that exist in the CAD file but are not physical components. */
 const SKIP_PARTS = /^(FRAME\d*|FD\d+)$/;
+/**
+ * Packages that are not physical components: bare test pads on the bottom copper used by
+ * Arduino's production tester, plus the CAD origin marker.
+ */
+const SKIP_PACKAGES = new Set(['TP-SP']);
 /**
  * Silkscreen text left out of the model: credits, the web address and the product's
  * trademarked name and logo. Pin labels and other functional markings are kept.
@@ -213,10 +218,17 @@ function main() {
     for (const s of wireSegments(w)) silkLines.push([...s.map(round), round(w.width)] as never);
   }
 
+  const elements = arr<XmlNode>((board.elements as XmlNode).element);
+  const skipped = new Set(
+    elements
+      .filter((el) => SKIP_PARTS.test(String(el.name)) || SKIP_PACKAGES.has(String(el.package)))
+      .map((el) => String(el.name)),
+  );
+
   const parts: BoardGeometry['parts'] = [];
-  for (const el of arr<XmlNode>((board.elements as XmlNode).element)) {
+  for (const el of elements) {
     const refdes = String(el.name);
-    if (SKIP_PARTS.test(refdes)) continue;
+    if (skipped.has(refdes)) continue;
     const pkg = packages.get(`${el.library}/${el.package}`);
     if (!pkg) throw new Error(`package ${el.library}/${el.package} not found for ${refdes}`);
     const { angle, mirror } = parseRot(el.rot);
@@ -304,7 +316,7 @@ function main() {
   const nets: BoardGeometry['nets'] = [];
   for (const sig of arr<XmlNode>((board.signals as XmlNode).signal)) {
     const pads = arr<XmlNode>(sig.contactref)
-      .filter((c) => !SKIP_PARTS.test(String(c.element)))
+      .filter((c) => !skipped.has(String(c.element)))
       .map((c) => `${c.element}.${c.pad}`);
     if (pads.length >= 2) nets.push({ name: String(sig.name), pads });
     for (const w of wiresOf(sig.wire)) {
@@ -335,10 +347,10 @@ function main() {
   const geometry: BoardGeometry = {
     id: 'arduino-uno',
     source: {
-      file: 'UNO-TH_Rev3e_Eagle.brd',
-      license: 'CC BY-SA',
+      file: 'UNO-TH_Rev3e.brd',
+      license: 'CC BY-SA 4.0',
       attribution:
-        'Arduino UNO Rev3e reference design by Arduino (arduino.cc), via github.com/newmatik-old/zzz_uno',
+        'Arduino UNO Rev3 reference design by Arduino (arduino.cc), from the official CAD files A000066-cad-files.zip (github.com/arduino/docs-content)',
     },
     thickness: 1.6,
     outline: outline.map(([x, y]) => [round(x), round(y)]),

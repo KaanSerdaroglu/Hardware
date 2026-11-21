@@ -24,7 +24,17 @@ npm run dev          # start the dev server at http://localhost:5173
 | `npm run test:e2e`                | Browser tests (Playwright); run `npx playwright install chromium` once first |
 | `npm run lint` / `npm run format` | ESLint / Prettier                                                            |
 | `npm run check:content`           | Validate everything in `content/`                                            |
+| `npm run extract:datasheets`      | Extract datasheet page text into `tools/.cache/` (enables quote checks)      |
+| `npm run ask:evaluate`            | Ask: compare the downloaded search models (Python; see `docs/ask.md`)        |
+| `npm run ask:build`               | Ask: write the search index to `public/ask/`                                 |
 | `npm run check`                   | Lint, type-check, unit tests and content check together                      |
+
+## Working with Claude Code in a container
+
+`.devcontainer/` and `scripts/devcontainer.sh` run Claude Code in an isolated Docker container
+that sees only this folder, with outbound network limited to Anthropic, npm and GitHub. See
+[docs/devcontainer.md](docs/devcontainer.md). Project rules for Claude are in `CLAUDE.md`, and the
+current state of the work is in [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Project layout
 

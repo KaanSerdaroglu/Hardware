@@ -1,0 +1,9 @@
+# Python packages for the Ask (RAG) pipeline in tools/ask/.
+# Installed into /opt/ask-venv when the dev container image is built (see Dockerfile), wheels only
+# (--only-binary=:all:, so no package runs setup code at install time).
+#   onnxruntime  - Microsoft, https://github.com/microsoft/onnxruntime
+#   tokenizers   - Hugging Face, https://github.com/huggingface/tokenizers
+#   numpy        - NumPy developers, https://github.com/numpy/numpy
+onnxruntime==1.22.0
+tokenizers==0.21.1
+numpy==2.2.6

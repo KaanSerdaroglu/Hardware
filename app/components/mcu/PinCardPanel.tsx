@@ -1,16 +1,28 @@
 import { chipPinShortName, connectionsOf, RAIL_THRESHOLD, type BoardModel } from '../../lib/board';
+import { getPinCard } from '../../lib/pinCards';
+import type { Citation } from '../../schemas';
+import { CardBody } from './CardBody';
 
 type Props = {
   board: BoardModel;
   pinId: string;
   onSelectPart: (groupId: string) => void;
   onSelectPin: (pinId: string) => void;
+  onOpenCitation: (citation: Citation) => void;
   onClear: () => void;
 };
 
-export function PinCardPanel({ board, pinId, onSelectPart, onSelectPin, onClear }: Props) {
+export function PinCardPanel({
+  board,
+  pinId,
+  onSelectPart,
+  onSelectPin,
+  onOpenCitation,
+  onClear,
+}: Props) {
   const pin = board.pinById.get(pinId);
   if (!pin) return null;
+  const card = getPinCard(board.parts.board, pinId);
   const header = board.groupByRefdes.get(pin.refdes);
   const connections = connectionsOf(board, pin);
   const isRail = connections.length > RAIL_THRESHOLD;
@@ -103,7 +115,11 @@ export function PinCardPanel({ board, pinId, onSelectPart, onSelectPin, onClear 
         )}
       </dl>
 
-      <p className="part-body pending">The explanation for this pin hasn't been written yet.</p>
+      {card ? (
+        <CardBody body={card.body} citations={card.citations} onOpenCitation={onOpenCitation} />
+      ) : (
+        <p className="part-body pending">The explanation for this pin hasn't been written yet.</p>
+      )}
 
       <button type="button" className="text-button" onClick={onClear}>
         Clear selection

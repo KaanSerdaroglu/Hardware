@@ -1,1 +1,48 @@
-[]
+[
+  {
+    "id": "arduino-uno-rev3-schematic",
+    "title": "Arduino UNO Rev3 schematic",
+    "manufacturer": "Arduino",
+    "parts": ["Arduino UNO Rev3"],
+    "url": "https://github.com/arduino/docs-content/blob/main/content/hardware/uno/boards/uno-rev3/downloads/A000066-schematics.pdf",
+    "file": "datasheets/arduino-uno-rev3-schematic.pdf",
+    "pages": 2,
+    "sha256": "2c1041200352485393108e03c5117a07d4ea03954654485526c2c56cd01f7a42",
+    "license": "redistributable",
+    "licenseNote": "Arduino reference design, Creative Commons Attribution-ShareAlike 4.0 (stated on page 2 of the PDF)."
+  },
+  {
+    "id": "arduino-uno-rev3-pinout",
+    "title": "Arduino UNO Rev3 full pinout",
+    "manufacturer": "Arduino",
+    "parts": ["Arduino UNO Rev3"],
+    "url": "https://github.com/arduino/docs-content/blob/main/content/hardware/uno/boards/uno-rev3/downloads/A000066-full-pinout.pdf",
+    "file": "datasheets/arduino-uno-rev3-pinout.pdf",
+    "revision": "Last update: 12 Nov, 2026",
+    "pages": 5,
+    "sha256": "66b56b7b48acbb8215089756670e1a924abcf934e755baee7056fbc0ff0fb865",
+    "license": "redistributable",
+    "licenseNote": "Arduino documentation, Creative Commons Attribution-ShareAlike 4.0 (stated on page 1 of the PDF)."
+  },
+  {
+    "id": "atmega328p",
+    "title": "ATmega48A/PA/88A/PA/168A/PA/328/P datasheet",
+    "manufacturer": "Microchip",
+    "parts": [
+      "ATmega328P",
+      "ATmega328",
+      "ATmega168A",
+      "ATmega168PA",
+      "ATmega88A",
+      "ATmega88PA",
+      "ATmega48A",
+      "ATmega48PA"
+    ],
+    "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+    "revision": "DS40002061B",
+    "pages": 653,
+    "sha256": "2d0513421f5bb82a5bcef015228d5412f0d9b4ada0c1356b7ded734e4c931e21",
+    "license": "link-only",
+    "licenseNote": "Copyright Microchip Technology. Not hosted with the app; links to the copy Arduino publishes, and quotes only short excerpts."
+  }
+]

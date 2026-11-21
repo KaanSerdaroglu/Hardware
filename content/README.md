@@ -10,12 +10,21 @@ and fails if any claim lacks a citation or cites a page that does not exist.
 | `boards/<id>/parts.json` | How the board's parts are named and grouped; one group becomes one part card | JSON, `BoardPartsSchema` |
 | `datasheets/registry.json` | Every datasheet the project uses, its URL, page count and licence | JSON, `DatasheetRegistrySchema` |
 | `parts/<board>/<id>.md` | One card per part group (what it is, why it is there); the id matches a group in `parts.json` | Markdown with YAML front matter, `PartCardMetaSchema` |
+| `pins/<board>/<id>.md` | One card per header signal; `pins` lists the header pins it explains (`"IOH.6"`), and every header pin has exactly one card | Markdown with YAML front matter, `PinCardMetaSchema` |
 | `chips/<id>.json` | A chip's internal blocks, registers, bits and pins | JSON, `ChipModelSchema` |
 | `lessons/<id>.json` | Guided tours | JSON, `TourSchema` |
 
 Rules:
 
 - File names match the `id` inside the file.
-- Every part card, block and register cites at least one datasheet page.
+- Every part card, pin card, block and register cites at least one datasheet page.
+- Card text is plain paragraphs separated by blank lines. Every paragraph ends with markers such
+  as `[1]` or `[1, 3]`, numbered in the order of the card's `citations`, and every citation is
+  used at least once.
+- A citation's `page` is the PDF page number (as a PDF viewer counts), not the printed label.
+  `quote` is a short verbatim excerpt from that page; the viewer marks it in the PDF. After
+  `npm run extract:datasheets`, `npm run check:content` also checks that each quote is really on
+  its page.
+- Facts about the board cite Arduino's schematic or pinout; facts about a chip cite its datasheet.
 - `status: draft` until the text has been checked against the cited pages; then `checked`.
 - Files starting with `_` are ignored (use them for notes and templates).

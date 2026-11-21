@@ -1,0 +1,21 @@
+# Hosts the container may reach. Everything else is blocked by init-firewall.sh.
+# One host per line; lines starting with # are ignored. GitHub's address ranges are added
+# separately from api.github.com/meta.
+#
+# Claude Code (from https://code.claude.com/docs/en/network-config)
+api.anthropic.com
+claude.ai
+claude.com
+platform.claude.com
+downloads.claude.ai
+code.claude.com
+#
+# npm packages for the project (only after you approve each new one)
+registry.npmjs.org
+# Sigstore's public key metadata, read by `npm audit signatures` to verify package provenance
+tuf-repo-cdn.sigstore.dev
+#
+# GitHub hosts not covered by the published GitHub ranges
+raw.githubusercontent.com
+objects.githubusercontent.com
+codeload.github.com

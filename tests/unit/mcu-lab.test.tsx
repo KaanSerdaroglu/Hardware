@@ -92,4 +92,29 @@ describe('Microcontroller lab', () => {
     fireEvent.click(screen.getByRole('button', { name: /SDA on IOH/ }));
     expect(screen.getByTestId('location')).toHaveTextContent('/mcu?pin=IOH.9');
   });
+
+  it('shows a written part card with its sources', () => {
+    renderLab('/mcu?part=atmega328p');
+    expect(screen.queryByText(/hasn't been written yet/)).not.toBeInTheDocument();
+    expect(screen.getByText(/keeps the program in 32 KB of flash/)).toBeInTheDocument();
+    const sources = screen.getByRole('region', { name: 'Sources' });
+    expect(within(sources).getAllByRole('listitem')).toHaveLength(7);
+    // The Microchip datasheet is link-only: it opens the official PDF at the cited page.
+    const link = within(sources).getAllByRole('link', { name: /ATmega48A.*page 303/ })[0]!;
+    expect(link).toHaveAttribute('href', expect.stringMatching(/DS40002061B\.pdf#page=303$/));
+    expect(link).toHaveAttribute('target', '_blank');
+    // Arduino's schematic is hosted with the app, so it opens in the viewer instead.
+    expect(
+      within(sources).getAllByRole('button', { name: /Arduino UNO Rev3 schematic, page 1/ }),
+    ).not.toHaveLength(0);
+  });
+
+  it('shows a pin card shared by several pins', () => {
+    renderLab('/mcu?pin=ICSP.3');
+    expect(screen.getByRole('heading', { level: 2, name: 'SCK' })).toBeInTheDocument();
+    expect(screen.getByText(/D13 is the ATmega328P's pin PB5/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Source 1: Arduino UNO Rev3 full pinout, page 1/ }),
+    ).toBeInTheDocument();
+  });
 });

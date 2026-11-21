@@ -1,0 +1,55 @@
+{
+  "embedders": [
+    {
+      "id": "bge-small-en-v1.5",
+      "source": "https://huggingface.co/BAAI/bge-small-en-v1.5",
+      "license": "MIT",
+      "pooling": "cls",
+      "queryPrefix": "Represent this sentence for searching relevant passages: ",
+      "maxTokens": 512
+    },
+    {
+      "id": "snowflake-arctic-embed-s",
+      "source": "https://huggingface.co/Snowflake/snowflake-arctic-embed-s",
+      "license": "Apache-2.0",
+      "pooling": "cls",
+      "queryPrefix": "Represent this sentence for searching relevant passages: ",
+      "maxTokens": 512
+    },
+    {
+      "id": "mdbr-leaf-ir",
+      "source": "https://huggingface.co/MongoDB/mdbr-leaf-ir",
+      "license": "Apache-2.0",
+      "pooling": "model",
+      "queryPrefix": "Represent this sentence for searching relevant passages: ",
+      "maxTokens": 512,
+      "externalData": "model_quantized.onnx_data"
+    }
+  ],
+  "rerankers": [
+    {
+      "id": "ms-marco-MiniLM-L6-v2",
+      "source": "https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2",
+      "license": "Apache-2.0",
+      "maxTokens": 512
+    },
+    {
+      "id": "ettin-reranker-17m-v1",
+      "source": "https://huggingface.co/cross-encoder/ettin-reranker-17m-v1",
+      "license": "Apache-2.0",
+      "maxTokens": 512
+    },
+    {
+      "id": "ettin-reranker-32m-v1",
+      "source": "https://huggingface.co/cross-encoder/ettin-reranker-32m-v1",
+      "license": "Apache-2.0",
+      "maxTokens": 512
+    }
+  ],
+  "search": {
+    "candidates": 20,
+    "results": 5,
+    "rrfK": 60,
+    "bm25": { "k1": 1.2, "b": 0.75 }
+  }
+}

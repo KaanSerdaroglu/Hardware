@@ -14,12 +14,15 @@ export function Layout() {
           <img src="./favicon.svg" alt="" width={22} height={22} />
           <span className="brand-name">Hardware Explorer</span>
         </NavLink>
-        <nav aria-label="Labs" className="app-nav">
+        <nav aria-label="Main" className="app-nav">
           <NavLink to="/mcu" className={navClass}>
             Microcontroller lab
           </NavLink>
           <NavLink to="/logic" className={navClass}>
             Logic lab
+          </NavLink>
+          <NavLink to="/ask" className={navClass}>
+            Ask
           </NavLink>
         </nav>
       </header>

@@ -17,7 +17,7 @@ describe('App shell', () => {
   it('shows both labs on the home page', () => {
     renderAt('/');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/inside/i);
-    expect(screen.getByRole('navigation', { name: 'Labs' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /microcontroller lab/i }).length).toBeGreaterThan(0);
   });
 

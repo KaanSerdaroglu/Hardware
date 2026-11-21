@@ -22,6 +22,11 @@ export const DatasheetDocSchema = z.object({
   /** Document revision as printed on the datasheet, e.g. "DS40002061B". */
   revision: z.string().min(1).optional(),
   pages: z.number().int().positive(),
+  /** SHA-256 of the exact PDF the citations were checked against. */
+  sha256: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
   license: DatasheetLicenseSchema,
   licenseNote: z.string().min(1),
 });

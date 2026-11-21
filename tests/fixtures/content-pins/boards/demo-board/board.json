@@ -1,0 +1,30 @@
+{
+  "id": "demo-board",
+  "source": { "file": "demo.brd", "license": "CC0", "attribution": "Test fixture" },
+  "thickness": 1.6,
+  "outline": [
+    [0, 0],
+    [10, 0],
+    [10, 10]
+  ],
+  "holes": [],
+  "traces": { "top": [], "bottom": [] },
+  "vias": [],
+  "silkLines": [],
+  "silkText": [],
+  "parts": [
+    {
+      "refdes": "H1",
+      "value": "",
+      "package": "1X03",
+      "x": 5,
+      "y": 5,
+      "rot": 0,
+      "side": "top",
+      "bounds": [-4, -1, 4, 1],
+      "pads": []
+    }
+  ],
+  "nets": [],
+  "pinNames": {}
+}

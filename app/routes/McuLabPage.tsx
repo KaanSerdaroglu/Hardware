@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { BoardViewport } from '../components/mcu/BoardViewport';
 import { PartCardPanel } from '../components/mcu/PartCardPanel';
 import { PartList } from '../components/mcu/PartList';
 import { PinCardPanel } from '../components/mcu/PinCardPanel';
 import { connectionsOf, RAIL_THRESHOLD, unoBoard } from '../lib/board';
+import type { Citation } from '../schemas';
+
+// PDF.js is large, so the viewer loads the first time a source is opened.
+const DatasheetViewer = lazy(() => import('../components/datasheet/DatasheetViewer'));
 
 export function McuLabPage() {
   const board = unoBoard;
@@ -14,6 +18,7 @@ export function McuLabPage() {
     !selectedPin && board.groupById.has(params.get('part') ?? '') ? params.get('part') : null;
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
   const [hoveredPin, setHoveredPin] = useState<string | null>(null);
+  const [citation, setCitation] = useState<Citation | null>(null);
 
   const select = useCallback(
     (groupId: string | null) => {
@@ -49,11 +54,12 @@ export function McuLabPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') select(null);
+      // While a source is open, Escape closes the viewer (a modal dialog) instead.
+      if (e.key === 'Escape' && !citation) select(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [select]);
+  }, [select, citation]);
 
   const selectedRefdes = useMemo(
     () => (selectedId ? (board.groupById.get(selectedId)?.refdes ?? []) : []),
@@ -94,6 +100,7 @@ export function McuLabPage() {
             pinId={selectedPin}
             onSelectPart={select}
             onSelectPin={selectPin}
+            onOpenCitation={setCitation}
             onClear={() => select(null)}
           />
         ) : (
@@ -101,10 +108,16 @@ export function McuLabPage() {
             board={board}
             selectedId={selectedId}
             onSelectPin={selectPin}
+            onOpenCitation={setCitation}
             onClear={() => select(null)}
           />
         )}
       </aside>
+      {citation && (
+        <Suspense fallback={null}>
+          <DatasheetViewer citation={citation} onClose={() => setCitation(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }

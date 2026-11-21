@@ -1,14 +1,17 @@
 import { CATEGORY_LABEL, type BoardModel } from '../../lib/board';
 import { getPartCard } from '../../lib/partCards';
+import type { Citation } from '../../schemas';
+import { CardBody } from './CardBody';
 
 type Props = {
   board: BoardModel;
   selectedId: string | null;
   onSelectPin: (pinId: string) => void;
+  onOpenCitation: (citation: Citation) => void;
   onClear: () => void;
 };
 
-export function PartCardPanel({ board, selectedId, onSelectPin, onClear }: Props) {
+export function PartCardPanel({ board, selectedId, onSelectPin, onOpenCitation, onClear }: Props) {
   const group = selectedId ? board.groupById.get(selectedId) : undefined;
 
   if (!group) {
@@ -94,11 +97,7 @@ export function PartCardPanel({ board, selectedId, onSelectPin, onClear }: Props
       })}
 
       {card ? (
-        <div className="part-body">
-          {card.body.split(/\n\s*\n/).map((para, i) => (
-            <p key={i}>{para}</p>
-          ))}
-        </div>
+        <CardBody body={card.body} citations={card.citations} onOpenCitation={onOpenCitation} />
       ) : (
         <p className="part-body pending">The explanation for this part hasn't been written yet.</p>
       )}

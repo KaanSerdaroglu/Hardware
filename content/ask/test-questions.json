@@ -1,0 +1,546 @@
+[
+  {
+    "id": "q01",
+    "question": "How much flash memory does the ATmega328P have for programs?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 1
+      },
+      {
+        "doc": "atmega328p",
+        "page": 16
+      }
+    ]
+  },
+  {
+    "id": "q02",
+    "question": "How much RAM does the ATmega328P have for variables?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 1
+      },
+      {
+        "doc": "atmega328p",
+        "page": 16
+      }
+    ]
+  },
+  {
+    "id": "q03",
+    "question": "How many times can the EEPROM be rewritten before it wears out?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 1
+      },
+      {
+        "doc": "atmega328p",
+        "page": 29
+      }
+    ]
+  },
+  {
+    "id": "q04",
+    "question": "What supply voltage range does the ATmega328P accept?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "id": "q05",
+    "question": "How fast can the ATmega328P be clocked at 5 volts?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "id": "q06",
+    "question": "What temperature range is the chip rated for?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "id": "q07",
+    "question": "How many analog inputs does the 28-pin package have?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 2
+      },
+      {
+        "doc": "atmega328p",
+        "page": 16
+      },
+      {
+        "doc": "atmega328p",
+        "page": 246
+      }
+    ]
+  },
+  {
+    "id": "q08",
+    "question": "What resolution does the analog-to-digital converter have?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 2
+      },
+      {
+        "doc": "atmega328p",
+        "page": 16
+      },
+      {
+        "doc": "atmega328p",
+        "page": 246
+      }
+    ]
+  },
+  {
+    "id": "q09",
+    "question": "What is the AREF pin used for?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": "q10",
+    "question": "Why should AVCC be connected through a filter when the ADC is used?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": "q11",
+    "question": "Which reference voltages can the ADC measure against?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 246
+      },
+      {
+        "doc": "atmega328p",
+        "page": 257
+      }
+    ]
+  },
+  {
+    "id": "q12",
+    "question": "What happens when the RESET pin is pulled low?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 13
+      },
+      {
+        "doc": "atmega328p",
+        "page": 58
+      }
+    ]
+  },
+  {
+    "id": "q13",
+    "question": "Can the reset pin be used as an ordinary I/O pin?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 13
+      },
+      {
+        "doc": "atmega328p",
+        "page": 95
+      }
+    ]
+  },
+  {
+    "id": "q14",
+    "question": "What does the brown-out detector do?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 58
+      }
+    ]
+  },
+  {
+    "id": "q15",
+    "question": "What can the watchdog timer do and how long can its timeout be?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 60
+      }
+    ]
+  },
+  {
+    "id": "q16",
+    "question": "Which pin does the USART send serial data on?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 97
+      },
+      {
+        "doc": "atmega328p",
+        "page": 98
+      }
+    ]
+  },
+  {
+    "id": "q17",
+    "question": "Which pin receives serial data?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 97
+      },
+      {
+        "doc": "atmega328p",
+        "page": 99
+      }
+    ]
+  },
+  {
+    "id": "q18",
+    "question": "Which pin carries the SPI clock?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 91
+      },
+      {
+        "doc": "atmega328p",
+        "page": 92
+      }
+    ]
+  },
+  {
+    "id": "q19",
+    "question": "Which pins does the I2C two-wire interface use?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 94
+      },
+      {
+        "doc": "atmega328p",
+        "page": 95
+      }
+    ]
+  },
+  {
+    "id": "q20",
+    "question": "Which pins can trigger the external interrupts INT0 and INT1?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 79
+      },
+      {
+        "doc": "atmega328p",
+        "page": 97
+      },
+      {
+        "doc": "atmega328p",
+        "page": 98
+      }
+    ]
+  },
+  {
+    "id": "q21",
+    "question": "Which pin is the input capture pin of Timer/Counter1?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 93
+      }
+    ]
+  },
+  {
+    "id": "q22",
+    "question": "How do I turn on the internal pull-up resistor of an input pin?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 85
+      }
+    ]
+  },
+  {
+    "id": "q23",
+    "question": "Which register bit decides whether a port pin is an input or an output?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 85
+      }
+    ]
+  },
+  {
+    "id": "q24",
+    "question": "What is the absolute maximum DC current per I/O pin?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 308
+      },
+      {
+        "doc": "atmega328p",
+        "page": 322
+      }
+    ]
+  },
+  {
+    "id": "q25",
+    "question": "How can the flash be programmed over the SPI pins?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 303
+      }
+    ]
+  },
+  {
+    "id": "q26",
+    "question": "What does the analog comparator compare?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 243
+      }
+    ]
+  },
+  {
+    "id": "q27",
+    "question": "Which timers does the ATmega328P have?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 1
+      },
+      {
+        "doc": "atmega328p",
+        "page": 16
+      }
+    ]
+  },
+  {
+    "id": "q28",
+    "question": "How does fast PWM mode work?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 108
+      },
+      {
+        "doc": "atmega328p",
+        "page": 132
+      },
+      {
+        "doc": "atmega328p",
+        "page": 156
+      }
+    ]
+  },
+  {
+    "id": "q29",
+    "question": "How is the USART baud rate register value calculated?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 182
+      },
+      {
+        "doc": "atmega328p",
+        "page": 205
+      }
+    ]
+  },
+  {
+    "id": "q30",
+    "question": "What keeps running in Idle sleep mode?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 16
+      },
+      {
+        "doc": "atmega328p",
+        "page": 49
+      }
+    ]
+  },
+  {
+    "id": "q31",
+    "question": "Should the two capacitors next to a crystal have the same value?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 38
+      },
+      {
+        "doc": "atmega328p",
+        "page": 40
+      }
+    ]
+  },
+  {
+    "id": "q32",
+    "question": "Can a ceramic resonator be used instead of a quartz crystal?",
+    "expected": [
+      {
+        "doc": "atmega328p",
+        "page": 38
+      },
+      {
+        "doc": "atmega328p",
+        "page": 39
+      }
+    ]
+  },
+  {
+    "id": "q33",
+    "question": "What voltage should I connect to the VIN pin?",
+    "expected": [
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 1
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 3
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 4
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "id": "q34",
+    "question": "How much current can the 3.3 V pin supply?",
+    "expected": [
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 1
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 3
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 4
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "id": "q35",
+    "question": "How much current can one digital pin on the Uno supply?",
+    "expected": [
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 1
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 3
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 4
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "id": "q36",
+    "question": "How do I stop the Uno from resetting every time the serial port opens?",
+    "expected": [
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "id": "q37",
+    "question": "What do CIPO and COPI mean?",
+    "expected": [
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 1
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 3
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 4
+      },
+      {
+        "doc": "arduino-uno-rev3-pinout",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "id": "q38",
+    "question": "What protects the USB port from too much current?",
+    "expected": [
+      {
+        "doc": "arduino-uno-rev3-schematic",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "id": "q39",
+    "question": "Which regulator makes the 5 V supply on the Uno?",
+    "expected": [
+      {
+        "doc": "arduino-uno-rev3-schematic",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "id": "q40",
+    "question": "Which resonator clocks the ATmega328P on the Uno?",
+    "expected": [
+      {
+        "doc": "arduino-uno-rev3-schematic",
+        "page": 1
+      }
+    ]
+  }
+]

@@ -5,6 +5,7 @@ import { HomePage } from './routes/HomePage';
 import { LogicLabPage } from './routes/LogicLabPage';
 import { NotFoundPage } from './routes/NotFoundPage';
 
+const AskPage = lazy(() => import('./routes/AskPage').then((m) => ({ default: m.AskPage })));
 const McuLabPage = lazy(() =>
   import('./routes/McuLabPage').then((m) => ({ default: m.McuLabPage })),
 );
@@ -23,6 +24,14 @@ export function App() {
           }
         />
         <Route path="logic/*" element={<LogicLabPage />} />
+        <Route
+          path="ask"
+          element={
+            <Suspense fallback={<p className="page placeholder">Loading Ask…</p>}>
+              <AskPage />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

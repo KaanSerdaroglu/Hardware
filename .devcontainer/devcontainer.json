@@ -1,0 +1,48 @@
+{
+  // For VS Code (Dev Containers extension) or any editor that supports the Dev Containers spec.
+  // Without an editor, use ./scripts/devcontainer.sh instead; both share the same image and volumes.
+  "name": "Hardware Explorer",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "CLAUDE_CODE_VERSION": "latest",
+      // Keep equal to @playwright/test in package-lock.json.
+      "PLAYWRIGHT_VERSION": "1.65.1",
+      "TZ": "${localEnv:TZ:Europe/London}"
+    }
+  },
+  // NET_ADMIN/NET_RAW are for the firewall; Chromium needs more shared memory than Docker's 64 MB.
+  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW", "--shm-size=1g"],
+  // Dev server and preview; VS Code forwards them to localhost on your Mac only.
+  "forwardPorts": [5173, 4173],
+  "remoteUser": "node",
+
+  // Only this project folder is visible inside the container.
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+  "workspaceFolder": "/workspace",
+
+  // Creates ~/.claude/skills on the host if it does not exist, so the read-only mount below works.
+  "initializeCommand": "mkdir -p \"$HOME/.claude/skills\"",
+
+  "mounts": [
+    // Claude Code login, settings, history and synced claude.ai skills: a Docker volume, not your host ~/.claude.
+    "source=hardware-explorer-claude,target=/home/node/.claude,type=volume",
+    // Your personal skills from the host, read-only.
+    "source=${localEnv:HOME}/.claude/skills,target=/home/node/host-claude/.claude/skills,type=bind,readonly",
+    // Linux node_modules stay in a volume so they never mix with the Mac's node_modules.
+    "source=hardware-explorer-node-modules,target=/workspace/node_modules,type=volume",
+    "source=hardware-explorer-history,target=/commandhistory,type=volume"
+  ],
+
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/node/.claude"
+  },
+
+  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
+    }
+  }
+}

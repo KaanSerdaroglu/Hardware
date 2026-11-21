@@ -220,7 +220,7 @@
       "name": "Ferrite bead",
       "category": "passive",
       "refdes": ["L1"],
-      "mpn": "BLM21PG221SN1D"
+      "value": "BLM21"
     },
     {
       "id": "inductor-l2",

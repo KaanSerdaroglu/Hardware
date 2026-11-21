@@ -20,8 +20,8 @@ export const PartCardMetaSchema = z.object({
   id: IdSchema,
   board: IdSchema,
   name: z.string().min(1),
-  /** Reference designators on the board, e.g. ["U1"] or ["C1", "C2"]. */
-  refdes: z.array(z.string().regex(/^[A-Z]+[0-9]+[A-Z0-9]*$/)).min(1),
+  /** Reference designators as in the CAD file, e.g. ["U1"], ["C1", "C2"] or ["RESET-EN"]. */
+  refdes: z.array(z.string().regex(/^[A-Z][A-Z0-9_-]*$/)).min(1),
   category: PartCategorySchema,
   /** One sentence shown in lists and tooltips. */
   summary: z.string().min(1).max(200),

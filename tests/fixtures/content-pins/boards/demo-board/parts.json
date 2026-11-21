@@ -1,0 +1,6 @@
+{
+  "board": "demo-board",
+  "name": "Demo board",
+  "groups": [{ "id": "header", "name": "Header", "category": "connector", "refdes": ["H1"] }],
+  "headers": { "H1": ["A", "B", "C"] }
+}
