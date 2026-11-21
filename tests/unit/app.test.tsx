@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
+
+// WebGL is not available in jsdom; the 3D scene is covered by the browser tests.
+vi.mock('../../app/components/board/three/BoardScene', () => ({ BoardScene: () => null }));
 
 const renderAt = (path: string) =>
   render(
@@ -18,10 +21,10 @@ describe('App shell', () => {
     expect(screen.getAllByRole('link', { name: /microcontroller lab/i }).length).toBeGreaterThan(0);
   });
 
-  it('routes to the microcontroller lab', () => {
+  it('routes to the microcontroller lab', async () => {
     renderAt('/mcu');
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Microcontroller lab' }),
+      await screen.findByRole('heading', { level: 1, name: /Microcontroller lab/ }),
     ).toBeInTheDocument();
   });
 

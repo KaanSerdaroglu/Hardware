@@ -9,7 +9,7 @@ const root = resolve(process.argv[2] ?? 'content');
 const { errors, counts } = validateContent(root);
 
 console.log(
-  `Checked ${counts.datasheets} datasheets, ${counts.parts} part cards, ${counts.chips} chips, ${counts.lessons} lessons.`,
+  `Checked ${counts.datasheets} datasheets, ${counts.boards} boards, ${counts.parts} part cards, ${counts.chips} chips, ${counts.lessons} lessons.`,
 );
 if (errors.length) {
   console.error(`\n${errors.length} problem(s):`);

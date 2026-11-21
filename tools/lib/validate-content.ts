@@ -3,10 +3,13 @@ import { basename, join, relative } from 'node:path';
 import type { z } from 'zod';
 import { parseFrontmatter } from '../../app/lib/frontmatter';
 import {
+  BoardGeometrySchema,
+  BoardPartsSchema,
   ChipModelSchema,
   DatasheetRegistrySchema,
   PartCardMetaSchema,
   TourSchema,
+  type BoardParts,
   type ChipModel,
   type Citation,
   type DatasheetRegistry,
@@ -16,7 +19,7 @@ import {
 
 export type ContentReport = {
   errors: string[];
-  counts: { datasheets: number; parts: number; chips: number; lessons: number };
+  counts: { datasheets: number; boards: number; parts: number; chips: number; lessons: number };
 };
 
 function listFiles(dir: string, ext: string): string[] {
@@ -92,6 +95,50 @@ export function validateContent(root: string): ContentReport {
     }
   }
 
+  // Boards: generated geometry + hand-written part groups
+  const boards = new Map<string, BoardParts>();
+  const boardsDir = join(root, 'boards');
+  if (existsSync(boardsDir)) {
+    for (const id of readdirSync(boardsDir).filter((n) =>
+      statSync(join(boardsDir, n)).isDirectory(),
+    )) {
+      const geomPath = join(boardsDir, id, 'board.json');
+      const partsPath = join(boardsDir, id, 'parts.json');
+      if (!existsSync(geomPath) || !existsSync(partsPath)) {
+        errors.push(`boards/${id}: needs both board.json and parts.json`);
+        continue;
+      }
+      try {
+        const geom = BoardGeometrySchema.safeParse(JSON.parse(readFileSync(geomPath, 'utf8')));
+        const groups = BoardPartsSchema.safeParse(JSON.parse(readFileSync(partsPath, 'utf8')));
+        if (!geom.success) errors.push(...formatIssues(rel(geomPath), geom.error));
+        if (!groups.success) errors.push(...formatIssues(rel(partsPath), groups.error));
+        if (!geom.success || !groups.success) continue;
+        if (groups.data.board !== id || geom.data.id !== id)
+          errors.push(`boards/${id}: board ids must match the folder name`);
+        const known = new Set(geom.data.parts.map((p) => p.refdes));
+        const owner = new Map<string, string>();
+        const groupIds = new Set<string>();
+        for (const g of groups.data.groups) {
+          if (groupIds.has(g.id)) errors.push(`${rel(partsPath)}: duplicate group id "${g.id}"`);
+          groupIds.add(g.id);
+          for (const r of g.refdes) {
+            if (!known.has(r))
+              errors.push(`${rel(partsPath)}: ${g.id}: "${r}" is not on the board`);
+            if (owner.has(r))
+              errors.push(`${rel(partsPath)}: "${r}" is in both ${owner.get(r)} and ${g.id}`);
+            owner.set(r, g.id);
+          }
+        }
+        for (const r of known)
+          if (!owner.has(r)) errors.push(`${rel(partsPath)}: part "${r}" is not in any group`);
+        boards.set(id, groups.data);
+      } catch (e) {
+        errors.push(`boards/${id}: ${(e as Error).message}`);
+      }
+    }
+  }
+
   // Part cards
   const parts = new Map<string, PartCardMeta>();
   for (const file of listFiles(join(root, 'parts'), '.md')) {
@@ -153,6 +200,12 @@ export function validateContent(root: string): ContentReport {
 
   return {
     errors,
-    counts: { datasheets: registry.length, parts: parts.size, chips: chips.size, lessons },
+    counts: {
+      datasheets: registry.length,
+      boards: boards.size,
+      parts: parts.size,
+      chips: chips.size,
+      lessons,
+    },
   };
 }

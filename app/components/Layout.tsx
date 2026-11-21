@@ -10,11 +10,11 @@ export function Layout() {
         Skip to content
       </a>
       <header className="app-header">
-        <NavLink to="/" className="brand" end>
+        <NavLink to="/" className="brand" end aria-label="Hardware Explorer home">
           <img src="./favicon.svg" alt="" width={22} height={22} />
-          Hardware Explorer
+          <span className="brand-name">Hardware Explorer</span>
         </NavLink>
-        <nav aria-label="Labs">
+        <nav aria-label="Labs" className="app-nav">
           <NavLink to="/mcu" className={navClass}>
             Microcontroller lab
           </NavLink>

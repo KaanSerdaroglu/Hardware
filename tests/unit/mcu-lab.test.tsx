@@ -1,0 +1,95 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import { McuLabPage } from '../../app/routes/McuLabPage';
+
+// WebGL is not available in jsdom; the 3D scene is covered by the browser tests.
+vi.mock('../../app/components/board/three/BoardScene', () => ({
+  BoardScene: () => null,
+}));
+
+function LocationProbe() {
+  const loc = useLocation();
+  return <output data-testid="location">{loc.pathname + loc.search}</output>;
+}
+
+const renderLab = (path = '/mcu') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route
+          path="/mcu"
+          element={
+            <>
+              <McuLabPage />
+              <LocationProbe />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+describe('Microcontroller lab', () => {
+  it('lists every part group by section', () => {
+    renderLab();
+    const list = screen.getByRole('complementary', { name: 'Parts on the board' });
+    expect(within(list).getByRole('heading', { name: 'Chips' })).toBeInTheDocument();
+    expect(within(list).getAllByRole('button')).toHaveLength(36);
+  });
+
+  it('shows a prompt until a part is picked', () => {
+    renderLab();
+    expect(screen.getByRole('heading', { name: 'Pick a part' })).toBeInTheDocument();
+  });
+
+  it('selects a part from the list and puts it in the URL', () => {
+    renderLab();
+    fireEvent.click(screen.getByRole('button', { name: /ATmega16U2 USB interface chip/ }));
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'ATmega16U2 USB interface chip' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/mcu?part=atmega16u2');
+    expect(screen.getByRole('button', { name: /ATmega16U2 USB interface chip/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('opens a part from a deep link and clears it with Escape', () => {
+    renderLab('/mcu?part=resonator');
+    expect(
+      screen.getByRole('heading', { level: 2, name: '16 MHz ceramic resonator' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('CSTCE16M0V53-R0')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('heading', { name: 'Pick a part' })).toBeInTheDocument();
+  });
+
+  it('ignores unknown parts in the URL', () => {
+    renderLab('/mcu?part=flux-capacitor');
+    expect(screen.getByRole('heading', { name: 'Pick a part' })).toBeInTheDocument();
+  });
+
+  it('opens a header pin from the header card and shows where it is wired', () => {
+    renderLab('/mcu?part=header-digital-high');
+    fireEvent.click(screen.getByRole('button', { name: 'D13, pin 6' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/mcu?pin=IOH.6');
+    expect(screen.getByRole('heading', { level: 2, name: 'D13' })).toBeInTheDocument();
+    expect(screen.getByText('Signal name').nextElementSibling).toHaveTextContent('SCK');
+    const wired = screen.getByText('Wired to').nextElementSibling as HTMLElement;
+    expect(wired).toHaveTextContent('ATmega328P microcontroller, pin 19 (PB5)');
+  });
+
+  it('summarises supply pins instead of listing every pad', () => {
+    renderLab('/mcu?pin=POWER.6');
+    expect(screen.getByRole('heading', { level: 2, name: 'GND' })).toBeInTheDocument();
+    expect(screen.getByText(/other pads across the board/)).toBeInTheDocument();
+  });
+
+  it('links pins that share a wire', () => {
+    renderLab('/mcu?pin=AD.5');
+    fireEvent.click(screen.getByRole('button', { name: /SDA on IOH/ }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/mcu?pin=IOH.9');
+  });
+});

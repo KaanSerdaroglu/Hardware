@@ -8,7 +8,7 @@ describe('validateContent', () => {
   it('passes the valid sample content', () => {
     const report = validateContent(fixture('content-valid'));
     expect(report.errors).toEqual([]);
-    expect(report.counts).toEqual({ datasheets: 1, parts: 1, chips: 1, lessons: 1 });
+    expect(report.counts).toEqual({ datasheets: 1, boards: 0, parts: 1, chips: 1, lessons: 1 });
   });
 
   it('reports every problem in the invalid sample content', () => {

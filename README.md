@@ -34,8 +34,9 @@ app/          React app (TypeScript)
   routes/     One component per page
   components/ Shared UI
   lib/        Small helpers
-content/      Teaching content: datasheet registry, part cards, chip models, lessons
+content/      Teaching content: boards, datasheet registry, part cards, chip models, lessons
 tools/        Node scripts for content checks and offline asset pipelines
+  sources/    Third-party source files (Arduino's CAD files) the pipelines read
 tests/        unit/ (Vitest), e2e/ (Playwright), fixtures/
 public/       Static files copied as-is into the build
 ```
@@ -59,6 +60,16 @@ it to GitHub Pages. In the repository settings, set **Pages → Source** to **Gi
 | 7 · Guided tours, release 1   | Planned |
 | 8–9 · Logic lab, release 2    | Planned |
 | 10–11 · Extensions, release 3 | Planned |
+
+## How the 3D board is made
+
+The Arduino Uno model is generated from Arduino's own Eagle CAD file
+(`tools/sources/arduino-uno-rev3e/`), so every part sits exactly where it is on the real
+board and is named by its reference designator (U3, Y1 and so on).
+`tools/build-board.ts` turns the CAD file into `content/boards/arduino-uno/board.json`
+(outline, pads, traces, silkscreen and part positions), and the app draws each component
+from its package type in Three.js. Part names and grouping live in
+`content/boards/arduino-uno/parts.json`.
 
 ## Licence
 

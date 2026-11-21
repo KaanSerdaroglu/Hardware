@@ -9,6 +9,8 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
+    // three.js is ~1 MB minified; it loads only when the 3D board opens.
+    chunkSizeWarningLimit: 1300,
   },
   worker: {
     format: 'es',

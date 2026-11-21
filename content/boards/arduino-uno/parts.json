@@ -1,0 +1,254 @@
+{
+  "board": "arduino-uno",
+  "name": "Arduino Uno Rev3",
+  "groups": [
+    {
+      "id": "atmega328p",
+      "name": "ATmega328P microcontroller",
+      "category": "microcontroller",
+      "refdes": ["ZU4"],
+      "mpn": "ATMEGA328P-PU"
+    },
+    {
+      "id": "atmega16u2",
+      "name": "ATmega16U2 USB interface chip",
+      "category": "usb-interface",
+      "refdes": ["U3"],
+      "mpn": "ATMEGA16U2-MU"
+    },
+    {
+      "id": "op-amp",
+      "name": "Dual op-amp",
+      "category": "analog",
+      "refdes": ["U5"],
+      "mpn": "LMV358IDGKR"
+    },
+    {
+      "id": "regulator-5v",
+      "name": "5 V voltage regulator",
+      "category": "power",
+      "refdes": ["U1"],
+      "mpn": "NCP1117ST50T3G"
+    },
+    {
+      "id": "regulator-3v3",
+      "name": "3.3 V voltage regulator",
+      "category": "power",
+      "refdes": ["U2"],
+      "mpn": "LP2985-33DBVR"
+    },
+    {
+      "id": "mosfet",
+      "name": "P-channel MOSFET",
+      "category": "power",
+      "refdes": ["T1"],
+      "mpn": "FDN340P"
+    },
+    {
+      "id": "bulk-capacitors",
+      "name": "47 µF electrolytic capacitors",
+      "category": "power",
+      "refdes": ["PC1", "PC2"],
+      "value": "47 µF"
+    },
+    {
+      "id": "crystal",
+      "name": "16 MHz crystal",
+      "category": "clock",
+      "refdes": ["Y1"],
+      "value": "16 MHz"
+    },
+    {
+      "id": "resonator",
+      "name": "16 MHz ceramic resonator",
+      "category": "clock",
+      "refdes": ["Y2"],
+      "mpn": "CSTCE16M0V53-R0"
+    },
+    {
+      "id": "crystal-capacitors",
+      "name": "22 pF crystal capacitors",
+      "category": "clock",
+      "refdes": ["C9", "C11"],
+      "value": "22 pF"
+    },
+    {
+      "id": "usb-connector",
+      "name": "USB-B connector",
+      "category": "connector",
+      "refdes": ["X2"]
+    },
+    {
+      "id": "dc-jack",
+      "name": "DC power jack",
+      "category": "connector",
+      "refdes": ["X1"]
+    },
+    {
+      "id": "header-digital-low",
+      "name": "Digital pins 0–7",
+      "category": "connector",
+      "refdes": ["IOL"]
+    },
+    {
+      "id": "header-digital-high",
+      "name": "Digital pins 8–13, GND, AREF, SDA, SCL",
+      "category": "connector",
+      "refdes": ["IOH"]
+    },
+    {
+      "id": "header-power",
+      "name": "Power pins",
+      "category": "connector",
+      "refdes": ["POWER"]
+    },
+    {
+      "id": "header-analog",
+      "name": "Analog inputs A0–A5",
+      "category": "connector",
+      "refdes": ["AD"]
+    },
+    {
+      "id": "icsp-328p",
+      "name": "ICSP header for the ATmega328P",
+      "category": "connector",
+      "refdes": ["ICSP"]
+    },
+    {
+      "id": "icsp-16u2",
+      "name": "ICSP header for the ATmega16U2",
+      "category": "connector",
+      "refdes": ["ICSP1"]
+    },
+    {
+      "id": "header-jp2",
+      "name": "2×2 header JP2",
+      "category": "connector",
+      "refdes": ["JP2"]
+    },
+    {
+      "id": "led-l",
+      "name": "Pin 13 LED (L)",
+      "category": "indicator",
+      "refdes": ["L"],
+      "value": "Yellow"
+    },
+    {
+      "id": "led-tx-rx",
+      "name": "TX and RX LEDs",
+      "category": "indicator",
+      "refdes": ["TX", "RX"],
+      "value": "Yellow"
+    },
+    {
+      "id": "led-on",
+      "name": "Power LED (ON)",
+      "category": "indicator",
+      "refdes": ["ON"],
+      "value": "Green"
+    },
+    {
+      "id": "reset-button",
+      "name": "Reset button",
+      "category": "mechanical",
+      "refdes": ["RESET"]
+    },
+    {
+      "id": "fuse",
+      "name": "Resettable fuse",
+      "category": "protection",
+      "refdes": ["F1"],
+      "mpn": "MF-MSMF050-2"
+    },
+    {
+      "id": "diode-d1",
+      "name": "Diode D1",
+      "category": "protection",
+      "refdes": ["D1"]
+    },
+    {
+      "id": "varistors",
+      "name": "Varistors",
+      "category": "protection",
+      "refdes": ["Z1", "Z2"],
+      "mpn": "CG0603MLC-05E"
+    },
+    {
+      "id": "capacitors-100n",
+      "name": "100 nF capacitors",
+      "category": "passive",
+      "refdes": ["C1", "C2", "C4", "C5", "C6", "C7", "C10"],
+      "value": "100 nF"
+    },
+    {
+      "id": "capacitors-1u",
+      "name": "1 µF capacitors",
+      "category": "passive",
+      "refdes": ["C3", "C8"],
+      "value": "1 µF"
+    },
+    {
+      "id": "resistors-1m",
+      "name": "1 MΩ resistors",
+      "category": "passive",
+      "refdes": ["R1", "R2"],
+      "value": "1 MΩ"
+    },
+    {
+      "id": "resistor-array-10k",
+      "name": "10 kΩ resistor array",
+      "category": "passive",
+      "refdes": ["RN1"],
+      "value": "4 × 10 kΩ"
+    },
+    {
+      "id": "resistor-arrays-1k",
+      "name": "1 kΩ resistor arrays",
+      "category": "passive",
+      "refdes": ["RN2", "RN4"],
+      "value": "4 × 1 kΩ"
+    },
+    {
+      "id": "resistor-array-22r",
+      "name": "22 Ω resistor array",
+      "category": "passive",
+      "refdes": ["RN3"],
+      "value": "4 × 22 Ω"
+    },
+    {
+      "id": "ferrite-bead",
+      "name": "Ferrite bead",
+      "category": "passive",
+      "refdes": ["L1"],
+      "mpn": "BLM21PG221SN1D"
+    },
+    {
+      "id": "inductor-l2",
+      "name": "10 µH inductor",
+      "category": "passive",
+      "refdes": ["L2"],
+      "value": "10 µH"
+    },
+    {
+      "id": "diodes-d2-d3",
+      "name": "Diodes D2 and D3",
+      "category": "other",
+      "refdes": ["D2", "D3"]
+    },
+    {
+      "id": "solder-jumpers",
+      "name": "Solder jumpers",
+      "category": "other",
+      "refdes": ["GROUND", "RESET-EN"]
+    }
+  ],
+  "headers": {
+    "IOL": ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7"],
+    "IOH": ["D8", "D9", "D10", "D11", "D12", "D13", "GND", "AREF", "SDA", "SCL"],
+    "POWER": ["NC", "IOREF", "RESET", "3V3", "5V", "GND", "GND", "VIN"],
+    "AD": ["A0", "A1", "A2", "A3", "A4", "A5"],
+    "ICSP": ["MISO", "5V", "SCK", "MOSI", "RESET", "GND"],
+    "ICSP1": ["MISO", "5V", "SCK", "MOSI", "RESET", "GND"],
+    "JP2": ["PB4", "PB6", "PB5", "PB7"]
+  }
+}

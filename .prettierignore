@@ -5,3 +5,4 @@ playwright-report
 test-results
 public/generated
 content/**/*.md
+content/boards/**/board.json

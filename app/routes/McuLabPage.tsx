@@ -1,8 +1,110 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { BoardViewport } from '../components/mcu/BoardViewport';
+import { PartCardPanel } from '../components/mcu/PartCardPanel';
+import { PartList } from '../components/mcu/PartList';
+import { PinCardPanel } from '../components/mcu/PinCardPanel';
+import { connectionsOf, RAIL_THRESHOLD, unoBoard } from '../lib/board';
+
 export function McuLabPage() {
+  const board = unoBoard;
+  const [params, setParams] = useSearchParams();
+  const selectedPin = board.pinById.has(params.get('pin') ?? '') ? params.get('pin') : null;
+  const selectedId =
+    !selectedPin && board.groupById.has(params.get('part') ?? '') ? params.get('part') : null;
+  const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
+  const [hoveredPin, setHoveredPin] = useState<string | null>(null);
+
+  const select = useCallback(
+    (groupId: string | null) => {
+      setParams(groupId ? { part: groupId } : {}, { replace: false });
+    },
+    [setParams],
+  );
+
+  const selectPin = useCallback((pinId: string) => setParams({ pin: pinId }), [setParams]);
+
+  const selectRefdes = useCallback(
+    (refdes: string) => {
+      const group = board.groupByRefdes.get(refdes);
+      if (group) select(group.id);
+    },
+    [board, select],
+  );
+
+  const hoverRefdes = useCallback(
+    (refdes: string | null) =>
+      setHoveredGroup(refdes ? (board.groupByRefdes.get(refdes)?.id ?? null) : null),
+    [board],
+  );
+
+  // Pads wired to the selected pin, marked in gold on the board. Supply rails (5V, GND)
+  // reach dozens of pads, so those are not marked.
+  const markedPads = useMemo(() => {
+    const pin = selectedPin ? board.pinById.get(selectedPin) : undefined;
+    if (!pin) return [];
+    const conns = connectionsOf(board, pin);
+    return conns.length > RAIL_THRESHOLD ? [] : conns.map((c) => `${c.refdes}.${c.pad}`);
+  }, [board, selectedPin]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') select(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [select]);
+
+  const selectedRefdes = useMemo(
+    () => (selectedId ? (board.groupById.get(selectedId)?.refdes ?? []) : []),
+    [board, selectedId],
+  );
+  const hoveredRefdes = useMemo(
+    () => (hoveredGroup ? (board.groupById.get(hoveredGroup)?.refdes ?? []) : []),
+    [board, hoveredGroup],
+  );
+
   return (
-    <div className="page">
-      <h1>Microcontroller lab</h1>
-      <p className="placeholder">The 3D board explorer arrives in phase 1.</p>
+    <div className="workbench">
+      <h1 className="visually-hidden">Microcontroller lab: {board.parts.name}</h1>
+      <aside className="workbench-list" aria-label="Parts on the board">
+        <PartList
+          board={board}
+          selectedId={selectedId}
+          onSelect={select}
+          onHover={setHoveredGroup}
+        />
+      </aside>
+      <BoardViewport
+        board={board}
+        selectedRefdes={selectedRefdes}
+        hoveredRefdes={hoveredRefdes}
+        selectedPin={selectedPin}
+        hoveredPin={hoveredPin}
+        markedPads={markedPads}
+        onHoverRefdes={hoverRefdes}
+        onSelectRefdes={selectRefdes}
+        onHoverPin={setHoveredPin}
+        onSelectPin={selectPin}
+      />
+      <aside className="workbench-card" aria-label="Selected part" aria-live="polite">
+        {selectedPin ? (
+          <PinCardPanel
+            board={board}
+            pinId={selectedPin}
+            onSelectPart={select}
+            onSelectPin={selectPin}
+            onClear={() => select(null)}
+          />
+        ) : (
+          <PartCardPanel
+            board={board}
+            selectedId={selectedId}
+            onSelectPin={selectPin}
+            onClear={() => select(null)}
+          />
+        )}
+      </aside>
     </div>
   );
 }
