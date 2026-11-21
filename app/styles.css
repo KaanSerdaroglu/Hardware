@@ -1037,6 +1037,289 @@ a.home-lab:hover h2 {
   overflow-wrap: anywhere;
 }
 
+/* Chip explorer: block list | chip diagram | block, register or pin card */
+
+.chip-viewport {
+  display: flex;
+  flex-direction: column;
+}
+
+.chip-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  font-size: var(--step--1);
+}
+.chip-bar p {
+  margin: 0;
+}
+.chip-bar a {
+  white-space: nowrap;
+}
+
+.chip-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+}
+
+.chip-diagram {
+  display: block;
+  width: 100%;
+  max-width: 1180px;
+  max-height: 100%;
+  font-family: var(--font);
+}
+
+.chip-die {
+  fill: var(--panel);
+  stroke: var(--ink-muted);
+  stroke-width: 1.5;
+}
+
+.chip-bus line {
+  stroke: var(--mat-grid);
+  stroke-width: 2;
+}
+.chip-bus text {
+  fill: var(--ink-muted);
+  font-size: 14px;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 8px;
+}
+
+.chip-block {
+  cursor: pointer;
+}
+.chip-block rect {
+  fill: var(--paper);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.chip-block-name {
+  fill: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.chip-block.hovered rect,
+.chip-block:hover rect {
+  stroke: var(--ink-muted);
+}
+.chip-block.related rect {
+  fill: var(--gold-wash);
+}
+.chip-block.selected rect {
+  fill: var(--gold-wash);
+  stroke: var(--gold);
+  stroke-width: 3;
+}
+
+.chip-pin {
+  cursor: pointer;
+}
+.chip-pin rect {
+  fill: var(--mat-grid);
+  stroke: var(--ink-muted);
+  stroke-width: 1;
+}
+.chip-pin text {
+  fill: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.chip-pin:hover rect {
+  stroke: var(--ink);
+}
+.chip-pin.lit rect {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+.chip-pin.lit text {
+  fill: var(--gold-ink);
+}
+.chip-pin.selected text {
+  font-weight: 700;
+}
+
+.block-item {
+  grid-template-columns: 1fr auto;
+}
+
+.card-lede {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.chip-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-5);
+}
+
+.button-secondary {
+  display: inline-flex;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.button-secondary:hover {
+  border-color: var(--gold);
+  background: var(--gold-wash);
+}
+.ask-about {
+  margin: var(--space-5) 0 0;
+}
+
+.register-list-section {
+  margin: var(--space-5) 0;
+}
+.register-list-section h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--step-0);
+}
+.register-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.register-list li {
+  border-bottom: 1px solid var(--line);
+}
+.register-list button {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: var(--space-3);
+  align-items: baseline;
+  width: 100%;
+  padding: 7px var(--space-1);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.register-list button:hover {
+  background: var(--gold-wash);
+}
+.register-list .mono {
+  font-weight: 700;
+}
+.register-list-title {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+/* A register drawn like its datasheet table, four bits per row, highest bit first */
+
+.bit-strip {
+  margin: var(--space-4) 0 var(--space-3);
+}
+.bit-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px 4px;
+}
+.bit-row + .bit-row {
+  margin-top: var(--space-2);
+}
+.bit-number {
+  font-size: 11px;
+  color: var(--ink-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.bit-cell {
+  min-width: 0;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--step--1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bit-cell:hover {
+  border-color: var(--gold);
+}
+.bit-cell.reserved {
+  background: none;
+  border-style: dashed;
+  color: var(--ink-muted);
+}
+.bit-cell.continued {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+.bit-cell.selected {
+  border-color: var(--gold);
+  background: var(--gold-wash);
+  color: var(--gold-ink);
+  font-weight: 700;
+}
+
+.bit-list {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.bit-list li {
+  padding: var(--space-2) var(--space-2) var(--space-2) calc(var(--space-2) - 3px);
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+}
+.bit-list li.selected {
+  border-left-color: var(--gold);
+  background: var(--gold-wash);
+}
+.bit-list li.reserved .bit-name,
+.bit-list li.reserved .bit-description {
+  color: var(--ink-muted);
+}
+.bit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin: 0;
+  font-size: var(--step--1);
+}
+.bit-range {
+  min-width: 3.6rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bit-name {
+  font-weight: 700;
+}
+.bit-access {
+  margin-left: auto;
+  color: var(--ink-muted);
+}
+.bit-description {
+  margin: 2px 0 0;
+  line-height: 1.45;
+}
+
 /* Narrow screens: board on top, card under it, list last */
 
 @media (max-width: 1100px) {
@@ -1089,5 +1372,18 @@ a.home-lab:hover h2 {
     border-right: 0;
     border-top: 1px solid var(--line);
     overflow: visible;
+  }
+  /* The chip diagram keeps a readable size and scrolls sideways inside its own frame. */
+  .chip-canvas {
+    place-items: start;
+    padding: var(--space-3);
+  }
+  .chip-diagram {
+    width: 760px;
+    max-width: none;
+    max-height: none;
+  }
+  .chip-bar {
+    padding: var(--space-2) var(--space-4);
   }
 }

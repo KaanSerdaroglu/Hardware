@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { BoardViewport } from '../components/mcu/BoardViewport';
 import { PartCardPanel } from '../components/mcu/PartCardPanel';
 import { PartList } from '../components/mcu/PartList';
 import { PinCardPanel } from '../components/mcu/PinCardPanel';
 import { connectionsOf, RAIL_THRESHOLD, unoBoard } from '../lib/board';
+import { getPartCard } from '../lib/partCards';
 import type { Citation } from '../schemas';
 
 // PDF.js is large, so the viewer loads the first time a source is opened.
@@ -13,6 +14,7 @@ const DatasheetViewer = lazy(() => import('../components/datasheet/DatasheetView
 export function McuLabPage() {
   const board = unoBoard;
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const selectedPin = board.pinById.has(params.get('pin') ?? '') ? params.get('pin') : null;
   const selectedId =
     !selectedPin && board.groupById.has(params.get('part') ?? '') ? params.get('part') : null;
@@ -29,12 +31,32 @@ export function McuLabPage() {
 
   const selectPin = useCallback((pinId: string) => setParams({ pin: pinId }), [setParams]);
 
+  const chipOfGroup = useCallback(
+    (groupId: string | null | undefined) =>
+      groupId ? getPartCard(board.parts.board, groupId)?.chip : undefined,
+    [board],
+  );
+
+  // Clicking a chip selects it; clicking it again while selected opens the chip explorer.
   const selectRefdes = useCallback(
     (refdes: string) => {
       const group = board.groupByRefdes.get(refdes);
-      if (group) select(group.id);
+      if (!group) return;
+      const chip = group.id === selectedId ? chipOfGroup(group.id) : undefined;
+      if (chip) void navigate(`/mcu/chip/${chip}`);
+      else select(group.id);
     },
-    [board, select],
+    [board, select, selectedId, chipOfGroup, navigate],
+  );
+
+  const partHint = useCallback(
+    (refdes: string) => {
+      const group = board.groupByRefdes.get(refdes);
+      return group && group.id === selectedId && chipOfGroup(group.id)
+        ? 'click again to look inside'
+        : undefined;
+    },
+    [board, selectedId, chipOfGroup],
   );
 
   const hoverRefdes = useCallback(
@@ -90,6 +112,7 @@ export function McuLabPage() {
         markedPads={markedPads}
         onHoverRefdes={hoverRefdes}
         onSelectRefdes={selectRefdes}
+        partHint={partHint}
         onHoverPin={setHoveredPin}
         onSelectPin={selectPin}
       />

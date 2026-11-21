@@ -18,6 +18,8 @@ type Props = {
   onSelectRefdes: (refdes: string) => void;
   onHoverPin: (pinId: string | null) => void;
   onSelectPin: (pinId: string) => void;
+  /** Extra words for a part's hover label, e.g. "click again to look inside". */
+  partHint?: (refdes: string) => string | undefined;
 };
 
 type Tip = { kind: 'part' | 'pin'; id: string; x: number; y: number };
@@ -59,6 +61,7 @@ export function BoardViewport({
   onSelectRefdes,
   onHoverPin,
   onSelectPin,
+  partHint,
 }: Props) {
   const scene = useRef<BoardSceneHandle>(null);
   const [tip, setTip] = useState<Tip | null>(null);
@@ -90,7 +93,8 @@ export function BoardViewport({
   let tipContent: { code: string; text: string } | null = null;
   if (tip?.kind === 'part') {
     const g = board.groupByRefdes.get(tip.id);
-    if (g) tipContent = { code: tip.id, text: g.name };
+    const hint = partHint?.(tip.id);
+    if (g) tipContent = { code: tip.id, text: hint ? `${g.name}, ${hint}` : g.name };
   } else if (tip?.kind === 'pin') {
     tipContent = pinTipText(board, tip.id);
   }

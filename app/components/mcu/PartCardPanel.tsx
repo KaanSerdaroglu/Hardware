@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { CATEGORY_LABEL, type BoardModel } from '../../lib/board';
 import { getPartCard } from '../../lib/partCards';
 import type { Citation } from '../../schemas';
@@ -70,6 +71,15 @@ export function PartCardPanel({ board, selectedId, onSelectPin, onOpenCitation, 
         <dt>Count on board</dt>
         <dd>{group.refdes.length}</dd>
       </dl>
+
+      {card?.chip && (
+        <p className="chip-link">
+          <Link className="button-primary" to={`/mcu/chip/${card.chip}`}>
+            Look inside the chip
+          </Link>
+          <span className="hint">Or click the chip on the board again.</span>
+        </p>
+      )}
 
       {group.refdes.map((refdes) => {
         const pins = board.pinsByRefdes.get(refdes);

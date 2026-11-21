@@ -15,34 +15,54 @@ export const BlockKindSchema = z.enum([
   'system',
 ]);
 
-export const BitSchema = z.object({
-  bit: z.number().int().min(0).max(15),
-  name: z.string().min(1),
-  description: z.string().min(1),
-  access: z.enum(['R', 'W', 'RW']),
-});
+/**
+ * One field of a register: a single bit such as CS02, or several bits that hold one number,
+ * such as TCNT0[7:0]. Reserved bits are listed too, so every bit of a register is explained.
+ */
+export const BitSchema = z
+  .object({
+    /** Lowest bit of the field. */
+    bit: z.number().int().min(0).max(15),
+    /** Number of bits in the field; 1 for a single bit. */
+    width: z.number().int().min(1).max(16).default(1),
+    /** Name as printed in the datasheet, e.g. "CS02" or "TCNT0[7:0]". Omitted for reserved bits. */
+    name: z.string().min(1).optional(),
+    reserved: z.boolean().optional(),
+    description: z.string().min(1),
+    access: z.enum(['R', 'W', 'RW']),
+  })
+  .refine((b) => b.reserved || b.name, { message: 'a field needs a name unless it is reserved' });
 
 export const RegisterSchema = z.object({
   id: IdSchema,
-  /** Name as printed in the datasheet, e.g. "TCCR0A". */
+  /** Name as printed in the datasheet, e.g. "TCCR0A". 16-bit pairs use the combined name, e.g. "TCNT1". */
   name: z.string().min(1),
-  /** Data-space address as a hex string, e.g. "0x44". */
+  /** The datasheet's full name, e.g. "Timer/Counter Control Register A". */
+  title: z.string().min(1),
+  /** Data-space address as a hex string, e.g. "0x44"; the low byte for 16-bit registers. */
   address: z.string().regex(/^0x[0-9A-F]+$/, 'use upper-case hex like 0x2B'),
   size: z.union([z.literal(8), z.literal(16)]),
   block: IdSchema,
   description: z.string().min(1),
-  bits: z.array(BitSchema),
+  bits: z.array(BitSchema).min(1),
   citations: z.array(CitationSchema).min(1),
 });
 
 export const PinSchema = z.object({
-  /** Port pin name, e.g. "PB5". */
-  id: z.string().regex(/^[A-Z][A-Z0-9]*$/),
+  /** Name in the datasheet's pinout: a port pin such as "PB5", or a supply pin such as "AVCC". */
+  name: z.string().regex(/^[A-Z][A-Z0-9]*$/),
   /** Package pin number. */
   number: z.number().int().positive(),
+  /** Other functions of the pin, from the datasheet's pinout, e.g. ["SCK", "PCINT5"]. */
   functions: z.array(z.string().min(1)),
-  /** Arduino board pin label, e.g. "D13" or "A0". */
-  boardPin: z.string().min(1).optional(),
+});
+
+/** Where a block sits on the chip diagram, in grid cells (12 columns). */
+export const BlockLayoutSchema = z.object({
+  x: z.number().int().min(0),
+  y: z.number().int().min(0),
+  w: z.number().int().min(1),
+  h: z.number().int().min(1),
 });
 
 export const BlockSchema = z.object({
@@ -50,10 +70,12 @@ export const BlockSchema = z.object({
   name: z.string().min(1),
   kind: BlockKindSchema,
   summary: z.string().min(1).max(240),
-  /** Longer explanation in Markdown. */
+  /** Paragraphs, each ending with citation markers such as [1] (same format as part cards). */
   body: z.string().min(1),
   registers: z.array(IdSchema),
+  /** Pin names, e.g. "PB5". */
   pins: z.array(z.string()),
+  layout: BlockLayoutSchema,
   citations: z.array(CitationSchema).min(1),
 });
 
@@ -64,6 +86,8 @@ export const ChipModelSchema = z
     package: z.string().min(1),
     /** Main datasheet id from the registry. */
     datasheet: IdSchema,
+    /** The pinout drawing the pin names and functions come from. */
+    pinout: CitationSchema,
     blocks: z.array(BlockSchema).min(1),
     registers: z.array(RegisterSchema),
     pins: z.array(PinSchema),
@@ -71,12 +95,12 @@ export const ChipModelSchema = z
   .superRefine((chip, ctx) => {
     const blockIds = new Set(chip.blocks.map((b) => b.id));
     const registerIds = new Set(chip.registers.map((r) => r.id));
-    const pinIds = new Set(chip.pins.map((p) => p.id));
-    const dup = (ids: string[], path: string) => {
-      const seen = new Set<string>();
+    const pinNames = new Set(chip.pins.map((p) => p.name));
+    const dup = (ids: (string | number)[], path: string) => {
+      const seen = new Set<string | number>();
       ids.forEach((id, i) => {
         if (seen.has(id))
-          ctx.addIssue({ code: 'custom', path: [path, i], message: `duplicate id "${id}"` });
+          ctx.addIssue({ code: 'custom', path: [path, i], message: `duplicate "${id}"` });
         seen.add(id);
       });
     };
@@ -89,9 +113,14 @@ export const ChipModelSchema = z
       'registers',
     );
     dup(
-      chip.pins.map((p) => p.id),
+      chip.registers.map((r) => r.address),
+      'registers',
+    );
+    dup(
+      chip.pins.map((p) => p.number),
       'pins',
     );
+    const owner = new Map<string, string>();
     chip.blocks.forEach((block, i) => {
       block.registers.forEach((r, j) => {
         if (!registerIds.has(r))
@@ -100,9 +129,16 @@ export const ChipModelSchema = z
             path: ['blocks', i, 'registers', j],
             message: `unknown register "${r}"`,
           });
+        else if (owner.has(r))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['blocks', i, 'registers', j],
+            message: `register "${r}" is also listed by block "${owner.get(r)}"`,
+          });
+        owner.set(r, block.id);
       });
       block.pins.forEach((p, j) => {
-        if (!pinIds.has(p))
+        if (!pinNames.has(p))
           ctx.addIssue({
             code: 'custom',
             path: ['blocks', i, 'pins', j],
@@ -117,21 +153,38 @@ export const ChipModelSchema = z
           path: ['registers', i, 'block'],
           message: `unknown block "${reg.block}"`,
         });
-      const bits = new Set<number>();
+      else if (owner.get(reg.id) !== reg.block)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['registers', i, 'block'],
+          message: `block "${reg.block}" does not list register "${reg.id}"`,
+        });
+      // Every bit is explained exactly once.
+      const covered = new Array<number>(reg.size).fill(0);
       reg.bits.forEach((b, j) => {
-        if (b.bit >= reg.size)
+        for (let k = b.bit; k < b.bit + b.width; k++) {
+          if (k >= reg.size)
+            ctx.addIssue({
+              code: 'custom',
+              path: ['registers', i, 'bits', j],
+              message: `bit ${k} outside a ${reg.size}-bit register`,
+            });
+          else covered[k]!++;
+        }
+      });
+      covered.forEach((n, k) => {
+        if (n === 0)
           ctx.addIssue({
             code: 'custom',
-            path: ['registers', i, 'bits', j],
-            message: `bit ${b.bit} outside a ${reg.size}-bit register`,
+            path: ['registers', i, 'bits'],
+            message: `${reg.name}: bit ${k} is not explained`,
           });
-        if (bits.has(b.bit))
+        if (n > 1)
           ctx.addIssue({
             code: 'custom',
-            path: ['registers', i, 'bits', j],
-            message: `bit ${b.bit} listed twice`,
+            path: ['registers', i, 'bits'],
+            message: `${reg.name}: bit ${k} listed twice`,
           });
-        bits.add(b.bit);
       });
     });
   });
@@ -139,4 +192,6 @@ export const ChipModelSchema = z
 export type ChipModel = z.infer<typeof ChipModelSchema>;
 export type ChipBlock = z.infer<typeof BlockSchema>;
 export type ChipRegister = z.infer<typeof RegisterSchema>;
+export type ChipBit = z.infer<typeof BitSchema>;
 export type ChipPin = z.infer<typeof PinSchema>;
+export type BlockLayout = z.infer<typeof BlockLayoutSchema>;

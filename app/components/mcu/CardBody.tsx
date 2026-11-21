@@ -1,48 +1,100 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import { keepUnits, paragraphsOf, piecesOf } from '../../lib/citations';
 import { externalUrl, getDatasheet, isHosted } from '../../lib/datasheets';
 import type { Citation } from '../../schemas';
 
+type OpenCitation = (citation: Citation) => void;
+
+/**
+ * A link to one source. Hosted documents open in the app's viewer; link-only ones open the
+ * official PDF in a new tab. Markers show only a number, so they carry the full name.
+ */
+function CiteLink({
+  citation,
+  n,
+  marker,
+  onOpenCitation,
+  children,
+}: {
+  citation: Citation | undefined;
+  n: number;
+  marker: boolean;
+  onOpenCitation: OpenCitation;
+  children: ReactNode;
+}) {
+  const doc = citation && getDatasheet(citation.doc);
+  if (!citation || !doc) return null;
+  const title = `${doc.title}, page ${citation.page}`;
+  const className = marker ? 'cite-marker' : 'source-link';
+  return isHosted(doc) ? (
+    <button
+      type="button"
+      className={className}
+      onClick={() => onOpenCitation(citation)}
+      aria-label={marker ? `Source ${n}: ${title}` : undefined}
+    >
+      {children}
+    </button>
+  ) : (
+    <a
+      className={className}
+      href={externalUrl(doc, citation)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={marker ? `Source ${n}: ${title} (opens the PDF in a new tab)` : undefined}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** The numbered list of sources under a card. */
+export function Sources({
+  citations,
+  onOpenCitation,
+  title = 'Sources',
+}: {
+  citations: Citation[];
+  onOpenCitation: OpenCitation;
+  title?: string;
+}) {
+  const id = useId();
+  return (
+    <section className="sources" aria-labelledby={id}>
+      <h3 id={id}>{title}</h3>
+      <ol>
+        {citations.map((c, i) => {
+          const doc = getDatasheet(c.doc);
+          if (!doc) return null;
+          return (
+            <li key={i}>
+              <span className="source-number">{i + 1}</span>
+              <span className="source-text">
+                <CiteLink citation={c} n={i + 1} marker={false} onOpenCitation={onOpenCitation}>
+                  {doc.title}, page {c.page}
+                </CiteLink>
+                {c.section && <span className="source-section">{c.section}</span>}
+                {c.quote && <q className="source-quote">{c.quote}</q>}
+                {!isHosted(doc) && (
+                  <span className="source-note">Opens the full PDF in a new tab</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 type Props = {
   body: string;
   citations: Citation[];
-  onOpenCitation: (citation: Citation) => void;
+  onOpenCitation: OpenCitation;
 };
 
-/**
- * A card's text with its citation markers turned into links, followed by the list of sources.
- * Hosted documents open in the app's viewer; link-only ones open the official PDF in a new tab.
- */
+/** A card's text with its citation markers turned into links, followed by the list of sources. */
 export function CardBody({ body, citations, onOpenCitation }: Props) {
-  const cite = (n: number, label: ReactNode, className: string) => {
-    const c = citations[n - 1];
-    const doc = c && getDatasheet(c.doc);
-    if (!c || !doc) return null;
-    // Markers show only a number, so they carry the full name; list entries show it as text.
-    const title = `${doc.title}, page ${c.page}`;
-    const marker = className === 'cite-marker';
-    return isHosted(doc) ? (
-      <button
-        type="button"
-        className={className}
-        onClick={() => onOpenCitation(c)}
-        aria-label={marker ? `Source ${n}: ${title}` : undefined}
-      >
-        {label}
-      </button>
-    ) : (
-      <a
-        className={className}
-        href={externalUrl(doc, c)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={marker ? `Source ${n}: ${title} (opens the PDF in a new tab)` : undefined}
-      >
-        {label}
-      </a>
-    );
-  };
-
   return (
     <>
       <div className="part-body">
@@ -54,7 +106,15 @@ export function CardBody({ body, citations, onOpenCitation }: Props) {
               ) : (
                 <span key={j} className="cite-group">
                   {piece.cites.map((n) => (
-                    <Fragment key={n}>{cite(n, n, 'cite-marker')}</Fragment>
+                    <CiteLink
+                      key={n}
+                      citation={citations[n - 1]}
+                      n={n}
+                      marker
+                      onOpenCitation={onOpenCitation}
+                    >
+                      {n}
+                    </CiteLink>
                   ))}
                 </span>
               ),
@@ -62,35 +122,7 @@ export function CardBody({ body, citations, onOpenCitation }: Props) {
           </p>
         ))}
       </div>
-
-      <section className="sources" aria-labelledby="sources-title">
-        <h3 id="sources-title">Sources</h3>
-        <ol>
-          {citations.map((c, i) => {
-            const doc = getDatasheet(c.doc);
-            if (!doc) return null;
-            return (
-              <li key={i}>
-                <span className="source-number">{i + 1}</span>
-                <span className="source-text">
-                  {cite(
-                    i + 1,
-                    <>
-                      {doc.title}, page {c.page}
-                    </>,
-                    'source-link',
-                  )}
-                  {c.section && <span className="source-section">{c.section}</span>}
-                  {c.quote && <q className="source-quote">{c.quote}</q>}
-                  {!isHosted(doc) && (
-                    <span className="source-note">Opens the full PDF in a new tab</span>
-                  )}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+      <Sources citations={citations} onOpenCitation={onOpenCitation} />
     </>
   );
 }

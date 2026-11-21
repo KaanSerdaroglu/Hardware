@@ -9,6 +9,7 @@ const AskPage = lazy(() => import('./routes/AskPage').then((m) => ({ default: m.
 const McuLabPage = lazy(() =>
   import('./routes/McuLabPage').then((m) => ({ default: m.McuLabPage })),
 );
+const ChipPage = lazy(() => import('./routes/ChipPage').then((m) => ({ default: m.ChipPage })));
 
 export function App() {
   return (
@@ -20,6 +21,14 @@ export function App() {
           element={
             <Suspense fallback={<p className="page placeholder">Loading the lab…</p>}>
               <McuLabPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="mcu/chip/:chipId"
+          element={
+            <Suspense fallback={<p className="page placeholder">Loading the chip…</p>}>
+              <ChipPage />
             </Suspense>
           }
         />

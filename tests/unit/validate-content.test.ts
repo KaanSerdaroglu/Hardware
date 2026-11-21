@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { validateContent } from '../../tools/lib/validate-content';
+import { checkBitTable, validateContent } from '../../tools/lib/validate-content';
+import type { ChipRegister } from '../../app/schemas';
 
 const fixture = (name: string) => resolve(__dirname, '../fixtures', name);
 
@@ -60,5 +61,46 @@ describe('validateContent', () => {
 
   it('accepts the real content folder', () => {
     expect(validateContent(resolve(__dirname, '../../content')).errors).toEqual([]);
+  });
+
+  it('checks a chip against the board: cited block text and pins that match the CAD file', () => {
+    const all = validateContent(fixture('content-chip')).errors.join('\n');
+    expect(all).toMatch(/block port-b: paragraph 1 has no citation marker/);
+    expect(all).toMatch(/pin 1 is PB4 in chip demo-chip but \(SCK\)PB5 in the CAD file/);
+    expect(all).toMatch(/chip demo-chip has no pin 3 \(\(RXD\)PD0 in the CAD file\)/);
+    // A supply pin with the same role on both sides is fine.
+    expect(all).not.toMatch(/pin 2 /);
+  });
+
+  it('compares register bit names with the datasheet bit table', () => {
+    const page = [
+      'Bit 7 6 5 4 3 2 1 0',
+      '0x25 (0x45) FOC0A FOC0B – – WGM02 CS02 CS01 CS00 TCCR0B',
+      'Read/Write W W R R R/W R/W R/W R/W',
+    ].join('\n');
+    const field = (bit: number, name?: string) => ({
+      bit,
+      width: 1,
+      ...(name ? { name } : { reserved: true }),
+      description: 'd',
+      access: 'RW' as const,
+    });
+    const reg = (names: (string | undefined)[]): ChipRegister => ({
+      id: 'tccr0b',
+      name: 'TCCR0B',
+      title: 't',
+      address: '0x45',
+      size: 8,
+      block: 'timer0',
+      description: 'd',
+      bits: names.map((n, i) => field(7 - i, n)),
+      citations: [{ doc: 'd', page: 1 }],
+    });
+    const right = ['FOC0A', 'FOC0B', undefined, undefined, 'WGM02', 'CS02', 'CS01', 'CS00'];
+    expect(checkBitTable(reg(right), page)).toBeUndefined();
+    const swapped = ['FOC0A', 'FOC0B', undefined, undefined, 'WGM02', 'CS01', 'CS02', 'CS00'];
+    expect(checkBitTable(reg(swapped), page)).toMatch(/bit 2 is "CS01" here but "CS02"/);
+    // No table line for the register on the page: nothing to compare.
+    expect(checkBitTable(reg(swapped), 'Some other page')).toBeUndefined();
   });
 });

@@ -28,3 +28,18 @@ Rules:
 - Facts about the board cite Arduino's schematic or pinout; facts about a chip cite its datasheet.
 - `status: draft` until the text has been checked against the cited pages; then `checked`.
 - Files starting with `_` are ignored (use them for notes and templates).
+
+Chip models (`chips/<id>.json`):
+
+- A part card links to its chip with `chip: <id>`. The chip's pins must agree with the pin names
+  in the board's CAD file; the checker compares them, and the chip explorer traces each pin to
+  the headers through the board's copper.
+- A block's `body` follows the card text rules above (paragraphs ending in `[n]` markers).
+  `layout` places it on the diagram's 12-column grid; blocks must not overlap.
+- A register lists every bit exactly once. A field is one bit (`"bit": 3, "name": "WGM02"`), a
+  run of bits holding one number (`"bit": 0, "width": 8, "name": "TCNT0[7:0]"`), or reserved
+  (`"reserved": true`, no name). 16-bit pairs such as TCNT1H/TCNT1L are one register of
+  `"size": 16` at the low byte's address.
+- A register's first citation is its description page, quoting the heading
+  (`"TCCR0A – Timer/Counter Control Register A"`). With the datasheet text extracted, the checker
+  also compares each 8-bit register's bit names with the bit table printed on that page.

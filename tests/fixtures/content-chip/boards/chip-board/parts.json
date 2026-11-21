@@ -1,0 +1,12 @@
+{
+  "board": "chip-board",
+  "name": "Chip board",
+  "groups": [
+    {
+      "id": "demo-mcu",
+      "name": "Demo MCU",
+      "category": "microcontroller",
+      "refdes": ["U1"]
+    }
+  ]
+}

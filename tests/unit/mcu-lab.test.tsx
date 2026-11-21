@@ -3,9 +3,14 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { McuLabPage } from '../../app/routes/McuLabPage';
 
-// WebGL is not available in jsdom; the 3D scene is covered by the browser tests.
+// WebGL is not available in jsdom; the 3D scene is covered by the browser tests. The stand-in
+// offers one "click" on the ATmega328P (ZU4), to test what a click on the board does.
 vi.mock('../../app/components/board/three/BoardScene', () => ({
-  BoardScene: () => null,
+  BoardScene: ({ onSelect }: { onSelect: (refdes: string) => void }) => (
+    <button type="button" onClick={() => onSelect('ZU4')}>
+      Click ZU4 in 3D
+    </button>
+  ),
 }));
 
 function LocationProbe() {
@@ -17,6 +22,7 @@ const renderLab = (path = '/mcu') =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
+        <Route path="/mcu/chip/:chipId" element={<LocationProbe />} />
         <Route
           path="/mcu"
           element={
@@ -116,5 +122,31 @@ describe('Microcontroller lab', () => {
     expect(
       screen.getByRole('button', { name: /Source 1: Arduino UNO Rev3 full pinout, page 1/ }),
     ).toBeInTheDocument();
+  });
+
+  it('opens the chip explorer from the chip: a button on its card, or a second click on it', async () => {
+    renderLab();
+    const click3d = await screen.findByRole('button', { name: 'Click ZU4 in 3D' });
+    fireEvent.click(click3d);
+    expect(screen.getByTestId('location')).toHaveTextContent('/mcu?part=atmega328p');
+    expect(screen.getByRole('link', { name: 'Look inside the chip' })).toHaveAttribute(
+      'href',
+      '/mcu/chip/atmega328p',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Click ZU4 in 3D' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/mcu/chip/atmega328p');
+  });
+
+  it('links a header pin to the same pin inside the chip', () => {
+    renderLab('/mcu?pin=IOH.6');
+    expect(screen.getByRole('link', { name: 'inside the chip' })).toHaveAttribute(
+      'href',
+      '/mcu/chip/atmega328p?pin=19',
+    );
+  });
+
+  it('does not offer a chip explorer for parts without one', () => {
+    renderLab('/mcu?part=atmega16u2');
+    expect(screen.queryByRole('link', { name: 'Look inside the chip' })).not.toBeInTheDocument();
   });
 });

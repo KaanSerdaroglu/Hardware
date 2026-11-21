@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import type { z } from 'zod';
+import { chipPinShortName, isPortPin } from '../../app/lib/chipPins';
 import { citesIn, paragraphsOf } from '../../app/lib/citations';
 import { parseFrontmatter } from '../../app/lib/frontmatter';
 import {
@@ -14,7 +15,9 @@ import {
   PinCardMetaSchema,
   TourSchema,
   type BoardParts,
+  type BoardGeometry,
   type ChipModel,
+  type ChipRegister,
   type Citation,
   type DatasheetRegistry,
   type PartCardMeta,
@@ -56,6 +59,36 @@ function listFiles(dir: string, ext: string): string[] {
 
 function formatIssues(file: string, error: z.ZodError): string[] {
   return error.issues.map((i) => `${file}: ${i.path.join('.') || '(root)'}: ${i.message}`);
+}
+
+/**
+ * Compares an 8-bit register's fields with the bit table printed on its cited datasheet page,
+ * a line such as "0x24 (0x44) COM0A1 COM0A0 COM0B1 COM0B0 – – WGM01 WGM00 TCCR0A". Returns a
+ * problem, or undefined when the names agree or the page has no table line for the register
+ * (16-bit pairs and the USART's generic "UCSRnA" tables are not compared).
+ */
+export function checkBitTable(reg: ChipRegister, page: string): string | undefined {
+  if (reg.size !== 8) return undefined;
+  const line = page
+    .split('\n')
+    .find((l) => l.includes(`(${reg.address})`) && l.trim().endsWith(` ${reg.name}`));
+  if (!line) return undefined;
+  const cells = line
+    .trim()
+    .split(/\s+/)
+    .filter((t) => !/^(0x[0-9A-F]+|\(0x[0-9A-F]+\))$/.test(t))
+    .slice(0, -1)
+    .map((t) => t.replace(/\(\d\)$/, ''));
+  // Multi-bit fields such as TCNT0[7:0] or "MSB … LSB" fill one cell; only compare full rows.
+  if (cells.length !== 8) return undefined;
+  for (const f of reg.bits) {
+    if (f.width > 1) continue;
+    const printed = cells[7 - f.bit];
+    const expected = f.reserved ? '–' : f.name;
+    if (printed !== expected)
+      return `bit ${f.bit} is "${expected ?? ''}" here but "${printed ?? ''}" in the datasheet`;
+  }
+  return undefined;
 }
 
 /**
@@ -140,8 +173,17 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
         errors.push(`${rel(file)}: file name must match id "${chip.id}"`);
       if (!docs.has(chip.datasheet))
         errors.push(`${rel(file)}: unknown datasheet "${chip.datasheet}"`);
-      chip.blocks.forEach((b, i) => checkCitations(rel(file), `blocks.${i}.`, b.citations));
-      chip.registers.forEach((r, i) => checkCitations(rel(file), `registers.${i}.`, r.citations));
+      checkCitations(rel(file), 'pinout.', [chip.pinout]);
+      chip.blocks.forEach((b, i) => {
+        checkCitations(rel(file), `blocks.${i}.`, b.citations);
+        checkBody(`${rel(file)}: block ${b.id}`, b.body, b.citations.length);
+      });
+      chip.registers.forEach((r, i) => {
+        checkCitations(rel(file), `registers.${i}.`, r.citations);
+        const text = textOf(r.citations[0]!.doc);
+        const problem = text && checkBitTable(r, text.pages[r.citations[0]!.page - 1] ?? '');
+        if (problem) errors.push(`${rel(file)}: register ${r.name}: ${problem}`);
+      });
       chips.set(chip.id, chip);
     } catch (e) {
       errors.push(`${rel(file)}: ${(e as Error).message}`);
@@ -150,6 +192,7 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
 
   // Boards: generated geometry + hand-written part groups
   const boards = new Map<string, BoardParts>();
+  const geometries = new Map<string, BoardGeometry>();
   const boardsDir = join(root, 'boards');
   if (existsSync(boardsDir)) {
     for (const id of readdirSync(boardsDir).filter((n) =>
@@ -186,6 +229,7 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
         for (const r of known)
           if (!owner.has(r)) errors.push(`${rel(partsPath)}: part "${r}" is not in any group`);
         boards.set(id, groups.data);
+        geometries.set(id, geom.data);
       } catch (e) {
         errors.push(`boards/${id}: ${(e as Error).message}`);
       }
@@ -211,6 +255,28 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
       else checkBody(rel(file), body, part.citations.length);
       if (part.chip && !chips.has(part.chip))
         errors.push(`${rel(file)}: unknown chip "${part.chip}"`);
+      // The chip model's pins must agree with the pin names in the board's CAD file.
+      const chip = part.chip ? chips.get(part.chip) : undefined;
+      const cadPins = geometries.get(part.board)?.pinNames[part.refdes[0]!];
+      if (chip && cadPins) {
+        const byNumber = new Map(chip.pins.map((p) => [p.number, p]));
+        for (const [pad, raw] of Object.entries(cadPins)) {
+          const pin = byNumber.get(Number(pad));
+          const cad = chipPinShortName(raw);
+          if (!pin) {
+            errors.push(`${rel(file)}: chip ${chip.id} has no pin ${pad} (${raw} in the CAD file)`);
+            continue;
+          }
+          const agrees =
+            pin.name === cad ||
+            pin.functions.includes(cad) ||
+            (!isPortPin(pin.name) && !isPortPin(cad));
+          if (!agrees)
+            errors.push(
+              `${rel(file)}: pin ${pad} is ${pin.name} in chip ${chip.id} but ${raw} in the CAD file`,
+            );
+        }
+      }
       if (parts.has(part.id)) errors.push(`${rel(file)}: duplicate part id "${part.id}"`);
       checkCitations(rel(file), '', part.citations);
       const group = boards.get(part.board)?.groups.find((g) => g.id === part.id);

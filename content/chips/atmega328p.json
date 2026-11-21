@@ -1,0 +1,4471 @@
+{
+  "id": "atmega328p",
+  "name": "ATmega328P",
+  "package": "28-pin PDIP",
+  "datasheet": "atmega328p",
+  "pinout": {
+    "doc": "atmega328p",
+    "page": 12,
+    "section": "Figure 1-1 Pinout"
+  },
+  "blocks": [
+    {
+      "id": "clock",
+      "name": "Clock",
+      "kind": "clock",
+      "summary": "Makes the clock that paces every other block, from an internal oscillator or from a crystal or resonator on XTAL1 and XTAL2.",
+      "body": "Every block runs from a clock. The clock system takes one source, can divide it, and hands separate copies to the CPU, the I/O peripherals, the flash and the ADC, so unused parts can be stopped to save power [1].\n\nThe source is picked by fuse bits: an internal RC oscillator, an external clock, or a crystal or ceramic resonator between the XTAL1 and XTAL2 pins [2, 3]. A new chip runs from its internal 8 MHz oscillator divided by 8 [4].\n\nThe System Clock Prescaler (CLKPR) can divide the chosen clock further while the program runs [5].\n\nOn the Uno, a 16 MHz ceramic resonator, Y2, is wired to XTAL1 and XTAL2 [6].",
+      "registers": ["clkpr"],
+      "pins": ["PB6", "PB7"],
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 36,
+          "section": "9.1 Clock Systems and their Distribution",
+          "quote": "the clocks to modules not being used can be halted by using different sleep modes"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 37,
+          "section": "9.2 Clock Sources",
+          "quote": "The device has the following clock source options, selectable by Flash Fuse bits"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 38,
+          "section": "9.3 Low Power Crystal Oscillator",
+          "quote": "Either a quartz crystal or a ceramic resonator may be used"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 37,
+          "section": "9.2.1 Default Clock Source",
+          "quote": "The device is shipped with internal RC oscillator at 8.0MHz and with the fuse CKDIV8 programmed"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 46,
+          "section": "9.12.2 CLKPR",
+          "quote": "These bits define the division factor between the selected clock source and the internal system clock"
+        },
+        {
+          "doc": "arduino-uno-rev3-schematic",
+          "page": 1,
+          "section": "Y2",
+          "quote": "CSTCE16M0V53-R0 16MHZ"
+        }
+      ]
+    },
+    {
+      "id": "power",
+      "name": "Power, sleep and reset",
+      "kind": "system",
+      "summary": "Sleep modes, switching unused peripherals off, the watchdog timer, and the record of why the chip last reset.",
+      "body": "To save energy the chip can sleep. The SLEEP instruction stops the CPU and, depending on the mode, the clocks of other blocks too; an interrupt wakes it again [1].\n\nThe Power Reduction Register switches the clock of single peripherals off. A peripheral must have its bit cleared before it can be used [2].\n\nFour things can reset the chip: power coming on, a low level on the RESET pin, the watchdog timer, and the supply dropping too low (brown-out) [3]. The watchdog runs from its own 128 kHz oscillator and resets or interrupts the chip if the program stops restarting it in time [4].",
+      "registers": ["smcr", "mcucr", "prr", "mcusr", "wdtcsr"],
+      "pins": ["VCC", "GND", "PC6"],
+      "layout": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 16,
+          "section": "2. Overview",
+          "quote": "five software selectable power saving modes"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 102,
+          "section": "15.2 Overview",
+          "quote": "The PRTIM0 bit in"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 56,
+          "section": "11.2 Reset Sources",
+          "quote": "has four sources of reset"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 60,
+          "section": "11.8.2 Overview",
+          "quote": "The WDT is a timer counting cycles of a separate on-chip 128kHz oscillator"
+        }
+      ]
+    },
+    {
+      "id": "interrupts",
+      "name": "Interrupts",
+      "kind": "interrupt",
+      "summary": "Lets an event, such as a pin change or a timer overflow, pause the program and run a short routine.",
+      "body": "An interrupt lets hardware get the CPU's attention. When an enabled event happens, the CPU finishes its current instruction, saves where it was, and jumps to that event's entry in the interrupt vector table [1].\n\nThe ATmega328P has 26 vectors, from RESET at address 0 down to SPM Ready. Lower addresses have higher priority [2, 1]. Every interrupt needs both its own enable bit and the global I bit in SREG [1].\n\nThe registers here handle the external pins. INT0 and INT1 can react to a level, a falling edge or a rising edge; the pin change interrupts react to any change on any enabled pin, in three groups [3].",
+      "registers": ["eicra", "eimsk", "eifr", "pcicr", "pcifr", "pcmsk0", "pcmsk1", "pcmsk2"],
+      "pins": ["PD2", "PD3"],
+      "layout": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 19,
+          "section": "7.1 Overview",
+          "quote": "All interrupts have a separate Interrupt Vector in the Interrupt Vector table"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 74,
+          "section": "Table 12-6 Reset and Interrupt Vectors",
+          "quote": "SPM_Ready Store Program Memory Ready"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 79,
+          "section": "13. External Interrupts",
+          "quote": "The External Interrupts are triggered by the INT0 and INT1 pins or any of the PCINT23...0 pins"
+        }
+      ]
+    },
+    {
+      "id": "eeprom",
+      "name": "EEPROM",
+      "kind": "memory",
+      "summary": "1 KB of memory that a program can change byte by byte and that keeps its contents without power.",
+      "body": "EEPROM is for small amounts of data that must survive a power cut, such as settings. The ATmega328P has 1 KB, read and written one byte at a time [1].\n\nIt lasts at least 100,000 write and erase cycles, ten times more than flash [1]. Erasing and writing a byte takes about 3.4 ms [2].\n\nThree registers do all the work: EEAR picks the byte, EEDR holds the data, and EECR starts the read or write [1].",
+      "registers": ["eear", "eedr", "eecr"],
+      "pins": [],
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 29,
+          "section": "8.4 EEPROM Data Memory",
+          "quote": "The EEPROM has an endurance of at least 100,000 write/erase cycles"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 32,
+          "section": "Table 8-1 EEPROM Mode Bits",
+          "quote": "Erase and Write in one operation (Atomic Operation)"
+        }
+      ]
+    },
+    {
+      "id": "flash",
+      "name": "Flash",
+      "kind": "memory",
+      "summary": "32 KB of program memory. Your compiled sketch lives here and survives power cuts.",
+      "body": "Flash holds the program. The ATmega328P has 32 KB of it, organised as 16K words of 16 bits, because every AVR instruction is 16 or 32 bits wide [1].\n\nIt is split into an application section and a boot loader section. Code in the boot loader section can rewrite the application section, which is how a new sketch can arrive over the serial pins [1, 2].\n\nThe datasheet guarantees at least 10,000 write and erase cycles [1].",
+      "registers": [],
+      "pins": [],
+      "layout": {
+        "x": 0,
+        "y": 1,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 26,
+          "section": "8.2 Flash Program Memory",
+          "quote": "contains 4/8/16/32Kbytes On-chip In-System Reprogrammable"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 16,
+          "section": "2. Overview",
+          "quote": "The Boot program can use any interface to download the application program"
+        }
+      ]
+    },
+    {
+      "id": "cpu",
+      "name": "CPU core",
+      "kind": "core",
+      "summary": "Fetches instructions from flash and runs them, almost all in one clock cycle, using 32 working registers and an ALU.",
+      "body": "The CPU's job is to run the program: it reads instructions from flash, does the arithmetic, talks to the peripherals and handles interrupts [1].\n\nIt uses a Harvard design, with separate memories and buses for program and data. While one instruction runs, the next one is already being fetched, so an instruction can finish in every clock cycle [1].\n\nIts 32 working registers, R0 to R31, sit right next to the ALU. A typical instruction reads two registers, computes, and writes the result back in a single cycle [2]. After each calculation the Status Register (SREG) records whether the result was zero, negative or carried [3].\n\nReturn addresses for calls and interrupts are kept on a stack in SRAM, tracked by the Stack Pointer [4].",
+      "registers": ["sreg", "sp"],
+      "pins": [],
+      "layout": {
+        "x": 3,
+        "y": 1,
+        "w": 6,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 18,
+          "section": "7.1 Overview",
+          "quote": "The main function of the CPU core is to ensure correct program execution"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 19,
+          "section": "7.1 Overview",
+          "quote": "the operation is executed, and the result is stored back in the Register File – in one clock cycle"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 19,
+          "section": "7.3 Status Register",
+          "quote": "The Status Register contains information about the result of the most recently executed arithmetic instruction"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 22,
+          "section": "7.5 Stack Pointer",
+          "quote": "The Stack is mainly used for storing temporary data, for storing local variables and for storing return addresses"
+        }
+      ]
+    },
+    {
+      "id": "sram",
+      "name": "SRAM",
+      "kind": "memory",
+      "summary": "2 KB of working memory for variables and the stack. It is lost when power goes.",
+      "body": "SRAM holds the variables a program works with and the stack. The ATmega328P has 2 KB [1].\n\nSRAM shares one address space with the registers. The first 32 addresses are the working registers, the next 64 are the I/O registers, then come 160 extended I/O registers, and only then the SRAM itself, from address 0x0100 [1, 2]. That is why every register in this explorer has a data address.",
+      "registers": [],
+      "pins": [],
+      "layout": {
+        "x": 9,
+        "y": 1,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 28,
+          "section": "8.3 SRAM Data Memory",
+          "quote": "The first 32 locations address the Register File, the next 64 location the standard I/O memory"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 28,
+          "section": "Figure 8-3 Data Memory Map",
+          "quote": "160 Ext I/O Reg."
+        }
+      ]
+    },
+    {
+      "id": "timer0",
+      "name": "Timer/Counter0",
+      "kind": "timer",
+      "summary": "An 8-bit counter with two compare outputs, OC0A on PD6 and OC0B on PD5. It measures time and makes PWM signals.",
+      "body": "Timer/Counter0 is an 8-bit counter that keeps time and generates waveforms [1]. It counts pulses of the system clock, divided by 1, 8, 64, 256 or 1024, or pulses on the T0 pin [2].\n\nTwo compare units watch the count. When TCNT0 equals OCR0A or OCR0B, the timer can raise an interrupt or change the OC0A or OC0B pin [3].\n\nIn fast PWM mode the counter runs from 0 to 255 and starts again. The output is set at 0 and cleared at the compare match, so OCR0A sets how long the pin is high in each cycle: a PWM signal [4].",
+      "registers": ["tccr0a", "tccr0b", "tcnt0", "ocr0a", "ocr0b", "timsk0", "tifr0"],
+      "pins": ["PD6", "PD5", "PD4"],
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 102,
+          "section": "15.2 Overview",
+          "quote": "Timer/Counter0 is a general purpose 8-bit Timer/Counter module"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 117,
+          "section": "Table 15-9 Clock Select Bit Description",
+          "quote": "External clock source on T0 pin"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 117,
+          "section": "15.9.4 OCR0A",
+          "quote": "A match can be used to generate an Output Compare interrupt, or to generate a waveform output on"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 108,
+          "section": "15.7.3 Fast PWM Mode",
+          "quote": "the Output Compare (OC0x) is cleared on the compare match between TCNT0 and OCR0x, and set at BOTTOM"
+        }
+      ]
+    },
+    {
+      "id": "timer1",
+      "name": "Timer/Counter1",
+      "kind": "timer",
+      "summary": "A 16-bit counter with two compare outputs (OC1A on PB1, OC1B on PB2) and an input capture pin. Good for precise timing and PWM.",
+      "body": "Timer/Counter1 counts to 65535 instead of 255, so it can time long intervals finely and measure outside signals [1].\n\nLike Timer0 it has two compare units, here driving OC1A and OC1B [1]. It adds an input capture unit: when the ICP1 pin changes, the current count is copied into ICR1, which timestamps the event [2].\n\nIts 16-bit registers are read and written as two bytes. A shared temporary register makes sure both bytes come from the same moment [3].",
+      "registers": [
+        "tccr1a",
+        "tccr1b",
+        "tccr1c",
+        "tcnt1",
+        "ocr1a",
+        "ocr1b",
+        "icr1",
+        "timsk1",
+        "tifr1"
+      ],
+      "pins": ["PB1", "PB2", "PB0", "PD5"],
+      "layout": {
+        "x": 3,
+        "y": 2,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 120,
+          "section": "16.1 Features",
+          "quote": "True 16-bit Design (i.e., Allows 16-bit PWM)"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 142,
+          "section": "16.11.2 TCCR1B",
+          "quote": "the counter value is copied into the Input Capture Register (ICR1)"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 143,
+          "section": "16.11.4 TCNT1H and TCNT1L",
+          "quote": "the access is performed using an 8-bit temporary High Byte Register (TEMP)"
+        }
+      ]
+    },
+    {
+      "id": "timer2",
+      "name": "Timer/Counter2",
+      "kind": "timer",
+      "summary": "An 8-bit counter like Timer0, with outputs OC2A on PB3 and OC2B on PD3. It can also run from its own 32 kHz watch crystal.",
+      "body": "Timer/Counter2 is another 8-bit timer with two compare outputs and PWM, much like Timer0 [1].\n\nWhat sets it apart is asynchronous operation: it can be clocked from a 32 kHz crystal on the TOSC pins and keep counting while the rest of the chip sleeps, like a real-time clock [2, 3].",
+      "registers": ["tccr2a", "tccr2b", "tcnt2", "ocr2a", "ocr2b", "timsk2", "tifr2", "assr"],
+      "pins": ["PB3", "PD3"],
+      "layout": {
+        "x": 6,
+        "y": 2,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 150,
+          "section": "18.2 Overview",
+          "quote": "Timer/Counter2 is a general purpose, single channel, 8-bit Timer/Counter module"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 150,
+          "section": "18.1 Features",
+          "quote": "Allows Clocking from External 32kHz Watch Crystal Independent of the I/O Clock"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 37,
+          "section": "9.1.4 Asynchronous Timer Clock",
+          "quote": "The dedicated clock domain allows using this Timer/Counter as a real-time counter even when the device is in sleep mode"
+        }
+      ]
+    },
+    {
+      "id": "adc",
+      "name": "Analog-to-digital converter",
+      "kind": "adc",
+      "summary": "Measures a voltage on one of the analog pins and turns it into a number from 0 to 1023.",
+      "body": "The ADC turns a voltage into a 10-bit number. 0 stands for ground and 1023 for the reference voltage, less one step [1].\n\nA multiplexer picks one input at a time. On the Uno's package these are the six pins ADC0 to ADC5 [2]. A sample-and-hold circuit keeps the voltage steady while it is measured [3].\n\nThe reference can be the AREF pin, the AVCC supply, or an internal 1.1 V source [4]. The ADC has its own supply pin, AVCC, which must stay within 0.3 V of VCC [3].\n\nA conversion normally takes 13 cycles of the ADC clock, which is the system clock divided down by the prescaler in ADCSRA [5, 6].",
+      "registers": ["admux", "adcsra", "adcsrb", "adc", "didr0"],
+      "pins": ["PC0", "PC1", "PC2", "PC3", "PC4", "PC5", "AREF", "AVCC"],
+      "layout": {
+        "x": 9,
+        "y": 2,
+        "w": 3,
+        "h": 2
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 246,
+          "section": "24.2 Overview",
+          "quote": "The minimum value represents GND and the maximum value represents the voltage on the AREF pin minus 1 LSB"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 246,
+          "section": "24.1 Features",
+          "quote": "6 Multiplexed Single Ended Input Channels"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 246,
+          "section": "24.2 Overview",
+          "quote": "The ADC contains a Sample and Hold circuit which ensures that the input voltage to the ADC is held at a"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 257,
+          "section": "Table 24-3 Voltage Reference Selections",
+          "quote": "Internal 1.1V Voltage Reference with external capacitor at AREF pin"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 258,
+          "section": "24.9.2 ADCSRA",
+          "quote": "will take 25 ADC clock cycles instead of the normal 13"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 259,
+          "section": "24.9.2 ADCSRA",
+          "quote": "These bits determine the division factor between the system clock frequency and the input clock to the ADC"
+        }
+      ]
+    },
+    {
+      "id": "usart0",
+      "name": "USART0",
+      "kind": "serial",
+      "summary": "The serial port. It sends and receives bytes one bit at a time on TXD (PD1) and RXD (PD0).",
+      "body": "The USART sends and receives serial data. On its own it runs asynchronously, with no clock wire: both sides agree on a baud rate in advance [1].\n\nIt has three parts: a clock generator that makes the baud rate, a transmitter, and a receiver. The receiver recovers each bit from the incoming signal and keeps up to two received bytes in its buffer [2].\n\nFrames can have 5 to 9 data bits, optional parity and 1 or 2 stop bits [1]. Three interrupts report a byte received, the data register free, and a transmission finished [1].\n\nOn the Uno, RXD and TXD are also wired to the ATmega16U2, which passes the data to and from USB [3].",
+      "registers": ["udr0", "ucsr0a", "ucsr0b", "ucsr0c", "ubrr0"],
+      "pins": ["PD0", "PD1", "PD4"],
+      "layout": {
+        "x": 0,
+        "y": 3,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 179,
+          "section": "20.1 Features",
+          "quote": "Supports Serial Frames with 5, 6, 7, 8, or 9 Data Bits and 1 or 2 Stop Bits"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 179,
+          "section": "20.2 Overview",
+          "quote": "The dashed boxes in the block diagram separate the three main parts of the USART"
+        },
+        {
+          "doc": "arduino-uno-rev3-schematic",
+          "page": 1,
+          "section": "RN4, U3",
+          "quote": "M8RXD"
+        }
+      ]
+    },
+    {
+      "id": "spi",
+      "name": "SPI",
+      "kind": "serial",
+      "summary": "A fast serial link with a clock wire: MOSI, MISO and SCK on PB3 to PB5, plus SS on PB2. It is also how the chip is programmed.",
+      "body": "SPI moves data fast between the chip and other devices, using a shared clock [1]. The master drives SCK; each clock pulse shifts one bit out on MOSI and one bit in on MISO, so both sides swap a byte at the same time [2].\n\nThe SPI is also used to load the flash and EEPROM [3]: a programmer can write the chip over these pins while RESET is held low [4].",
+      "registers": ["spcr", "spsr", "spdr"],
+      "pins": ["PB2", "PB3", "PB4", "PB5"],
+      "layout": {
+        "x": 3,
+        "y": 3,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 169,
+          "section": "19.2 Overview",
+          "quote": "allows high-speed synchronous data transfer"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 178,
+          "section": "19.5.3 SPDR",
+          "quote": "Writing to the register initiates data transmission"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 177,
+          "section": "19.5.2 SPSR",
+          "quote": "is also used for program memory and"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 303,
+          "section": "28.8 Serial Downloading",
+          "quote": "can be programmed using the serial SPI bus while RESET is pulled to GND"
+        }
+      ]
+    },
+    {
+      "id": "twi",
+      "name": "2-wire interface (I2C)",
+      "kind": "serial",
+      "summary": "A two-wire bus, SDA on PC4 and SCL on PC5, that can talk to up to 128 devices. It is compatible with I2C.",
+      "body": "The 2-wire Serial Interface (TWI) connects up to 128 devices using just two lines: SCL for the clock and SDA for data. Each line needs one pull-up resistor [1].\n\nEvery device has its own address, and the protocol sorts out who may talk [1]. The chip can be master or slave, sending or receiving, at up to 400 kHz, and it is compatible with Philips' I2C [2].",
+      "registers": ["twbr", "twcr", "twsr", "twdr", "twar", "twamr"],
+      "pins": ["PC4", "PC5"],
+      "layout": {
+        "x": 6,
+        "y": 3,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 215,
+          "section": "22.2 Bus Definition",
+          "quote": "using only two bi-directional bus lines, one for clock (SCL) and one for data (SDA)"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 215,
+          "section": "22.1 Features",
+          "quote": "Compatible with Philips’ I2C protocol"
+        }
+      ]
+    },
+    {
+      "id": "port-d",
+      "name": "Port D",
+      "kind": "gpio",
+      "summary": "Eight pins, PD0 to PD7. PD0 and PD1 are the serial port's RXD and TXD.",
+      "body": "Port D works like the other ports: DDRD sets direction, PORTD sets the output level or pull-up, and PIND reads the pins [1, 2].\n\nIts alternate functions include the USART's RXD and TXD on PD0 and PD1, the external interrupts INT0 and INT1 on PD2 and PD3, and timer outputs on PD3, PD5 and PD6 [3].",
+      "registers": ["pind", "ddrd", "portd"],
+      "pins": ["PD0", "PD1", "PD2", "PD3", "PD4", "PD5", "PD6", "PD7"],
+      "layout": {
+        "x": 0,
+        "y": 4,
+        "w": 4,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "Each port pin consists of three register bits: DDxn, PORTxn, and PINxn"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 86,
+          "section": "Table 14-1 Port Pin Configurations",
+          "quote": "Pxn will source current if ext. pulled low"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 12,
+          "section": "Figure 1-1 Pinout",
+          "quote": "(PCINT22/OC0A/AIN0) PD6"
+        }
+      ]
+    },
+    {
+      "id": "port-b",
+      "name": "Port B",
+      "kind": "gpio",
+      "summary": "Eight pins, PB0 to PB7. Besides plain input and output they carry the SPI pins, timer outputs and the crystal pins.",
+      "body": "A port is a group of pins the program can drive or read directly. Each pin has three bits: one in DDRB for its direction, one in PORTB for its output level or pull-up, and one in PINB that reads the pin [1].\n\nWith DDRB at 0 the pin is an input; setting PORTB to 1 then switches on an internal pull-up resistor. With DDRB at 1 the pin is an output and PORTB chooses high or low [2]. The output is strong enough to light an LED directly [3].\n\nMost pins have other jobs too. On port B these are the SPI pins, timer outputs, and the crystal pins XTAL1 and XTAL2 [4].",
+      "registers": ["pinb", "ddrb", "portb"],
+      "pins": ["PB0", "PB1", "PB2", "PB3", "PB4", "PB5", "PB6", "PB7"],
+      "layout": {
+        "x": 4,
+        "y": 4,
+        "w": 4,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "Each port pin consists of three register bits: DDxn, PORTxn, and PINxn"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 86,
+          "section": "Table 14-1 Port Pin Configurations",
+          "quote": "Pxn will source current if ext. pulled low"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 84,
+          "section": "14.1 Overview",
+          "quote": "The pin driver is strong enough to drive LED displays"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 13,
+          "section": "1.1.3 Port B",
+          "quote": "Depending on the clock selection fuse settings, PB6 can be used as input to the inverting Oscillator"
+        }
+      ]
+    },
+    {
+      "id": "port-c",
+      "name": "Port C",
+      "kind": "gpio",
+      "summary": "Seven pins, PC0 to PC6. PC0 to PC5 double as the analog inputs ADC0 to ADC5, and PC6 is the RESET pin.",
+      "body": "Port C works like the other ports: DDRC sets direction, PORTC sets the output level or pull-up, and PINC reads the pins [1, 2].\n\nIts pins PC0 to PC5 are also the ADC's analog inputs, and PC4 and PC5 are the 2-wire interface's SDA and SCL [3].\n\nPC6 is normally the RESET input: a low level there resets the chip. Only a fuse setting turns it into an ordinary pin [4].",
+      "registers": ["pinc", "ddrc", "portc"],
+      "pins": ["PC0", "PC1", "PC2", "PC3", "PC4", "PC5", "PC6"],
+      "layout": {
+        "x": 8,
+        "y": 4,
+        "w": 4,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "Each port pin consists of three register bits: DDxn, PORTxn, and PINxn"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 86,
+          "section": "Table 14-1 Port Pin Configurations",
+          "quote": "Pxn will source current if ext. pulled low"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 12,
+          "section": "Figure 1-1 Pinout",
+          "quote": "PC4 (ADC4/SDA/PCINT12)"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 13,
+          "section": "1.1.5 PC6/RESET",
+          "quote": "If the RSTDISBL Fuse is unprogrammed, PC6 is used as a Reset input"
+        }
+      ]
+    }
+  ],
+  "registers": [
+    {
+      "id": "clkpr",
+      "name": "CLKPR",
+      "title": "Clock Prescale Register",
+      "address": "0x61",
+      "size": 8,
+      "block": "clock",
+      "description": "Divides the clock source before it reaches the rest of the chip, to save power or to stay within speed limits. Changing it takes two writes within four clock cycles.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "CLKPCE",
+          "description": "Prescaler change enable. Write 1 here (with the other bits 0), then write the new CLKPS value within four cycles.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "width": 3,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "CLKPS3",
+          "description": "Clock prescaler select, bit 3. CLKPS3..0 pick a division factor of 1, 2, 4 and so on up to 256 (0000 to 1000).",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "CLKPS2",
+          "description": "Clock prescaler select, bit 2. See CLKPS3.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "CLKPS1",
+          "description": "Clock prescaler select, bit 1. See CLKPS3.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "CLKPS0",
+          "description": "Clock prescaler select, bit 0. See CLKPS3. At reset the CKDIV8 fuse sets these to 0000 (divide by 1) or 0011 (divide by 8).",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 46,
+          "section": "9.12.2 CLKPR",
+          "quote": "CLKPR – Clock Prescale Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 47,
+          "section": "Table 9-17 Clock Prescaler Select",
+          "quote": "Clock Division Factor"
+        }
+      ]
+    },
+    {
+      "id": "smcr",
+      "name": "SMCR",
+      "title": "Sleep Mode Control Register",
+      "address": "0x53",
+      "size": 8,
+      "block": "power",
+      "description": "Chooses what the SLEEP instruction does: which sleep mode, and whether sleeping is allowed at all.",
+      "bits": [
+        {
+          "bit": 4,
+          "width": 4,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "SM2",
+          "description": "Sleep mode select, bit 2. SM2..0 choose Idle (000), ADC Noise Reduction (001), Power-down (010), Power-save (011), Standby (110) or Extended Standby (111).",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "SM1",
+          "description": "Sleep mode select, bit 1. See SM2.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "SM0",
+          "description": "Sleep mode select, bit 0. See SM2.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "SE",
+          "description": "Sleep enable. SLEEP only puts the chip to sleep while this is 1. Set it just before sleeping and clear it after waking.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 53,
+          "section": "10.11.1 SMCR",
+          "quote": "SMCR – Sleep Mode Control Register"
+        }
+      ]
+    },
+    {
+      "id": "mcucr",
+      "name": "MCUCR",
+      "title": "MCU Control Register",
+      "address": "0x55",
+      "size": 8,
+      "block": "power",
+      "description": "A mix of chip-wide switches: turning the brown-out detector off during sleep, disabling every pull-up resistor at once, and moving the interrupt vectors to the boot loader.",
+      "bits": [
+        {
+          "bit": 7,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 6,
+          "name": "BODS",
+          "description": "BOD sleep. Turns the brown-out detector off during sleep. It can only be set by a timed sequence with BODSE, and clears itself after three cycles.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "BODSE",
+          "description": "BOD sleep enable. Unlocks BODS for the timed sequence.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "PUD",
+          "description": "Pull-up disable. When 1, every pull-up resistor on every port is off, even where DDRx and PORTx ask for one.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "name": "IVSEL",
+          "description": "Interrupt vector select. 0 puts the interrupt vectors at the start of flash; 1 moves them to the start of the boot loader section.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "IVCE",
+          "description": "Interrupt vector change enable. Must be written to 1 just before IVSEL may change; it clears itself after four cycles.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 54,
+          "section": "10.11.2 MCUCR",
+          "quote": "MCUCR – MCU Control Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 100,
+          "section": "14.4.1 MCUCR",
+          "quote": "the pull-ups in the I/O ports are disabled"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 77,
+          "section": "12.5 MCUCR",
+          "quote": "When the IVSEL bit is cleared (zero), the Interrupt Vectors are placed at the start of the Flash memory"
+        }
+      ]
+    },
+    {
+      "id": "prr",
+      "name": "PRR",
+      "title": "Power Reduction Register",
+      "address": "0x64",
+      "size": 8,
+      "block": "power",
+      "description": "Stops the clock to individual peripherals to save power. A peripheral whose bit is 1 does nothing, so all bits must be 0 for a block you want to use.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "PRTWI",
+          "description": "1 shuts down the 2-wire interface (TWI).",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "PRTIM2",
+          "description": "1 shuts down Timer/Counter2 (when it runs from the I/O clock).",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "PRTIM0",
+          "description": "1 shuts down Timer/Counter0.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "PRTIM1",
+          "description": "1 shuts down Timer/Counter1.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "PRSPI",
+          "description": "1 shuts down the SPI.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "PRUSART0",
+          "description": "1 shuts down USART0.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PRADC",
+          "description": "1 shuts down the ADC. Turn the ADC off (ADEN = 0) first.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 54,
+          "section": "10.11.3 PRR",
+          "quote": "PRR – Power Reduction Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 55,
+          "section": "10.11.3 PRR",
+          "quote": "Writing a logic one to this bit shuts down the ADC"
+        }
+      ]
+    },
+    {
+      "id": "mcusr",
+      "name": "MCUSR",
+      "title": "MCU Status Register",
+      "address": "0x54",
+      "size": 8,
+      "block": "power",
+      "description": "Tells the program why the chip last reset. Read it early, then clear it, so the next reset can be identified.",
+      "bits": [
+        {
+          "bit": 4,
+          "width": 4,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "WDRF",
+          "description": "Watchdog reset flag. Set when the watchdog timer reset the chip. Write 0 to clear it.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "BORF",
+          "description": "Brown-out reset flag. Set when the supply dipped below the brown-out threshold. Write 0 to clear it.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "EXTRF",
+          "description": "External reset flag. Set when the RESET pin was pulled low, for example by the reset button. Write 0 to clear it.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PORF",
+          "description": "Power-on reset flag. Set when power was applied. Only writing 0 clears it.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 63,
+          "section": "11.9.1 MCUSR",
+          "quote": "MCUSR – MCU Status Register"
+        }
+      ]
+    },
+    {
+      "id": "wdtcsr",
+      "name": "WDTCSR",
+      "title": "Watchdog Timer Control Register",
+      "address": "0x60",
+      "size": 8,
+      "block": "power",
+      "description": "Sets up the watchdog: how long it waits (16 ms to 8 s) and whether it interrupts, resets the chip, or both. Changing the time-out or turning off resets needs a timed sequence with WDCE.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "WDIF",
+          "description": "Watchdog interrupt flag. Set when the watchdog times out in interrupt mode. Cleared when the interrupt runs, or by writing 1.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "WDIE",
+          "description": "Watchdog interrupt enable. With WDE = 0 a time-out gives an interrupt; with WDE = 1 it gives an interrupt first and a reset the next time.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "WDP3",
+          "description": "Watchdog prescaler, bit 3. WDP3..0 set the time-out from 2K cycles (about 16 ms) to 1024K cycles (about 8 s) of the 128 kHz watchdog oscillator.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "WDCE",
+          "description": "Watchdog change enable. Must be written to 1 together with WDE before WDE can be cleared or WDP changed; it clears itself after four cycles.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "WDE",
+          "description": "Watchdog system reset enable. When 1, a time-out resets the chip. It cannot be cleared while WDRF in MCUSR is set.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "WDP2",
+          "description": "Watchdog prescaler, bit 2. See WDP3.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "WDP1",
+          "description": "Watchdog prescaler, bit 1. See WDP3.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "WDP0",
+          "description": "Watchdog prescaler, bit 0. See WDP3.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 63,
+          "section": "11.9.2 WDTCSR",
+          "quote": "WDTCSR – Watchdog Timer Control Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 64,
+          "section": "Table 11-2 Watchdog Timer Prescale Select",
+          "quote": "Typical Time-out at"
+        }
+      ]
+    },
+    {
+      "id": "eicra",
+      "name": "EICRA",
+      "title": "External Interrupt Control Register A",
+      "address": "0x69",
+      "size": 8,
+      "block": "interrupts",
+      "description": "Chooses what on the INT0 and INT1 pins causes an interrupt: a low level, any change, a falling edge or a rising edge.",
+      "bits": [
+        {
+          "bit": 4,
+          "width": 4,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "ISC11",
+          "description": "Interrupt sense control for INT1, bit 1. ISC11 and ISC10: 00 low level, 01 any change, 10 falling edge, 11 rising edge.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "ISC10",
+          "description": "Interrupt sense control for INT1, bit 0. See ISC11.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "ISC01",
+          "description": "Interrupt sense control for INT0, bit 1. ISC01 and ISC00: 00 low level, 01 any change, 10 falling edge, 11 rising edge.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "ISC00",
+          "description": "Interrupt sense control for INT0, bit 0. See ISC01.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 80,
+          "section": "13.2.1 EICRA",
+          "quote": "EICRA – External Interrupt Control Register A"
+        }
+      ]
+    },
+    {
+      "id": "eimsk",
+      "name": "EIMSK",
+      "title": "External Interrupt Mask Register",
+      "address": "0x3D",
+      "size": 8,
+      "block": "interrupts",
+      "description": "Turns the INT0 and INT1 pin interrupts on. They also need SREG's I bit.",
+      "bits": [
+        {
+          "bit": 2,
+          "width": 6,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "name": "INT1",
+          "description": "1 enables the interrupt on the INT1 pin (PD3).",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "INT0",
+          "description": "1 enables the interrupt on the INT0 pin (PD2).",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 81,
+          "section": "13.2.2 EIMSK",
+          "quote": "EIMSK – External Interrupt Mask Register"
+        }
+      ]
+    },
+    {
+      "id": "eifr",
+      "name": "EIFR",
+      "title": "External Interrupt Flag Register",
+      "address": "0x3C",
+      "size": 8,
+      "block": "interrupts",
+      "description": "Records that an INT0 or INT1 event happened. A flag clears itself when its interrupt runs, or by writing 1 to it.",
+      "bits": [
+        {
+          "bit": 2,
+          "width": 6,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "name": "INTF1",
+          "description": "Set when the event chosen in EICRA happens on INT1.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "INTF0",
+          "description": "Set when the event chosen in EICRA happens on INT0.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 81,
+          "section": "13.2.3 EIFR",
+          "quote": "EIFR – External Interrupt Flag Register"
+        }
+      ]
+    },
+    {
+      "id": "pcicr",
+      "name": "PCICR",
+      "title": "Pin Change Interrupt Control Register",
+      "address": "0x68",
+      "size": 8,
+      "block": "interrupts",
+      "description": "Turns on the three pin change interrupts. Each covers one group of pins; PCMSKn picks which pins of the group count.",
+      "bits": [
+        {
+          "bit": 3,
+          "width": 5,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "PCIE2",
+          "description": "1 enables pin change interrupt 2, for PCINT23..16 (port D).",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "PCIE1",
+          "description": "1 enables pin change interrupt 1, for PCINT14..8 (port C).",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PCIE0",
+          "description": "1 enables pin change interrupt 0, for PCINT7..0 (port B).",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 82,
+          "section": "13.2.4 PCICR",
+          "quote": "PCICR – Pin Change Interrupt Control Register"
+        }
+      ]
+    },
+    {
+      "id": "pcifr",
+      "name": "PCIFR",
+      "title": "Pin Change Interrupt Flag Register",
+      "address": "0x3B",
+      "size": 8,
+      "block": "interrupts",
+      "description": "Records that an enabled pin in a group changed. A flag clears itself when its interrupt runs, or by writing 1 to it.",
+      "bits": [
+        {
+          "bit": 3,
+          "width": 5,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "PCIF2",
+          "description": "Set when an enabled pin among PCINT23..16 changes.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "PCIF1",
+          "description": "Set when an enabled pin among PCINT14..8 changes.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PCIF0",
+          "description": "Set when an enabled pin among PCINT7..0 changes.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 82,
+          "section": "13.2.5 PCIFR",
+          "quote": "PCIFR – Pin Change Interrupt Flag Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 83,
+          "section": "13.2.5 PCIFR",
+          "quote": "When a logic change on any PCINT[7:0] pin triggers an interrupt request"
+        }
+      ]
+    },
+    {
+      "id": "pcmsk0",
+      "name": "PCMSK0",
+      "title": "Pin Change Mask Register 0",
+      "address": "0x6B",
+      "size": 8,
+      "block": "interrupts",
+      "description": "Picks which port B pins (PCINT7..0) trigger pin change interrupt 0.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "PCINT[7:0]",
+          "description": "One bit per pin, PB0 to PB7. A 1 lets changes on that pin trigger the interrupt.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 83,
+          "section": "13.2.8 PCMSK0",
+          "quote": "PCMSK0 – Pin Change Mask Register 0"
+        }
+      ]
+    },
+    {
+      "id": "pcmsk1",
+      "name": "PCMSK1",
+      "title": "Pin Change Mask Register 1",
+      "address": "0x6C",
+      "size": 8,
+      "block": "interrupts",
+      "description": "Picks which port C pins (PCINT14..8) trigger pin change interrupt 1.",
+      "bits": [
+        {
+          "bit": 7,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 0,
+          "width": 7,
+          "name": "PCINT[14:8]",
+          "description": "One bit per pin, PC0 to PC6. A 1 lets changes on that pin trigger the interrupt.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 83,
+          "section": "13.2.7 PCMSK1",
+          "quote": "PCMSK1 – Pin Change Mask Register 1"
+        }
+      ]
+    },
+    {
+      "id": "pcmsk2",
+      "name": "PCMSK2",
+      "title": "Pin Change Mask Register 2",
+      "address": "0x6D",
+      "size": 8,
+      "block": "interrupts",
+      "description": "Picks which port D pins (PCINT23..16) trigger pin change interrupt 2.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "PCINT[23:16]",
+          "description": "One bit per pin, PD0 to PD7. A 1 lets changes on that pin trigger the interrupt.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 83,
+          "section": "13.2.6 PCMSK2",
+          "quote": "PCMSK2 – Pin Change Mask Register 2"
+        }
+      ]
+    },
+    {
+      "id": "eear",
+      "name": "EEAR",
+      "title": "EEPROM Address Register (EEARH and EEARL)",
+      "address": "0x41",
+      "size": 16,
+      "block": "eeprom",
+      "description": "Which EEPROM byte to read or write. The ATmega328P has 1 KB of EEPROM, so the address runs from 0 to 1023. Its value is undefined after reset, so write it before every access.",
+      "bits": [
+        {
+          "bit": 10,
+          "width": 6,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 0,
+          "width": 10,
+          "name": "EEAR[9:0]",
+          "description": "Address of the EEPROM byte, 0 to 1023.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 31,
+          "section": "8.6.1 EEARH and EEARL",
+          "quote": "EEARH and EEARL – The EEPROM Address Register"
+        }
+      ]
+    },
+    {
+      "id": "eedr",
+      "name": "EEDR",
+      "title": "EEPROM Data Register",
+      "address": "0x40",
+      "size": 8,
+      "block": "eeprom",
+      "description": "The byte going into the EEPROM on a write, or the byte that came out on a read.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "EEDR[7:0]",
+          "description": "Data to write to, or just read from, the address in EEAR.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 31,
+          "section": "8.6.2 EEDR",
+          "quote": "EEDR – The EEPROM Data Register"
+        }
+      ]
+    },
+    {
+      "id": "eecr",
+      "name": "EECR",
+      "title": "EEPROM Control Register",
+      "address": "0x3F",
+      "size": 8,
+      "block": "eeprom",
+      "description": "Starts EEPROM reads and writes. A write needs two steps within four clock cycles (EEMPE, then EEPE), so stray code can't change the EEPROM by accident.",
+      "bits": [
+        {
+          "bit": 6,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 5,
+          "name": "EEPM1",
+          "description": "Programming mode, high bit. With EEPM0: 00 erases and writes in one go (3.4 ms), 01 only erases, 10 only writes (1.8 ms each).",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "EEPM0",
+          "description": "Programming mode, low bit. See EEPM1.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "EERIE",
+          "description": "EEPROM ready interrupt enable. When 1 (and SREG's I bit is set), an interrupt fires whenever the EEPROM is not busy writing.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "EEMPE",
+          "description": "Master write enable. Set it first; EEPE then has four clock cycles to start the write before the chip clears EEMPE again.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "EEPE",
+          "description": "Write enable. Writing 1 (just after EEMPE) starts the write. It stays 1 until the write is finished, so code waits for it to read 0.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "EERE",
+          "description": "Read enable. Writing 1 reads the byte at EEAR into EEDR at once; the CPU pauses for four cycles.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 31,
+          "section": "8.6.3 EECR",
+          "quote": "EECR – The EEPROM Control Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 32,
+          "section": "8.6.3 EECR",
+          "quote": "The EEMPE bit determines whether setting EEPE to one causes the EEPROM to be written"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 33,
+          "section": "8.6.3 EECR",
+          "quote": "The EEPROM Read Enable Signal EERE is the read strobe to the EEPROM"
+        }
+      ]
+    },
+    {
+      "id": "sreg",
+      "name": "SREG",
+      "title": "AVR Status Register",
+      "address": "0x5F",
+      "size": 8,
+      "block": "cpu",
+      "description": "Flags that describe the result of the last arithmetic or logic instruction, plus the switch that lets interrupts in at all. The chip does not save SREG when an interrupt starts; the interrupt code has to.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "I",
+          "description": "Global interrupt enable. While it is 0, no interrupt runs, whatever the other enable bits say. The chip clears it when an interrupt starts and the RETI instruction sets it again; SEI and CLI set and clear it from code.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "T",
+          "description": "Bit copy storage. A spare bit that the BST instruction copies a register bit into, and BLD copies back out.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "H",
+          "description": "Half carry flag. Set when an addition carries out of the low four bits; useful for decimal (BCD) arithmetic.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "S",
+          "description": "Sign bit. Always N exclusive-or V, so it gives the true sign of a signed comparison even after an overflow.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "V",
+          "description": "Two's complement overflow flag. Set when a signed result does not fit in the register.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "N",
+          "description": "Negative flag. Set when the result's top bit is 1, which means negative for a signed number.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "Z",
+          "description": "Zero flag. Set when the result is zero; branch instructions such as BREQ and BRNE test it.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "C",
+          "description": "Carry flag. Set when an operation carries out of (or borrows into) the top bit.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 20,
+          "section": "7.3.1 SREG",
+          "quote": "SREG – AVR Status Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 19,
+          "section": "7.3 Status Register",
+          "quote": "The Status Register is not automatically stored when entering an interrupt routine"
+        }
+      ]
+    },
+    {
+      "id": "sp",
+      "name": "SP",
+      "title": "Stack Pointer (SPH and SPL)",
+      "address": "0x5D",
+      "size": 16,
+      "block": "cpu",
+      "description": "Points at the top of the stack in SRAM. The stack grows downwards: a PUSH or a call moves the pointer to lower addresses. It starts at the last SRAM address (RAMEND). Two 8-bit registers, SPL at 0x5D and SPH at 0x5E, hold the 16-bit value.",
+      "bits": [
+        {
+          "bit": 12,
+          "width": 4,
+          "reserved": true,
+          "description": "Read and written like the rest of the pointer, but the 2 KB of SRAM only needs 12 address bits, so these stay zero in practice.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "width": 12,
+          "name": "SP[11:0]",
+          "description": "Address of the top of the stack. Calls and interrupts push the 2-byte return address and move it down by 2; PUSH moves it down by 1, POP and RET move it back up.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 22,
+          "section": "7.5.1 SPH and SPL",
+          "quote": "SPH and SPL – Stack Pointer High and Stack Pointer Low Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 22,
+          "section": "7.5 Stack Pointer",
+          "quote": "Initial Stack Pointer value equals the last address of the internal SRAM"
+        }
+      ]
+    },
+    {
+      "id": "tccr0a",
+      "name": "TCCR0A",
+      "title": "Timer/Counter Control Register A",
+      "address": "0x44",
+      "size": 8,
+      "block": "timer0",
+      "description": "Sets what the two compare outputs OC0A and OC0B do, and (with WGM02) how the counter counts.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "COM0A1",
+          "description": "Compare output mode for channel A, high bit. With COM0A0 it decides what a compare match does to the OC0A pin. In the PWM modes, 10 gives normal (non-inverting) PWM and 11 inverted PWM. 00 leaves the pin as a normal port pin. The pin's DDR bit must be 1.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "COM0A0",
+          "description": "Compare output mode for channel A, low bit. See COM0A1. Outside PWM, 01 toggles OC0A on every match.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "COM0B1",
+          "description": "Compare output mode for channel B, high bit. With COM0B0 it decides what a compare match does to the OC0B pin. In the PWM modes, 10 gives normal (non-inverting) PWM and 11 inverted PWM. 00 leaves the pin as a normal port pin. The pin's DDR bit must be 1.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "COM0B0",
+          "description": "Compare output mode for channel B, low bit. See COM0B1. Outside PWM, 01 toggles OC0B on every match.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "name": "WGM01",
+          "description": "Waveform generation mode, bit 1. With WGM00 and WGM02 (in TCCR0B) it picks the mode: 0 normal, 1 phase correct PWM, 2 CTC (clear on match with OCR0A), 3 fast PWM, 5 and 7 the same PWM modes with OCR0A as the top value.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "WGM00",
+          "description": "Waveform generation mode, bit 0. See WGM01.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 113,
+          "section": "15.9.1 TCCR0A",
+          "quote": "TCCR0A – Timer/Counter Control Register A"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 115,
+          "section": "Table 15-8 Waveform Generation Mode",
+          "quote": "Waveform Generation Mode Bit Description"
+        }
+      ]
+    },
+    {
+      "id": "tccr0b",
+      "name": "TCCR0B",
+      "title": "Timer/Counter Control Register B",
+      "address": "0x45",
+      "size": 8,
+      "block": "timer0",
+      "description": "Picks the timer's clock, which also starts it: while the clock select bits are 000, Timer0 is stopped.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "FOC0A",
+          "description": "Force output compare A. Writing 1 acts as if OCR0A had just matched, outside PWM modes. Always reads 0.",
+          "access": "W"
+        },
+        {
+          "bit": 6,
+          "name": "FOC0B",
+          "description": "Force output compare B. Writing 1 acts as if OCR0B had just matched, outside PWM modes. Always reads 0.",
+          "access": "W"
+        },
+        {
+          "bit": 4,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "WGM02",
+          "description": "Waveform generation mode, bit 2. See WGM01 in TCCR0A.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "CS02",
+          "description": "Clock select, bit 2. CS02..0: 000 stopped, 001 system clock, 010 clock/8, 011 clock/64, 100 clock/256, 101 clock/1024, 110 and 111 count edges on the T0 pin.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "CS01",
+          "description": "Clock select, bit 1. See CS02.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "CS00",
+          "description": "Clock select, bit 0. See CS02.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 116,
+          "section": "15.9.2 TCCR0B",
+          "quote": "TCCR0B – Timer/Counter Control Register B"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 117,
+          "section": "Table 15-9 Clock Select Bit Description",
+          "quote": "No clock source (Timer/Counter stopped)"
+        }
+      ]
+    },
+    {
+      "id": "tcnt0",
+      "name": "TCNT0",
+      "title": "Timer/Counter Register",
+      "address": "0x46",
+      "size": 8,
+      "block": "timer0",
+      "description": "The counter itself: an 8-bit number that goes up (or up and down) once per timer clock.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "TCNT0[7:0]",
+          "description": "Current count, 0 to 255. Writing it while the timer runs can make it miss a compare match.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 117,
+          "section": "15.9.3 TCNT0",
+          "quote": "TCNT0 – Timer/Counter Register"
+        }
+      ]
+    },
+    {
+      "id": "ocr0a",
+      "name": "OCR0A",
+      "title": "Output Compare Register A",
+      "address": "0x47",
+      "size": 8,
+      "block": "timer0",
+      "description": "A value compared with TCNT0 all the time. A match can raise an interrupt or change the OC0A pin; in PWM modes it sets the duty cycle.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "OCR0A[7:0]",
+          "description": "Compare value for channel A, 0 to 255.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 117,
+          "section": "15.9.4 OCR0A",
+          "quote": "OCR0A – Output Compare Register A"
+        }
+      ]
+    },
+    {
+      "id": "ocr0b",
+      "name": "OCR0B",
+      "title": "Output Compare Register B",
+      "address": "0x48",
+      "size": 8,
+      "block": "timer0",
+      "description": "A value compared with TCNT0 all the time. A match can raise an interrupt or change the OC0B pin; in PWM modes it sets the duty cycle.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "OCR0B[7:0]",
+          "description": "Compare value for channel B, 0 to 255.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 117,
+          "section": "15.9.5 OCR0B",
+          "quote": "OCR0B – Output Compare Register B"
+        }
+      ]
+    },
+    {
+      "id": "timsk0",
+      "name": "TIMSK0",
+      "title": "Timer/Counter Interrupt Mask Register",
+      "address": "0x6E",
+      "size": 8,
+      "block": "timer0",
+      "description": "Chooses which Timer0 events raise an interrupt. SREG's I bit must be set as well.",
+      "bits": [
+        {
+          "bit": 3,
+          "width": 5,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "OCIE0B",
+          "description": "1 enables the compare match B interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "OCIE0A",
+          "description": "1 enables the compare match A interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "TOIE0",
+          "description": "1 enables the overflow interrupt.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 118,
+          "section": "15.9.6 TIMSK0",
+          "quote": "TIMSK0 – Timer/Counter Interrupt Mask Register"
+        }
+      ]
+    },
+    {
+      "id": "tifr0",
+      "name": "TIFR0",
+      "title": "Timer/Counter 0 Interrupt Flag Register",
+      "address": "0x35",
+      "size": 8,
+      "block": "timer0",
+      "description": "Flags set by Timer0 events. A flag clears itself when its interrupt runs, or by writing 1 to it.",
+      "bits": [
+        {
+          "bit": 3,
+          "width": 5,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "OCF0B",
+          "description": "Set when TCNT0 matches OCR0B.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "OCF0A",
+          "description": "Set when TCNT0 matches OCR0A.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "TOV0",
+          "description": "Set when the counter overflows (in normal mode, when it rolls over from 255 to 0).",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 118,
+          "section": "15.9.7 TIFR0",
+          "quote": "TIFR0 – Timer/Counter 0 Interrupt Flag Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 119,
+          "section": "15.9.7 TIFR0",
+          "quote": "The bit TOV0 is set when an overflow occurs in Timer/Counter0"
+        }
+      ]
+    },
+    {
+      "id": "tccr1a",
+      "name": "TCCR1A",
+      "title": "Timer/Counter1 Control Register A",
+      "address": "0x80",
+      "size": 8,
+      "block": "timer1",
+      "description": "Sets what the compare outputs OC1A and OC1B do, and holds the low two bits of the 4-bit mode number.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "COM1A1",
+          "description": "Compare output mode for channel A, high bit. With COM1A0 it decides what a compare match does to the OC1A pin (PB1). In the PWM modes, 10 gives normal PWM and 11 inverted PWM. The pin's DDR bit must be 1.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "COM1A0",
+          "description": "Compare output mode for channel A, low bit. See COM1A1. Outside PWM, 01 toggles OC1A on every match.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "COM1B1",
+          "description": "Compare output mode for channel B, high bit. Same as COM1A1, for the OC1B pin (PB2).",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "COM1B0",
+          "description": "Compare output mode for channel B, low bit. See COM1B1.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "name": "WGM11",
+          "description": "Waveform generation mode, bit 1. WGM13..10 pick one of 15 modes, including normal, CTC, and 8-, 9- and 10-bit PWM; see the mode table.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "WGM10",
+          "description": "Waveform generation mode, bit 0. See WGM11.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 140,
+          "section": "16.11.1 TCCR1A",
+          "quote": "TCCR1A – Timer/Counter1 Control Register A"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 141,
+          "section": "Table 16-4 Waveform Generation Mode",
+          "quote": "PWM, Phase Correct, 8-bit"
+        }
+      ]
+    },
+    {
+      "id": "tccr1b",
+      "name": "TCCR1B",
+      "title": "Timer/Counter1 Control Register B",
+      "address": "0x81",
+      "size": 8,
+      "block": "timer1",
+      "description": "Picks Timer1's clock (which starts it), the top two mode bits, and how the input capture pin is read.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "ICNC1",
+          "description": "Input capture noise canceler. When 1, the ICP1 pin must hold its new level for four samples before it counts, which delays the capture by four cycles.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "ICES1",
+          "description": "Input capture edge select. 0 captures on a falling edge of ICP1, 1 on a rising edge.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "reserved": true,
+          "description": "Reserved. Write it as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 4,
+          "name": "WGM13",
+          "description": "Waveform generation mode, bit 3. See WGM11 in TCCR1A.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "WGM12",
+          "description": "Waveform generation mode, bit 2. See WGM11 in TCCR1A.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "CS12",
+          "description": "Clock select, bit 2. CS12..0: 000 stopped, 001 system clock, 010 clock/8, 011 clock/64, 100 clock/256, 101 clock/1024, 110 and 111 count edges on the T1 pin.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "CS11",
+          "description": "Clock select, bit 1. See CS12.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "CS10",
+          "description": "Clock select, bit 0. See CS12.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 142,
+          "section": "16.11.2 TCCR1B",
+          "quote": "TCCR1B – Timer/Counter1 Control Register B"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 143,
+          "section": "Table 16-5 Clock Select Bit Description",
+          "quote": "External clock source on T1 pin"
+        }
+      ]
+    },
+    {
+      "id": "tccr1c",
+      "name": "TCCR1C",
+      "title": "Timer/Counter1 Control Register C",
+      "address": "0x82",
+      "size": 8,
+      "block": "timer1",
+      "description": "Two strobe bits that force a compare match from code.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "FOC1A",
+          "description": "Force output compare A. Writing 1 acts on OC1A as if OCR1A had just matched, outside PWM modes. Always reads 0.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "FOC1B",
+          "description": "Force output compare B. Writing 1 acts on OC1B as if OCR1B had just matched, outside PWM modes. Always reads 0.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "width": 6,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 143,
+          "section": "16.11.3 TCCR1C",
+          "quote": "TCCR1C – Timer/Counter1 Control Register C"
+        }
+      ]
+    },
+    {
+      "id": "tcnt1",
+      "name": "TCNT1",
+      "title": "Timer/Counter1 (TCNT1H and TCNT1L)",
+      "address": "0x84",
+      "size": 16,
+      "block": "timer1",
+      "description": "The 16-bit counter. The CPU reads and writes it as two bytes; a shared temporary register makes sure both halves belong together. Read the low byte first.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 16,
+          "name": "TCNT1[15:0]",
+          "description": "Current count, 0 to 65535.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 143,
+          "section": "16.11.4 TCNT1H and TCNT1L",
+          "quote": "TCNT1H and TCNT1L – Timer/Counter1"
+        }
+      ]
+    },
+    {
+      "id": "ocr1a",
+      "name": "OCR1A",
+      "title": "Output Compare Register 1 A",
+      "address": "0x88",
+      "size": 16,
+      "block": "timer1",
+      "description": "A 16-bit value compared with TCNT1. A match can raise an interrupt or change OC1A; some modes use it as the counter's top value.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 16,
+          "name": "OCR1A[15:0]",
+          "description": "Compare value for channel A.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 144,
+          "section": "16.11.5 OCR1AH and OCR1AL",
+          "quote": "OCR1AH and OCR1AL – Output Compare Register 1 A"
+        }
+      ]
+    },
+    {
+      "id": "ocr1b",
+      "name": "OCR1B",
+      "title": "Output Compare Register 1 B",
+      "address": "0x8A",
+      "size": 16,
+      "block": "timer1",
+      "description": "A 16-bit value compared with TCNT1. A match can raise an interrupt or change OC1B.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 16,
+          "name": "OCR1B[15:0]",
+          "description": "Compare value for channel B.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 144,
+          "section": "16.11.6 OCR1BH and OCR1BL",
+          "quote": "OCR1BH and OCR1BL – Output Compare Register 1 B"
+        }
+      ]
+    },
+    {
+      "id": "icr1",
+      "name": "ICR1",
+      "title": "Input Capture Register 1",
+      "address": "0x86",
+      "size": 16,
+      "block": "timer1",
+      "description": "Takes a snapshot of TCNT1 whenever the ICP1 pin sees the chosen edge, to time outside events. Some modes use it as the counter's top value instead.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 16,
+          "name": "ICR1[15:0]",
+          "description": "Counter value at the last capture event, or the top value.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 144,
+          "section": "16.11.7 ICR1H and ICR1L",
+          "quote": "ICR1H and ICR1L – Input Capture Register 1"
+        }
+      ]
+    },
+    {
+      "id": "timsk1",
+      "name": "TIMSK1",
+      "title": "Timer/Counter1 Interrupt Mask Register",
+      "address": "0x6F",
+      "size": 8,
+      "block": "timer1",
+      "description": "Chooses which Timer1 events raise an interrupt. SREG's I bit must be set as well.",
+      "bits": [
+        {
+          "bit": 6,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 5,
+          "name": "ICIE1",
+          "description": "1 enables the input capture interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "OCIE1B",
+          "description": "1 enables the compare match B interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "OCIE1A",
+          "description": "1 enables the compare match A interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "TOIE1",
+          "description": "1 enables the overflow interrupt.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 144,
+          "section": "16.11.8 TIMSK1",
+          "quote": "TIMSK1 – Timer/Counter1 Interrupt Mask Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 145,
+          "section": "16.11.8 TIMSK1",
+          "quote": "Timer/Counter1 Output Compare B Match interrupt is enabled"
+        }
+      ]
+    },
+    {
+      "id": "tifr1",
+      "name": "TIFR1",
+      "title": "Timer/Counter1 Interrupt Flag Register",
+      "address": "0x36",
+      "size": 8,
+      "block": "timer1",
+      "description": "Flags set by Timer1 events. A flag clears itself when its interrupt runs, or by writing 1 to it.",
+      "bits": [
+        {
+          "bit": 6,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 5,
+          "name": "ICF1",
+          "description": "Set on an input capture event (or when the count reaches ICR1, when ICR1 is the top value).",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "OCF1B",
+          "description": "Set when TCNT1 matches OCR1B.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "OCF1A",
+          "description": "Set when TCNT1 matches OCR1A.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "TOV1",
+          "description": "Set when the counter overflows; in PWM modes, at the point the mode table names.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 145,
+          "section": "16.11.9 TIFR1",
+          "quote": "TIFR1 – Timer/Counter1 Interrupt Flag Register"
+        }
+      ]
+    },
+    {
+      "id": "tccr2a",
+      "name": "TCCR2A",
+      "title": "Timer/Counter Control Register A",
+      "address": "0xB0",
+      "size": 8,
+      "block": "timer2",
+      "description": "Sets what the two compare outputs OC2A and OC2B do, and (with WGM22) how the counter counts.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "COM2A1",
+          "description": "Compare output mode for channel A, high bit. With COM2A0 it decides what a compare match does to the OC2A pin. In the PWM modes, 10 gives normal (non-inverting) PWM and 11 inverted PWM. 00 leaves the pin as a normal port pin. The pin's DDR bit must be 1.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "COM2A0",
+          "description": "Compare output mode for channel A, low bit. See COM2A1. Outside PWM, 01 toggles OC2A on every match.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "COM2B1",
+          "description": "Compare output mode for channel B, high bit. With COM2B0 it decides what a compare match does to the OC2B pin. In the PWM modes, 10 gives normal (non-inverting) PWM and 11 inverted PWM. 00 leaves the pin as a normal port pin. The pin's DDR bit must be 1.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "COM2B0",
+          "description": "Compare output mode for channel B, low bit. See COM2B1. Outside PWM, 01 toggles OC2B on every match.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "name": "WGM21",
+          "description": "Waveform generation mode, bit 1. With WGM20 and WGM22 (in TCCR2B) it picks the mode: 0 normal, 1 phase correct PWM, 2 CTC (clear on match with OCR2A), 3 fast PWM, 5 and 7 the same PWM modes with OCR2A as the top value.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "WGM20",
+          "description": "Waveform generation mode, bit 0. See WGM21.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 162,
+          "section": "18.11.1 TCCR2A",
+          "quote": "TCCR2A – Timer/Counter Control Register A"
+        }
+      ]
+    },
+    {
+      "id": "tccr2b",
+      "name": "TCCR2B",
+      "title": "Timer/Counter Control Register B",
+      "address": "0xB1",
+      "size": 8,
+      "block": "timer2",
+      "description": "Picks Timer2's clock, which also starts it. Timer2 has more prescaler steps than Timer0, but no external clock pin.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "FOC2A",
+          "description": "Force output compare A. Writing 1 acts as if OCR2A had just matched, outside PWM modes. Always reads 0.",
+          "access": "W"
+        },
+        {
+          "bit": 6,
+          "name": "FOC2B",
+          "description": "Force output compare B. Writing 1 acts as if OCR2B had just matched, outside PWM modes. Always reads 0.",
+          "access": "W"
+        },
+        {
+          "bit": 4,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "WGM22",
+          "description": "Waveform generation mode, bit 2. See WGM21 in TCCR2A.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "CS22",
+          "description": "Clock select, bit 2. CS22..0: 000 stopped, then clock divided by 1, 8, 32, 64, 128, 256 or 1024.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "CS21",
+          "description": "Clock select, bit 1. See CS22.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "CS20",
+          "description": "Clock select, bit 0. See CS22.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 165,
+          "section": "18.11.2 TCCR2B",
+          "quote": "TCCR2B – Timer/Counter Control Register B"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 166,
+          "section": "Table 18-9 Clock Select Bit Description",
+          "quote": "clkT2S/1024 (From prescaler)"
+        }
+      ]
+    },
+    {
+      "id": "tcnt2",
+      "name": "TCNT2",
+      "title": "Timer/Counter Register",
+      "address": "0xB2",
+      "size": 8,
+      "block": "timer2",
+      "description": "The 8-bit counter of Timer2.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "TCNT2[7:0]",
+          "description": "Current count, 0 to 255.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 166,
+          "section": "18.11.3 TCNT2",
+          "quote": "TCNT2 – Timer/Counter Register"
+        }
+      ]
+    },
+    {
+      "id": "ocr2a",
+      "name": "OCR2A",
+      "title": "Output Compare Register A",
+      "address": "0xB3",
+      "size": 8,
+      "block": "timer2",
+      "description": "Compared with TCNT2 all the time. A match can raise an interrupt or change the OC2A pin (PB3).",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "OCR2A[7:0]",
+          "description": "Compare value for channel A.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 166,
+          "section": "18.11.4 OCR2A",
+          "quote": "OCR2A – Output Compare Register A"
+        }
+      ]
+    },
+    {
+      "id": "ocr2b",
+      "name": "OCR2B",
+      "title": "Output Compare Register B",
+      "address": "0xB4",
+      "size": 8,
+      "block": "timer2",
+      "description": "Compared with TCNT2 all the time. A match can raise an interrupt or change the OC2B pin (PD3).",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "OCR2B[7:0]",
+          "description": "Compare value for channel B.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 166,
+          "section": "18.11.5 OCR2B",
+          "quote": "OCR2B – Output Compare Register B"
+        }
+      ]
+    },
+    {
+      "id": "timsk2",
+      "name": "TIMSK2",
+      "title": "Timer/Counter2 Interrupt Mask Register",
+      "address": "0x70",
+      "size": 8,
+      "block": "timer2",
+      "description": "Chooses which Timer2 events raise an interrupt. SREG's I bit must be set as well.",
+      "bits": [
+        {
+          "bit": 3,
+          "width": 5,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "OCIE2B",
+          "description": "1 enables the compare match B interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "OCIE2A",
+          "description": "1 enables the compare match A interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "TOIE2",
+          "description": "1 enables the overflow interrupt.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 166,
+          "section": "18.11.6 TIMSK2",
+          "quote": "TIMSK2 – Timer/Counter2 Interrupt Mask Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 167,
+          "section": "18.11.6 TIMSK2",
+          "quote": "When the TOIE2 bit is written to one"
+        }
+      ]
+    },
+    {
+      "id": "tifr2",
+      "name": "TIFR2",
+      "title": "Timer/Counter2 Interrupt Flag Register",
+      "address": "0x37",
+      "size": 8,
+      "block": "timer2",
+      "description": "Flags set by Timer2 events. A flag clears itself when its interrupt runs, or by writing 1 to it.",
+      "bits": [
+        {
+          "bit": 3,
+          "width": 5,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "OCF2B",
+          "description": "Set when TCNT2 matches OCR2B.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "OCF2A",
+          "description": "Set when TCNT2 matches OCR2A.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "TOV2",
+          "description": "Set when the counter overflows; in PWM mode, when it turns around at 0.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 167,
+          "section": "18.11.7 TIFR2",
+          "quote": "TIFR2 – Timer/Counter2 Interrupt Flag Register"
+        }
+      ]
+    },
+    {
+      "id": "assr",
+      "name": "ASSR",
+      "title": "Asynchronous Status Register",
+      "address": "0xB6",
+      "size": 8,
+      "block": "timer2",
+      "description": "Lets Timer2 run from a 32 kHz watch crystal on TOSC1 and TOSC2 instead of the system clock, and shows when its registers have caught up.",
+      "bits": [
+        {
+          "bit": 7,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 6,
+          "name": "EXCLK",
+          "description": "Enable external clock input. With AS2, takes a clock signal on TOSC1 instead of a crystal.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "AS2",
+          "description": "Asynchronous Timer/Counter2. 0 clocks Timer2 from the I/O clock; 1 from a crystal on TOSC1.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "TCN2UB",
+          "description": "Update busy for TCNT2. In asynchronous mode, 1 while a new TCNT2 value is still being copied over.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "OCR2AUB",
+          "description": "Update busy for OCR2A, as TCN2UB.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "OCR2BUB",
+          "description": "Update busy for OCR2B, as TCN2UB.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "name": "TCR2AUB",
+          "description": "Update busy for TCCR2A, as TCN2UB.",
+          "access": "R"
+        },
+        {
+          "bit": 0,
+          "name": "TCR2BUB",
+          "description": "Update busy for TCCR2B, as TCN2UB.",
+          "access": "R"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 167,
+          "section": "18.11.8 ASSR",
+          "quote": "ASSR – Asynchronous Status Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 168,
+          "section": "18.11.8 ASSR",
+          "quote": "When AS2 is written to zero, Timer/Counter2 is clocked from the I/O clock"
+        }
+      ]
+    },
+    {
+      "id": "admux",
+      "name": "ADMUX",
+      "title": "ADC Multiplexer Selection Register",
+      "address": "0x7C",
+      "size": 8,
+      "block": "adc",
+      "description": "Chooses which pin the ADC measures, which voltage counts as full scale, and how the result is lined up in ADCH and ADCL.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "REFS1",
+          "description": "Reference selection, high bit. REFS1..0: 00 the AREF pin, 01 AVCC, 11 the internal 1.1 V reference (10 is reserved).",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "REFS0",
+          "description": "Reference selection, low bit. See REFS1.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "ADLAR",
+          "description": "Left adjust result. 0 puts the 10-bit result in the low bits (right-adjusted); 1 shifts it left so ADCH alone holds the top 8 bits.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "MUX3",
+          "description": "Analog channel selection, bit 3. MUX3..0 pick the input: 0000 to 0101 are ADC0 to ADC5, 1000 the temperature sensor, 1110 the 1.1 V reference, 1111 ground.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "MUX2",
+          "description": "Analog channel selection, bit 2. See MUX3.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "MUX1",
+          "description": "Analog channel selection, bit 1. See MUX3.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "MUX0",
+          "description": "Analog channel selection, bit 0. See MUX3.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 257,
+          "section": "24.9.1 ADMUX",
+          "quote": "ADMUX – ADC Multiplexer Selection Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 258,
+          "section": "Table 24-4 Input Channel Selections",
+          "quote": "Single Ended Input"
+        }
+      ]
+    },
+    {
+      "id": "adcsra",
+      "name": "ADCSRA",
+      "title": "ADC Control and Status Register A",
+      "address": "0x7A",
+      "size": 8,
+      "block": "adc",
+      "description": "Turns the ADC on, starts conversions, reports when one is done, and sets the ADC's clock.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "ADEN",
+          "description": "ADC enable. 1 turns the ADC on; 0 turns it off and stops any conversion.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "ADSC",
+          "description": "Start conversion. Write 1 to start; it reads 1 until the result is ready. The first conversion after enabling takes 25 ADC clocks instead of 13.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "ADATE",
+          "description": "Auto trigger enable. When 1, the source chosen in ADCSRB starts conversions.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "ADIF",
+          "description": "Interrupt flag. Set when a conversion completes. Cleared when the interrupt runs, or by writing 1.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "ADIE",
+          "description": "Interrupt enable. 1 raises the conversion complete interrupt (with SREG's I bit).",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "ADPS2",
+          "description": "Prescaler select, bit 2. ADPS2..0 divide the system clock by 2, 2, 4, 8, 16, 32, 64 or 128 to make the ADC clock.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "ADPS1",
+          "description": "Prescaler select, bit 1. See ADPS2.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "ADPS0",
+          "description": "Prescaler select, bit 0. See ADPS2.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 258,
+          "section": "24.9.2 ADCSRA",
+          "quote": "ADCSRA – ADC Control and Status Register A"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 259,
+          "section": "Table 24-5 ADC Prescaler Selections",
+          "quote": "Division Factor"
+        }
+      ]
+    },
+    {
+      "id": "adcsrb",
+      "name": "ADCSRB",
+      "title": "ADC Control and Status Register B",
+      "address": "0x7B",
+      "size": 8,
+      "block": "adc",
+      "description": "Chooses what starts a conversion when auto triggering is on. One bit belongs to the analog comparator.",
+      "bits": [
+        {
+          "bit": 7,
+          "reserved": true,
+          "description": "Reserved. Write it as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 6,
+          "name": "ACME",
+          "description": "Analog comparator multiplexer enable. When 1 and the ADC is off, the ADC's input selector feeds the analog comparator instead.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "width": 3,
+          "reserved": true,
+          "description": "Reserved. Write them as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "ADTS2",
+          "description": "Auto trigger source, bit 2. ADTS2..0: 000 free running, 001 analog comparator, 010 INT0, 011 Timer0 compare A, 100 Timer0 overflow, 101 Timer1 compare B, 110 Timer1 overflow, 111 Timer1 capture.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "ADTS1",
+          "description": "Auto trigger source, bit 1. See ADTS2.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "ADTS0",
+          "description": "Auto trigger source, bit 0. See ADTS2.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 260,
+          "section": "24.9.4 ADCSRB",
+          "quote": "ADCSRB – ADC Control and Status Register B"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 244,
+          "section": "23.3.1 ADCSRB",
+          "quote": "ADCSRB – ADC Control and Status Register B"
+        }
+      ]
+    },
+    {
+      "id": "adc",
+      "name": "ADC",
+      "title": "ADC Data Register (ADCH and ADCL)",
+      "address": "0x78",
+      "size": 16,
+      "block": "adc",
+      "description": "The result of the last conversion, 0 to 1023, split over ADCL and ADCH. Read ADCL first: that holds the result until ADCH is read too. The layout shown is the default (ADLAR = 0).",
+      "bits": [
+        {
+          "bit": 10,
+          "width": 6,
+          "reserved": true,
+          "description": "Unused while ADLAR is 0. With ADLAR = 1 the result moves up into bits 15 to 6 instead.",
+          "access": "R"
+        },
+        {
+          "bit": 0,
+          "width": 10,
+          "name": "ADC[9:0]",
+          "description": "Conversion result: 0 means ground, 1023 means the reference voltage minus one step.",
+          "access": "R"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 259,
+          "section": "24.9.3 ADCL and ADCH",
+          "quote": "ADCL and ADCH – The ADC Data Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 260,
+          "section": "24.9.3 ADCL and ADCH",
+          "quote": "When ADCL is read, the ADC Data Register is not updated until ADCH is read"
+        }
+      ]
+    },
+    {
+      "id": "didr0",
+      "name": "DIDR0",
+      "title": "Digital Input Disable Register 0",
+      "address": "0x7E",
+      "size": 8,
+      "block": "adc",
+      "description": "Turns off the digital input circuit on analog pins, which saves power when a pin only carries an analog voltage.",
+      "bits": [
+        {
+          "bit": 6,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved. Write them as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 5,
+          "name": "ADC5D",
+          "description": "1 disables the digital input on ADC5 (PC5); PINC5 then reads 0.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "ADC4D",
+          "description": "1 disables the digital input on ADC4 (PC4).",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "ADC3D",
+          "description": "1 disables the digital input on ADC3 (PC3).",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "ADC2D",
+          "description": "1 disables the digital input on ADC2 (PC2).",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "ADC1D",
+          "description": "1 disables the digital input on ADC1 (PC1).",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "ADC0D",
+          "description": "1 disables the digital input on ADC0 (PC0).",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 260,
+          "section": "24.9.5 DIDR0",
+          "quote": "DIDR0 – Digital Input Disable Register 0"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 261,
+          "section": "24.9.5 DIDR0",
+          "quote": "the digital input buffer on the corresponding ADC pin is disabled"
+        }
+      ]
+    },
+    {
+      "id": "udr0",
+      "name": "UDR0",
+      "title": "USART I/O Data Register 0",
+      "address": "0xC6",
+      "size": 8,
+      "block": "usart0",
+      "description": "One address, two buffers. Writing puts a byte in the transmit buffer; reading takes a byte from the receive buffer, which holds up to two.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "UDR0[7:0]",
+          "description": "Byte to send (on write) or byte received (on read). Only write it when UDRE0 is 1.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 200,
+          "section": "20.11.1 UDRn",
+          "quote": "UDRn – USART I/O Data Register n"
+        }
+      ]
+    },
+    {
+      "id": "ucsr0a",
+      "name": "UCSR0A",
+      "title": "USART Control and Status Register 0 A",
+      "address": "0xC0",
+      "size": 8,
+      "block": "usart0",
+      "description": "Status flags: data received, transmission done, room to send, and receive errors. Also the double-speed switch.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "RXC0",
+          "description": "Receive complete. 1 while the receive buffer holds unread data.",
+          "access": "R"
+        },
+        {
+          "bit": 6,
+          "name": "TXC0",
+          "description": "Transmit complete. Set when the last frame has been shifted out and nothing is waiting. Cleared when its interrupt runs, or by writing 1.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "UDRE0",
+          "description": "Data register empty. 1 when UDR0 can take a new byte. It is 1 after reset.",
+          "access": "R"
+        },
+        {
+          "bit": 4,
+          "name": "FE0",
+          "description": "Frame error. The next received byte's stop bit was 0. Write 0 when writing this register.",
+          "access": "R"
+        },
+        {
+          "bit": 3,
+          "name": "DOR0",
+          "description": "Data overrun. The receive buffer was full when another byte arrived. Write 0 when writing this register.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "UPE0",
+          "description": "Parity error in the next received byte (when parity checking is on). Write 0 when writing this register.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "name": "U2X0",
+          "description": "Double speed. In asynchronous mode, 1 halves the baud rate divider from 16 to 8, doubling the speed.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "MPCM0",
+          "description": "Multi-processor communication mode. When 1, received frames without address information are ignored.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 200,
+          "section": "20.11.2 UCSRnA",
+          "quote": "UCSRnA – USART Control and Status Register n A"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 201,
+          "section": "20.11.2 UCSRnA",
+          "quote": "Writing this bit to one will reduce the divisor of the baud rate divider from 16 to 8"
+        }
+      ]
+    },
+    {
+      "id": "ucsr0b",
+      "name": "UCSR0B",
+      "title": "USART Control and Status Register 0 B",
+      "address": "0xC1",
+      "size": 8,
+      "block": "usart0",
+      "description": "Switches the receiver and transmitter on, enables the three USART interrupts, and holds the ninth data bit for 9-bit frames.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "RXCIE0",
+          "description": "1 enables the receive complete interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "TXCIE0",
+          "description": "1 enables the transmit complete interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "UDRIE0",
+          "description": "1 enables the data register empty interrupt.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "RXEN0",
+          "description": "Receiver enable. 1 turns the receiver on; it takes over the RXD pin (PD0).",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "TXEN0",
+          "description": "Transmitter enable. 1 turns the transmitter on; it takes over the TXD pin (PD1).",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "UCSZ02",
+          "description": "Character size, bit 2. With UCSZ01..00 in UCSR0C it sets the data bits per frame; 1 here (with 11) means 9 bits.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "RXB80",
+          "description": "Ninth bit of a received 9-bit character. Read it before reading UDR0.",
+          "access": "R"
+        },
+        {
+          "bit": 0,
+          "name": "TXB80",
+          "description": "Ninth bit of a 9-bit character to send. Write it before writing UDR0.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 201,
+          "section": "20.11.3 UCSRnB",
+          "quote": "UCSRnB – USART Control and Status Register n B"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 202,
+          "section": "20.11.3 UCSRnB",
+          "quote": "Writing this bit to one enables the USART Receiver"
+        }
+      ]
+    },
+    {
+      "id": "ucsr0c",
+      "name": "UCSR0C",
+      "title": "USART Control and Status Register 0 C",
+      "address": "0xC2",
+      "size": 8,
+      "block": "usart0",
+      "description": "Sets the frame format: mode, parity, stop bits and data bits. After reset it is 8 data bits, no parity, 1 stop bit.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "UMSEL01",
+          "description": "USART mode select, high bit. UMSEL01..00: 00 asynchronous, 01 synchronous, 11 master SPI.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "UMSEL00",
+          "description": "USART mode select, low bit. See UMSEL01.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "UPM01",
+          "description": "Parity mode, high bit. UPM01..00: 00 off, 10 even parity, 11 odd parity.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "UPM00",
+          "description": "Parity mode, low bit. See UPM01.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "USBS0",
+          "description": "Stop bit select. 0 sends one stop bit, 1 sends two. The receiver ignores it.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "UCSZ01",
+          "description": "Character size, bit 1. With UCSZ02 and UCSZ00: 000 5 bits, 001 6, 010 7, 011 8, 111 9.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "UCSZ00",
+          "description": "Character size, bit 0. See UCSZ01.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "UCPOL0",
+          "description": "Clock polarity, for synchronous mode only. Write 0 in asynchronous mode.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 202,
+          "section": "20.11.4 UCSRnC",
+          "quote": "UCSRnC – USART Control and Status Register n C"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 203,
+          "section": "Table 20-11 UCSZn Bits Settings",
+          "quote": "Character Size"
+        }
+      ]
+    },
+    {
+      "id": "ubrr0",
+      "name": "UBRR0",
+      "title": "USART Baud Rate Register (UBRR0H and UBRR0L)",
+      "address": "0xC4",
+      "size": 16,
+      "block": "usart0",
+      "description": "Sets the baud rate by dividing the system clock. Writing the low byte updates the rate at once.",
+      "bits": [
+        {
+          "bit": 12,
+          "width": 4,
+          "reserved": true,
+          "description": "Reserved. Write them as zero.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "width": 12,
+          "name": "UBRR0[11:0]",
+          "description": "Baud rate divider. In normal asynchronous mode the rate is the system clock / (16 × (UBRR0 + 1)).",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 204,
+          "section": "20.11.5 UBRRnL and UBRRnH",
+          "quote": "UBRRnL and UBRRnH – USART Baud Rate Registers"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 181,
+          "section": "20.3.1 Internal Clock Generation",
+          "quote": "The USART Baud Rate Register (UBRRn) and the down-counter connected to it function as a programmable"
+        }
+      ]
+    },
+    {
+      "id": "spcr",
+      "name": "SPCR",
+      "title": "SPI Control Register",
+      "address": "0x4C",
+      "size": 8,
+      "block": "spi",
+      "description": "Turns the SPI on and sets it up: master or slave, bit order, clock polarity and phase, and clock speed.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "SPIE",
+          "description": "SPI interrupt enable. 1 raises an interrupt when a transfer finishes (with SREG's I bit).",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "SPE",
+          "description": "SPI enable. Must be 1 for any SPI operation.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "DORD",
+          "description": "Data order. 1 sends the least significant bit first, 0 the most significant bit first.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "MSTR",
+          "description": "Master/slave select. 1 makes the chip the master that drives the clock. If SS is an input and goes low, it falls back to slave.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "CPOL",
+          "description": "Clock polarity. 1 keeps SCK high when idle, 0 keeps it low.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "CPHA",
+          "description": "Clock phase. 0 samples data on the leading clock edge, 1 on the trailing edge.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "SPR1",
+          "description": "Clock rate select, bit 1. With SPR0 and SPI2X in SPSR it sets SCK from the system clock divided by 2 up to 128 (master only).",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "SPR0",
+          "description": "Clock rate select, bit 0. See SPR1.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 176,
+          "section": "19.5.1 SPCR",
+          "quote": "SPCR – SPI Control Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 177,
+          "section": "Table 19-5 Relationship Between SCK and the Oscillator Frequency",
+          "quote": "SCK Frequency"
+        }
+      ]
+    },
+    {
+      "id": "spsr",
+      "name": "SPSR",
+      "title": "SPI Status Register",
+      "address": "0x4D",
+      "size": 8,
+      "block": "spi",
+      "description": "Reports a finished transfer or a write collision, and holds the double-speed switch.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "SPIF",
+          "description": "SPI interrupt flag. Set when a transfer completes. Cleared when the interrupt runs, or by reading SPSR and then SPDR.",
+          "access": "R"
+        },
+        {
+          "bit": 6,
+          "name": "WCOL",
+          "description": "Write collision. Set if SPDR was written during a transfer.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "width": 5,
+          "reserved": true,
+          "description": "Reserved. These bits always read as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 0,
+          "name": "SPI2X",
+          "description": "Double SPI speed. 1 doubles SCK in master mode.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 177,
+          "section": "19.5.2 SPSR",
+          "quote": "SPSR – SPI Status Register"
+        }
+      ]
+    },
+    {
+      "id": "spdr",
+      "name": "SPDR",
+      "title": "SPI Data Register",
+      "address": "0x4E",
+      "size": 8,
+      "block": "spi",
+      "description": "Writing a byte starts a transfer. Reading gives the byte that came in at the same time, because SPI always swaps bytes in both directions.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "SPDR[7:0]",
+          "description": "Byte to send, or the byte just received.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 178,
+          "section": "19.5.3 SPDR",
+          "quote": "SPDR – SPI Data Register"
+        }
+      ]
+    },
+    {
+      "id": "twbr",
+      "name": "TWBR",
+      "title": "TWI Bit Rate Register",
+      "address": "0xB8",
+      "size": 8,
+      "block": "twi",
+      "description": "Sets the speed of the SCL clock when the chip is the bus master, together with the prescaler bits in TWSR.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "TWBR[7:0]",
+          "description": "Bit rate divider for the SCL clock.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 239,
+          "section": "22.9.1 TWBR",
+          "quote": "TWBR – TWI Bit Rate Register"
+        }
+      ]
+    },
+    {
+      "id": "twcr",
+      "name": "TWCR",
+      "title": "TWI Control Register",
+      "address": "0xBC",
+      "size": 8,
+      "block": "twi",
+      "description": "Drives the 2-wire bus step by step: start, stop, acknowledge. Each step begins when the program clears TWINT by writing 1 to it.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "TWINT",
+          "description": "TWI interrupt flag. Set when the TWI has finished a step and waits for the program. Write 1 to clear it and start the next step; the interrupt does not clear it.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "TWEA",
+          "description": "Enable acknowledge. When 1, the chip answers with ACK when addressed or when it receives a byte.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "TWSTA",
+          "description": "Start condition. Write 1 to become bus master; clear it once the START has gone out.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "TWSTO",
+          "description": "Stop condition. Write 1 as master to send a STOP; it clears itself.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "TWWC",
+          "description": "Write collision. Set if TWDR was written while TWINT was 0.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "name": "TWEN",
+          "description": "TWI enable. 1 turns the TWI on and hands it the SDA and SCL pins.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 0,
+          "name": "TWIE",
+          "description": "TWI interrupt enable. 1 raises an interrupt while TWINT is 1.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 239,
+          "section": "22.9.2 TWCR",
+          "quote": "TWCR – TWI Control Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 240,
+          "section": "22.9.2 TWCR",
+          "quote": "The TWEA bit controls the generation of the acknowledge pulse"
+        }
+      ]
+    },
+    {
+      "id": "twsr",
+      "name": "TWSR",
+      "title": "TWI Status Register",
+      "address": "0xB9",
+      "size": 8,
+      "block": "twi",
+      "description": "A status code for the last bus step, plus the bit rate prescaler. Mask off the prescaler bits before checking the code.",
+      "bits": [
+        {
+          "bit": 3,
+          "width": 5,
+          "name": "TWS[7:3]",
+          "description": "Status code describing what just happened on the bus, for example START sent or data received with ACK.",
+          "access": "R"
+        },
+        {
+          "bit": 2,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 1,
+          "name": "TWPS1",
+          "description": "Prescaler, bit 1. TWPS1..0 divide the bit rate generator by 1, 4, 16 or 64.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "TWPS0",
+          "description": "Prescaler, bit 0. See TWPS1.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 240,
+          "section": "22.9.3 TWSR",
+          "quote": "TWSR – TWI Status Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 241,
+          "section": "Table 22-7 TWI Bit Rate Prescaler",
+          "quote": "Prescaler Value"
+        }
+      ]
+    },
+    {
+      "id": "twdr",
+      "name": "TWDR",
+      "title": "TWI Data Register",
+      "address": "0xBB",
+      "size": 8,
+      "block": "twi",
+      "description": "The next byte to send, or the last byte received. It can only be written while TWINT is 1.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "TWD[7:0]",
+          "description": "Data byte on its way to or from the bus.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 241,
+          "section": "22.9.4 TWDR",
+          "quote": "TWDR – TWI Data Register"
+        }
+      ]
+    },
+    {
+      "id": "twar",
+      "name": "TWAR",
+      "title": "TWI (Slave) Address Register",
+      "address": "0xBA",
+      "size": 8,
+      "block": "twi",
+      "description": "The chip's own 7-bit address, for when another master talks to it.",
+      "bits": [
+        {
+          "bit": 1,
+          "width": 7,
+          "name": "TWA[6:0]",
+          "description": "The address the chip answers to as a slave.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "TWGCE",
+          "description": "General call recognition enable. When 1, the chip also answers the general call address 0x00.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 241,
+          "section": "22.9.5 TWAR",
+          "quote": "TWAR – TWI (Slave) Address Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 242,
+          "section": "22.9.5 TWAR",
+          "quote": "These seven bits constitute the slave address of the TWI unit"
+        }
+      ]
+    },
+    {
+      "id": "twamr",
+      "name": "TWAMR",
+      "title": "TWI (Slave) Address Mask Register",
+      "address": "0xBD",
+      "size": 8,
+      "block": "twi",
+      "description": "Lets the chip answer to a range of addresses by ignoring some address bits.",
+      "bits": [
+        {
+          "bit": 1,
+          "width": 7,
+          "name": "TWAM[6:0]",
+          "description": "Each 1 makes the address match ignore the matching bit of TWAR.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 242,
+          "section": "22.9.6 TWAMR",
+          "quote": "TWAMR – TWI (Slave) Address Mask Register"
+        }
+      ]
+    },
+    {
+      "id": "pind",
+      "name": "PIND",
+      "title": "Port D Input Pins Address",
+      "address": "0x29",
+      "size": 8,
+      "block": "port-d",
+      "description": "Reads the actual level of each port D pin, whatever its direction. Writing a 1 to a bit flips the matching PORTD bit, a quick way to toggle an output.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "PIND7",
+          "description": "Level on PD7: 1 is high, 0 is low. Writing 1 toggles PORTD7.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "PIND6",
+          "description": "Level on PD6: 1 is high, 0 is low. Writing 1 toggles PORTD6.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "PIND5",
+          "description": "Level on PD5: 1 is high, 0 is low. Writing 1 toggles PORTD5.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "PIND4",
+          "description": "Level on PD4: 1 is high, 0 is low. Writing 1 toggles PORTD4.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "PIND3",
+          "description": "Level on PD3: 1 is high, 0 is low. Writing 1 toggles PORTD3.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "PIND2",
+          "description": "Level on PD2: 1 is high, 0 is low. Writing 1 toggles PORTD2.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "PIND1",
+          "description": "Level on PD1: 1 is high, 0 is low. Writing 1 toggles PORTD1.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PIND0",
+          "description": "Level on PD0: 1 is high, 0 is low. Writing 1 toggles PORTD0.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 101,
+          "section": "14.4.10 PIND",
+          "quote": "PIND – The Port D Input Pins Address"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.2 Toggling the Pin",
+          "quote": "Writing a logic one to PINxn toggles the value of PORTxn"
+        }
+      ]
+    },
+    {
+      "id": "ddrd",
+      "name": "DDRD",
+      "title": "Port D Data Direction Register",
+      "address": "0x2A",
+      "size": 8,
+      "block": "port-d",
+      "description": "Sets each port D pin to input (0) or output (1). All pins start as inputs after reset.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "DDD7",
+          "description": "Direction of PD7: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "DDD6",
+          "description": "Direction of PD6: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "DDD5",
+          "description": "Direction of PD5: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "DDD4",
+          "description": "Direction of PD4: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "DDD3",
+          "description": "Direction of PD3: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "DDD2",
+          "description": "Direction of PD2: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "DDD1",
+          "description": "Direction of PD1: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "DDD0",
+          "description": "Direction of PD0: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 101,
+          "section": "14.4.9 DDRD",
+          "quote": "DDRD – The Port D Data Direction Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If DDxn is written logic one, Pxn is configured as an output pin"
+        }
+      ]
+    },
+    {
+      "id": "portd",
+      "name": "PORTD",
+      "title": "Port D Data Register",
+      "address": "0x2B",
+      "size": 8,
+      "block": "port-d",
+      "description": "For an output pin, the level to drive: 1 high, 0 low. For an input pin, 1 turns on its internal pull-up resistor.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "PORTD7",
+          "description": "PD7: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "PORTD6",
+          "description": "PD6: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "PORTD5",
+          "description": "PD5: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "PORTD4",
+          "description": "PD4: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "PORTD3",
+          "description": "PD3: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "PORTD2",
+          "description": "PD2: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "PORTD1",
+          "description": "PD1: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PORTD0",
+          "description": "PD0: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 101,
+          "section": "14.4.8 PORTD",
+          "quote": "PORTD – The Port D Data Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If PORTxn is written logic one when the pin is configured as an input pin, the pull-up resistor is activated"
+        }
+      ]
+    },
+    {
+      "id": "pinb",
+      "name": "PINB",
+      "title": "Port B Input Pins Address",
+      "address": "0x23",
+      "size": 8,
+      "block": "port-b",
+      "description": "Reads the actual level of each port B pin, whatever its direction. Writing a 1 to a bit flips the matching PORTB bit, a quick way to toggle an output.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "PINB7",
+          "description": "Level on PB7: 1 is high, 0 is low. Writing 1 toggles PORTB7.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "PINB6",
+          "description": "Level on PB6: 1 is high, 0 is low. Writing 1 toggles PORTB6.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "PINB5",
+          "description": "Level on PB5: 1 is high, 0 is low. Writing 1 toggles PORTB5.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "PINB4",
+          "description": "Level on PB4: 1 is high, 0 is low. Writing 1 toggles PORTB4.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "PINB3",
+          "description": "Level on PB3: 1 is high, 0 is low. Writing 1 toggles PORTB3.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "PINB2",
+          "description": "Level on PB2: 1 is high, 0 is low. Writing 1 toggles PORTB2.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "PINB1",
+          "description": "Level on PB1: 1 is high, 0 is low. Writing 1 toggles PORTB1.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PINB0",
+          "description": "Level on PB0: 1 is high, 0 is low. Writing 1 toggles PORTB0.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 100,
+          "section": "14.4.4 PINB",
+          "quote": "PINB – The Port B Input Pins Address"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.2 Toggling the Pin",
+          "quote": "Writing a logic one to PINxn toggles the value of PORTxn"
+        }
+      ]
+    },
+    {
+      "id": "ddrb",
+      "name": "DDRB",
+      "title": "Port B Data Direction Register",
+      "address": "0x24",
+      "size": 8,
+      "block": "port-b",
+      "description": "Sets each port B pin to input (0) or output (1). All pins start as inputs after reset.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "DDB7",
+          "description": "Direction of PB7: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "DDB6",
+          "description": "Direction of PB6: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "DDB5",
+          "description": "Direction of PB5: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "DDB4",
+          "description": "Direction of PB4: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "DDB3",
+          "description": "Direction of PB3: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "DDB2",
+          "description": "Direction of PB2: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "DDB1",
+          "description": "Direction of PB1: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "DDB0",
+          "description": "Direction of PB0: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 100,
+          "section": "14.4.3 DDRB",
+          "quote": "DDRB – The Port B Data Direction Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If DDxn is written logic one, Pxn is configured as an output pin"
+        }
+      ]
+    },
+    {
+      "id": "portb",
+      "name": "PORTB",
+      "title": "Port B Data Register",
+      "address": "0x25",
+      "size": 8,
+      "block": "port-b",
+      "description": "For an output pin, the level to drive: 1 high, 0 low. For an input pin, 1 turns on its internal pull-up resistor.",
+      "bits": [
+        {
+          "bit": 7,
+          "name": "PORTB7",
+          "description": "PB7: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 6,
+          "name": "PORTB6",
+          "description": "PB6: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "PORTB5",
+          "description": "PB5: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "PORTB4",
+          "description": "PB4: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "PORTB3",
+          "description": "PB3: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "PORTB2",
+          "description": "PB2: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "PORTB1",
+          "description": "PB1: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PORTB0",
+          "description": "PB0: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 100,
+          "section": "14.4.2 PORTB",
+          "quote": "PORTB – The Port B Data Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If PORTxn is written logic one when the pin is configured as an input pin, the pull-up resistor is activated"
+        }
+      ]
+    },
+    {
+      "id": "pinc",
+      "name": "PINC",
+      "title": "Port C Input Pins Address",
+      "address": "0x26",
+      "size": 8,
+      "block": "port-c",
+      "description": "Reads the actual level of each port C pin, whatever its direction. Writing a 1 to a bit flips the matching PORTC bit, a quick way to toggle an output.",
+      "bits": [
+        {
+          "bit": 7,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 6,
+          "name": "PINC6",
+          "description": "Level on PC6: 1 is high, 0 is low. Writing 1 toggles PORTC6.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "PINC5",
+          "description": "Level on PC5: 1 is high, 0 is low. Writing 1 toggles PORTC5.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "PINC4",
+          "description": "Level on PC4: 1 is high, 0 is low. Writing 1 toggles PORTC4.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "PINC3",
+          "description": "Level on PC3: 1 is high, 0 is low. Writing 1 toggles PORTC3.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "PINC2",
+          "description": "Level on PC2: 1 is high, 0 is low. Writing 1 toggles PORTC2.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "PINC1",
+          "description": "Level on PC1: 1 is high, 0 is low. Writing 1 toggles PORTC1.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PINC0",
+          "description": "Level on PC0: 1 is high, 0 is low. Writing 1 toggles PORTC0.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 101,
+          "section": "14.4.7 PINC",
+          "quote": "PINC – The Port C Input Pins Address"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.2 Toggling the Pin",
+          "quote": "Writing a logic one to PINxn toggles the value of PORTxn"
+        }
+      ]
+    },
+    {
+      "id": "ddrc",
+      "name": "DDRC",
+      "title": "Port C Data Direction Register",
+      "address": "0x27",
+      "size": 8,
+      "block": "port-c",
+      "description": "Sets each port C pin to input (0) or output (1). All pins start as inputs after reset.",
+      "bits": [
+        {
+          "bit": 7,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 6,
+          "name": "DDC6",
+          "description": "Direction of PC6: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "DDC5",
+          "description": "Direction of PC5: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "DDC4",
+          "description": "Direction of PC4: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "DDC3",
+          "description": "Direction of PC3: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "DDC2",
+          "description": "Direction of PC2: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "DDC1",
+          "description": "Direction of PC1: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "DDC0",
+          "description": "Direction of PC0: 1 makes it an output, 0 an input.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 100,
+          "section": "14.4.6 DDRC",
+          "quote": "DDRC – The Port C Data Direction Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If DDxn is written logic one, Pxn is configured as an output pin"
+        }
+      ]
+    },
+    {
+      "id": "portc",
+      "name": "PORTC",
+      "title": "Port C Data Register",
+      "address": "0x28",
+      "size": 8,
+      "block": "port-c",
+      "description": "For an output pin, the level to drive: 1 high, 0 low. For an input pin, 1 turns on its internal pull-up resistor.",
+      "bits": [
+        {
+          "bit": 7,
+          "reserved": true,
+          "description": "Reserved. This bit always reads as zero.",
+          "access": "R"
+        },
+        {
+          "bit": 6,
+          "name": "PORTC6",
+          "description": "PC6: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 5,
+          "name": "PORTC5",
+          "description": "PC5: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 4,
+          "name": "PORTC4",
+          "description": "PC4: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 3,
+          "name": "PORTC3",
+          "description": "PC3: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 2,
+          "name": "PORTC2",
+          "description": "PC2: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 1,
+          "name": "PORTC1",
+          "description": "PC1: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        },
+        {
+          "bit": 0,
+          "name": "PORTC0",
+          "description": "PC0: drives high (1) or low (0) when an output; turns the pull-up on (1) or off (0) when an input.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 100,
+          "section": "14.4.5 PORTC",
+          "quote": "PORTC – The Port C Data Register"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If PORTxn is written logic one when the pin is configured as an input pin, the pull-up resistor is activated"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "name": "PC6",
+      "number": 1,
+      "functions": ["RESET", "PCINT14"]
+    },
+    {
+      "name": "PD0",
+      "number": 2,
+      "functions": ["RXD", "PCINT16"]
+    },
+    {
+      "name": "PD1",
+      "number": 3,
+      "functions": ["TXD", "PCINT17"]
+    },
+    {
+      "name": "PD2",
+      "number": 4,
+      "functions": ["INT0", "PCINT18"]
+    },
+    {
+      "name": "PD3",
+      "number": 5,
+      "functions": ["INT1", "OC2B", "PCINT19"]
+    },
+    {
+      "name": "PD4",
+      "number": 6,
+      "functions": ["XCK", "T0", "PCINT20"]
+    },
+    {
+      "name": "VCC",
+      "number": 7,
+      "functions": []
+    },
+    {
+      "name": "GND",
+      "number": 8,
+      "functions": []
+    },
+    {
+      "name": "PB6",
+      "number": 9,
+      "functions": ["XTAL1", "TOSC1", "PCINT6"]
+    },
+    {
+      "name": "PB7",
+      "number": 10,
+      "functions": ["XTAL2", "TOSC2", "PCINT7"]
+    },
+    {
+      "name": "PD5",
+      "number": 11,
+      "functions": ["T1", "OC0B", "PCINT21"]
+    },
+    {
+      "name": "PD6",
+      "number": 12,
+      "functions": ["AIN0", "OC0A", "PCINT22"]
+    },
+    {
+      "name": "PD7",
+      "number": 13,
+      "functions": ["AIN1", "PCINT23"]
+    },
+    {
+      "name": "PB0",
+      "number": 14,
+      "functions": ["ICP1", "CLKO", "PCINT0"]
+    },
+    {
+      "name": "PB1",
+      "number": 15,
+      "functions": ["OC1A", "PCINT1"]
+    },
+    {
+      "name": "PB2",
+      "number": 16,
+      "functions": ["SS", "OC1B", "PCINT2"]
+    },
+    {
+      "name": "PB3",
+      "number": 17,
+      "functions": ["MOSI", "OC2A", "PCINT3"]
+    },
+    {
+      "name": "PB4",
+      "number": 18,
+      "functions": ["MISO", "PCINT4"]
+    },
+    {
+      "name": "PB5",
+      "number": 19,
+      "functions": ["SCK", "PCINT5"]
+    },
+    {
+      "name": "AVCC",
+      "number": 20,
+      "functions": []
+    },
+    {
+      "name": "AREF",
+      "number": 21,
+      "functions": []
+    },
+    {
+      "name": "GND",
+      "number": 22,
+      "functions": []
+    },
+    {
+      "name": "PC0",
+      "number": 23,
+      "functions": ["ADC0", "PCINT8"]
+    },
+    {
+      "name": "PC1",
+      "number": 24,
+      "functions": ["ADC1", "PCINT9"]
+    },
+    {
+      "name": "PC2",
+      "number": 25,
+      "functions": ["ADC2", "PCINT10"]
+    },
+    {
+      "name": "PC3",
+      "number": 26,
+      "functions": ["ADC3", "PCINT11"]
+    },
+    {
+      "name": "PC4",
+      "number": 27,
+      "functions": ["ADC4", "SDA", "PCINT12"]
+    },
+    {
+      "name": "PC5",
+      "number": 28,
+      "functions": ["ADC5", "SCL", "PCINT13"]
+    }
+  ]
+}

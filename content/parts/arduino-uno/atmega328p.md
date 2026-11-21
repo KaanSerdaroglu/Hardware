@@ -7,6 +7,7 @@ refdes:
 category: microcontroller
 summary: "The microcontroller that runs your sketch: processor, memory and peripherals in one chip."
 mpn: ATMEGA328P-PU
+chip: atmega328p
 status: draft
 citations:
   - doc: atmega328p

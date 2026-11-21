@@ -1,0 +1,43 @@
+{
+  "id": "chip-board",
+  "source": {
+    "file": "demo.brd",
+    "license": "CC0",
+    "attribution": "Test fixture"
+  },
+  "thickness": 1.6,
+  "outline": [
+    [0, 0],
+    [10, 0],
+    [10, 10]
+  ],
+  "holes": [],
+  "traces": {
+    "top": [],
+    "bottom": []
+  },
+  "vias": [],
+  "silkLines": [],
+  "silkText": [],
+  "parts": [
+    {
+      "refdes": "U1",
+      "value": "DEMO1",
+      "package": "DIL8",
+      "x": 10,
+      "y": 10,
+      "rot": 0,
+      "side": "top",
+      "bounds": [-5, -5, 5, 5],
+      "pads": []
+    }
+  ],
+  "nets": [],
+  "pinNames": {
+    "U1": {
+      "1": "(SCK)PB5",
+      "2": "VCC",
+      "3": "(RXD)PD0"
+    }
+  }
+}

@@ -1,4 +1,6 @@
 import { chipPinShortName, connectionsOf, RAIL_THRESHOLD, type BoardModel } from '../../lib/board';
+import { Link } from 'react-router';
+import { getPartCard } from '../../lib/partCards';
 import { getPinCard } from '../../lib/pinCards';
 import type { Citation } from '../../schemas';
 import { CardBody } from './CardBody';
@@ -25,6 +27,8 @@ export function PinCardPanel({
   const card = getPinCard(board.parts.board, pinId);
   const header = board.groupByRefdes.get(pin.refdes);
   const connections = connectionsOf(board, pin);
+  const chipOf = (groupId?: string) =>
+    groupId ? getPartCard(board.parts.board, groupId)?.chip : undefined;
   const isRail = connections.length > RAIL_THRESHOLD;
   const chips = connections.filter((c) => c.chipPin);
   const otherPins = connections.filter((c) => c.headerLabel);
@@ -73,6 +77,17 @@ export function PinCardPanel({
                 {c.group?.name ?? c.refdes}
               </button>
               , pin {c.pad} (<span className="mono">{chipPinShortName(c.chipPin!)}</span>)
+              {chipOf(c.group?.id) && (
+                <>
+                  {' '}
+                  <Link
+                    className="inline-link"
+                    to={`/mcu/chip/${chipOf(c.group?.id)}?pin=${encodeURIComponent(c.pad)}`}
+                  >
+                    inside the chip
+                  </Link>
+                </>
+              )}
             </dd>
           </div>
         ))}

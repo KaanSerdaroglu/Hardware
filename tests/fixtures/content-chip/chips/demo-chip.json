@@ -1,0 +1,101 @@
+{
+  "id": "demo-chip",
+  "name": "DEMO1",
+  "package": "DIP-8",
+  "datasheet": "demo-mcu",
+  "pinout": {
+    "doc": "demo-mcu",
+    "page": 2
+  },
+  "blocks": [
+    {
+      "id": "port-b",
+      "name": "Port B",
+      "kind": "gpio",
+      "summary": "Eight general-purpose pins.",
+      "body": "A paragraph with no marker.",
+      "registers": ["ddrb", "portb"],
+      "pins": ["PB4"],
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "demo-mcu",
+          "page": 10
+        }
+      ]
+    }
+  ],
+  "registers": [
+    {
+      "id": "ddrb",
+      "name": "DDRB",
+      "title": "Port B Data Direction Register",
+      "address": "0x24",
+      "size": 8,
+      "block": "port-b",
+      "description": "Data direction: 1 = output.",
+      "bits": [
+        {
+          "bit": 1,
+          "width": 7,
+          "reserved": true,
+          "description": "Unused.",
+          "access": "R"
+        },
+        {
+          "bit": 0,
+          "name": "DDB0",
+          "description": "Direction of PB0",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "demo-mcu",
+          "page": 11
+        }
+      ]
+    },
+    {
+      "id": "portb",
+      "name": "PORTB",
+      "title": "Port B Data Register",
+      "address": "0x25",
+      "size": 8,
+      "block": "port-b",
+      "description": "Output level, or pull-up when an input.",
+      "bits": [
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "PORTB[7:0]",
+          "description": "Levels.",
+          "access": "RW"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "demo-mcu",
+          "page": 11
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "name": "PB4",
+      "number": 1,
+      "functions": ["MISO"]
+    },
+    {
+      "name": "VCC",
+      "number": 2,
+      "functions": []
+    }
+  ]
+}

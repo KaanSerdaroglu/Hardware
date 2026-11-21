@@ -38,8 +38,8 @@ Playwright. Licences: MIT for code, CC BY-SA 4.0 for `content/`.
 | 0     | Setup: repo, CI, schemas, content checker                                   | Done                                     |
 | 1     | Board explorer: 3D Uno, clickable parts and individual header pins          | Done                                     |
 | 2     | Datasheet library, part cards and pin cards, PDF viewer                     | Done and verified; owner review          |
-| 3     | Ask (RAG over the project's datasheets; core feature, not optional)         | Code done; models and evaluation pending |
-| 4     | Chip explorer: ATmega328P blocks, registers, bits                           | Planned                                  |
+| 3     | Ask (RAG over the project's datasheets; core feature, not optional)         | **Paused** (accuracy too low, see below) |
+| 4     | Chip explorer: ATmega328P blocks, registers, bits                           | **Done, awaiting owner review**          |
 | 5     | Simulation: avr8js in a worker, precompiled demos                           | Planned                                  |
 | 6     | Live tracer: blocks light up as code runs                                   | Planned                                  |
 | 7     | Guided tours, release 1                                                     | Planned                                  |
@@ -191,7 +191,66 @@ Playwright. Licences: MIT for code, CC BY-SA 4.0 for `content/`.
    - The checks in "Rules from the owner" apply to each new package.
    - Stop and summarise when phase 3 is done.
 
-## Phase 3 (Ask): state on 21 Nov 2026
+## Phase 4: what was done (21 Nov 2026)
+
+No new packages or downloads. Everything is built from the ATmega328P datasheet already in the
+project and Arduino's CAD file.
+
+- **Chip model** `content/chips/atmega328p.json`: 17 blocks (CPU core, flash, SRAM, EEPROM, clock,
+  power/sleep/reset, interrupts, ports B/C/D, timers 0/1/2, ADC, USART0, SPI, TWI), 71 registers
+  with every bit explained (reserved bits too), and the 28 pins of the Uno's DIP package. Each
+  register cites its description page with the heading as the quote; each block's text cites
+  per paragraph, like the cards. Board facts in it (Y2 resonator, RXD/TXD to the 16U2) cite the
+  schematic. It was written with a one-off script that took register names, addresses and bit
+  positions from the datasheet's own bit tables; the JSON is now the source.
+- **Schema** (`app/schemas/chip.ts`): a bit field can span several bits (`width`) or be
+  `reserved`; every bit of a register must be covered exactly once; registers get a `title`;
+  blocks get a diagram `layout`; the chip gets a `pinout` citation; pins are keyed by package
+  number (GND appears twice).
+- **Checker**: block text follows the card rules; with the datasheet text cached, each 8-bit
+  register's bit names are compared with the bit table on its cited page (50 registers compared,
+  all match); a part card's `chip: atmega328p` makes the checker compare the chip's pins with the
+  pin names in Arduino's CAD file.
+- **App**: chip explorer at `#/mcu/chip/atmega328p` (`app/routes/ChipPage.tsx`,
+  `app/components/chip/`, `app/lib/chips.ts`). Block list, SVG block diagram (pins on the die
+  edge, gold selection), and a side card for a block, a register (bit strip of 4 bits per row,
+  then every field with access and meaning) or a pin. State is in the URL (`?block=`,
+  `?register=`, `?pin=<package number>`); Escape steps back one level.
+- **Links**: chip pins trace to the board's headers through the CAD nets (PB5 → D13 and SCK on
+  ICSP); the board's pin card links back ("inside the chip"). "Ask about this block" opens
+  `#/ask?q=…`. The ATmega328P card has "Look inside the chip", and clicking the chip again in 3D
+  opens the explorer (the hover label says so).
+- **Tests**: unit 82 (new: `chip-model.test.ts` checks every register the five demos and the
+  Arduino start-up code touch; `chip-page.test.tsx`; schema, checker and lab cases); e2e 13 passed
+  (new `chip-explorer.spec.ts`, incl. a phone-width no-sideways-scroll check), Ask e2e skipped.
+
+**For the owner to look at:** the diagram layout and wording on the Mac in light and dark; the
+block texts and bit descriptions against the datasheet (they are plain-language summaries).
+Open question: the brief says "clicking the chip in 3D opens the diagram". Now the first click
+shows the part card (as for every part) and a second click opens the chip; say if the first click
+should open it directly.
+
+## Phase 3 (Ask): paused on 21 Nov 2026
+
+**Owner decision:** Ask is set aside for later; work continues with phase 4. It stays a core
+feature and comes back before release 1 (phase 7), unless the owner decides otherwise.
+
+- **Why:** the models are installed and were evaluated (`tools/.cache/ask/evaluation.md`). The best
+  pair, bge-small-en-v1.5 + ms-marco-MiniLM-L6-v2, finds the right page in the top 5 for only
+  **29 of 40** questions (bar: 36). The Ettin rerankers made results worse (17–24/40). Many misses
+  land on electrical-characteristics or register-summary pages instead of the overview or
+  pin-description page (q03–q05, q16, q17, q22).
+- **State left in place:** the code (`tools/ask/`, `app/lib/ask/`, `app/routes/AskPage.tsx`) stays.
+  No search index has been built (`public/ask/` doesn't exist), so the Ask page shows its
+  "index missing" note, and the parity and Ask e2e tests skip. `npm run check` and `npm run build`
+  pass without it. The downloaded models in `public/models/` remain gitignored.
+- **Ideas for when it resumes:** chunking by datasheet section instead of by page, boosting
+  overview/pin-description pages, adding section titles to each passage, a larger keyword weight,
+  or a stronger embedding model. Re-run `npm run ask:evaluate` after each change.
+
+The notes below describe the state at the time of pausing.
+
+### State on 21 Nov 2026
 
 Code is written; it is waiting for the owner to download the candidate models. Full guide, model
 list and commands: `docs/ask.md`.
