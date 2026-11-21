@@ -1,5 +1,5 @@
 import type { FromWorker, Speed, ToWorker } from './protocol';
-import { CLOCK_HZ, Uno } from './uno';
+import { CLOCK_HZ, Uno, type TracedRegister } from './uno';
 
 /** About one screen frame at 30 frames a second. */
 const FRAME_MS = 33;
@@ -19,6 +19,8 @@ export class Engine {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private analog = new Map<number, number>();
   private inputs = new Map<string, boolean | undefined>();
+  private registers: TracedRegister[] = [];
+  private pauseOn: string[] = [];
 
   constructor(
     private readonly post: (message: FromWorker) => void,
@@ -33,6 +35,7 @@ export class Engine {
     switch (message.type) {
       case 'load':
         this.flash = message.flash;
+        this.registers = message.registers ?? [];
         this.running = false;
         this.analog.clear();
         this.inputs.clear();
@@ -55,8 +58,15 @@ export class Engine {
         if (!this.uno) break;
         this.running = false;
         if (message.unit === 'instruction') this.uno.step();
-        else this.uno.run(CLOCK_HZ / 1000);
+        else {
+          const tripped = this.uno.run(CLOCK_HZ / 1000);
+          if (tripped) return this.report(tripped);
+        }
         this.report();
+        break;
+      case 'pauseOn':
+        this.pauseOn = message.events;
+        this.uno?.setPauseOn(message.events);
         break;
       case 'speed':
         this.speed = message.speed;
@@ -80,7 +90,8 @@ export class Engine {
   private fresh() {
     if (!this.flash) return;
     try {
-      this.uno = new Uno(this.flash);
+      this.uno = new Uno(this.flash, { registers: this.registers });
+      this.uno.setPauseOn(this.pauseOn);
     } catch (e) {
       this.post({ type: 'error', message: (e as Error).message });
       return;
@@ -93,24 +104,28 @@ export class Engine {
   private loop = () => {
     if (!this.running || !this.uno) return;
     const start = this.now();
+    let tripped: string | null = null;
     try {
       if (this.speed === 'max') {
-        while (this.now() - start < MAX_SLICE_MS) this.uno.run(20_000);
+        while (!tripped && this.now() - start < MAX_SLICE_MS) tripped = this.uno.run(20_000);
       } else {
         const elapsed = Math.min(start - this.last, 100);
-        this.uno.run(Math.max(1, Math.round((elapsed / 1000) * CLOCK_HZ * this.speed)));
+        tripped = this.uno.run(Math.max(1, Math.round((elapsed / 1000) * CLOCK_HZ * this.speed)));
       }
     } catch (e) {
       this.running = false;
       this.post({ type: 'error', message: (e as Error).message });
     }
     this.last = start;
-    this.report();
+    // "Pause on" caught its event: stop right there.
+    if (tripped) this.running = false;
+    this.report(tripped);
     if (this.running) this.timer = this.schedule(this.loop, FRAME_MS);
   };
 
-  private report() {
-    if (this.uno) this.post({ type: 'frame', frame: this.uno.frame(), running: this.running });
+  private report(pausedOn: string | null = null) {
+    if (this.uno)
+      this.post({ type: 'frame', frame: this.uno.frame(pausedOn), running: this.running });
   }
 
   stop() {

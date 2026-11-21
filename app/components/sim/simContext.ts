@@ -23,3 +23,13 @@ export function useSimPins() {
     () => session.pins,
   );
 }
+
+/** Re-renders on every frame; returns the session's tracer (null in sessions without one). */
+export function useSimTrace() {
+  const session = useSim();
+  useSyncExternalStore(
+    (fn) => session.onFrame(fn),
+    () => session.trace?.version ?? 0,
+  );
+  return session.trace;
+}

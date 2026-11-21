@@ -1,5 +1,7 @@
 import type { FromWorker, ToWorker } from '../../app/lib/sim/protocol';
+import { getChip } from '../../app/lib/chips';
 import { SimSession } from '../../app/lib/sim/session';
+import { Trace } from '../../app/lib/sim/trace';
 
 /**
  * Stands in for the simulator worker in jsdom tests: records what the page sends, and lets a
@@ -19,6 +21,9 @@ export class FakeWorker {
 
 export function fakeSession() {
   const worker = new FakeWorker();
-  const session = new SimSession(() => worker as unknown as Worker);
+  const session = new SimSession(
+    () => worker as unknown as Worker,
+    new Trace(getChip('atmega328p')!),
+  );
   return { session, worker };
 }

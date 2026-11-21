@@ -17,5 +17,6 @@
       "section": "14.4.2 PORTB",
       "quote": "PORTB \u2013 The Port B Data Register"
     }
-  ]
+  ],
+  "watch": ["D13"]
 }

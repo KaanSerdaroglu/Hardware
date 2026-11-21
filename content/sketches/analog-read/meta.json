@@ -17,5 +17,6 @@
       "section": "24.2 Overview",
       "quote": "The minimum value represents GND and the maximum value represents the voltage on the AREF pin minus 1 LSB"
     }
-  ]
+  ],
+  "watch": ["D1"]
 }

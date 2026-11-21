@@ -63,3 +63,4 @@ Demo sketches (`sketches/<id>/`):
   writes `public/sketches/<id>.hex` and the manifest; `check:content` fails while a source and its
   `.hex` disagree, and CI rebuilds every sketch to check the committed `.hex` files.
 - `parts` lists the external parts shown in the parts tray, with the Uno pin each is wired to.
+- `watch` lists the board pins the logic analyser starts with (up to 8), e.g. `["D13"]`.

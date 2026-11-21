@@ -2,6 +2,7 @@ import { useEffect, useRef, type ChangeEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Speed } from '../../lib/sim/protocol';
 import { formatSimTime } from '../../lib/sim/format';
+import { analogChannel, chipPinOf } from '../../lib/sim/unoPins';
 import { sketchById, sketches } from '../../lib/sketches';
 import { Segmented } from '../Segmented';
 import { useSim, useSimStatus } from './simContext';
@@ -33,7 +34,16 @@ export function RunBar() {
     if (!sketch?.hexUrl || status.loading) return;
     const current = status.source;
     if (current?.kind === 'demo' && current.id === sketch.id) return;
-    void sim.loadDemo(sketch.id, sketch.hexUrl);
+    const watched = sketch.watch.flatMap((label) => {
+      const pin = chipPinOf.get(label);
+      return pin ? [pin] : [];
+    });
+    // Analog parts start in the middle of their range: 2.5 V.
+    const analog = sketch.parts.flatMap((part) => {
+      const ch = part.type === 'potentiometer' ? analogChannel(part.pin) : undefined;
+      return ch === undefined ? [] : [[ch, 2.5] as [number, number]];
+    });
+    void sim.loadDemo(sketch.id, sketch.hexUrl, watched, analog);
   }, [wanted, sim, status.source, status.loading]);
 
   const selected =

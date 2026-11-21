@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { isPortPin } from '../../lib/chipPins';
 import type { ChipBlock, ChipIndex, ChipPin } from '../../lib/chips';
+import type { BlockState } from '../../lib/sim/trace';
 import type { PinFrame } from '../../lib/sim/uno';
 import { levelText } from './levels';
 
@@ -10,6 +11,12 @@ type Props = {
   arduino?: Map<number, string>;
   /** Live pin levels from the simulation, by pin name ("PB5"). */
   levels?: Map<string, PinFrame>;
+  /** Live block states from the tracer: off, on (switched on) or active (did something). */
+  blockStates?: Map<string, BlockState>;
+  /** Changes every frame, so an active block's pulse restarts. */
+  pulse?: number;
+  /** The last interrupt routine the CPU entered, shown on the interrupts block. */
+  lastVector?: string | null;
   selectedBlock: string | null;
   selectedPin: number | null;
   hoveredBlock: string | null;
@@ -106,6 +113,9 @@ export function ChipDiagram({
   index,
   arduino,
   levels,
+  blockStates,
+  pulse = 0,
+  lastVector = null,
   selectedBlock,
   selectedPin,
   hoveredBlock,
@@ -220,10 +230,11 @@ export function ChipDiagram({
               : b.id === hoveredBlock
                 ? ' hovered'
                 : '';
+        const sim = blockStates?.get(b.id);
         return (
           <g
             key={b.id}
-            className={`chip-block kind-${b.kind}${state}`}
+            className={`chip-block kind-${b.kind}${state}${sim ? ` sim-${sim}` : ''}`}
             data-block={b.id}
             onClick={() => onSelectBlock(b.id)}
             onPointerEnter={() => onHoverBlock(b.id)}
@@ -231,11 +242,27 @@ export function ChipDiagram({
           >
             <title>{b.summary}</title>
             <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={6} />
+            {sim === 'active' && (
+              <rect
+                key={pulse}
+                className="chip-block-pulse"
+                x={r.x}
+                y={r.y}
+                width={r.w}
+                height={r.h}
+                rx={6}
+              />
+            )}
             {nameLines(b.name, r.w - 24).map((line, i) => (
               <text key={i} x={r.x + 12} y={r.y + 26 + i * 20} className="chip-block-name">
                 {line}
               </text>
             ))}
+            {b.id === 'interrupts' && lastVector && blockStates && (
+              <text x={r.x + 12} y={r.y + r.h - 10} className="chip-block-vector">
+                {lastVector}
+              </text>
+            )}
           </g>
         );
       })}

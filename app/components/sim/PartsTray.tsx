@@ -54,8 +54,8 @@ function Potentiometer({ part }: { part: SketchPart }) {
     if (!el || channel === undefined) return;
     // The wiper divides the 5 V supply: 0..1023 on the knob is 0..5 V on the pin.
     const set = () => sim.setAnalog(channel, (Number(el.value) / 1023) * 5);
-    el.value = 512;
-    set();
+    // Show the voltage the session already has; the knob only changes it.
+    el.value = Math.round(((sim.analog.get(channel) ?? 0) / 5) * 1023);
     el.addEventListener('input', set);
     return () => el.removeEventListener('input', set);
   }, [sim, channel]);

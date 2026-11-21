@@ -26,6 +26,7 @@ import {
   usart0Config,
   watchdogConfig,
 } from 'avr8js';
+import { vectorByAddress, vectorByName } from './vectors';
 
 /** The Uno's clock: the 16 MHz resonator. */
 export const CLOCK_HZ = 16_000_000;
@@ -45,7 +46,18 @@ export type PinFrame = {
   duty: number;
   /** Switching fast enough to count as PWM rather than an on/off level. */
   pwm: boolean;
+  /** How many times the pin changed during the frame. */
+  changes: number;
 };
+
+/**
+ * A pin's waveform during one frame, for the logic analyser: its level at the start and the clock
+ * cycle of every change. A pin that changed more than EDGE_LIMIT times keeps only its duty cycle.
+ */
+export type PinEdges = { start: boolean; times: number[]; band?: number };
+
+/** A register the tracer reads every frame: data address and width. */
+export type TracedRegister = { address: number; size: 8 | 16 };
 
 export type UnoFrame = {
   /** Simulated time since reset, in milliseconds. */
@@ -56,14 +68,35 @@ export type UnoFrame = {
   serialOut: string;
   /** On-board LEDs, brightness 0..1. */
   leds: { L: number; TX: number; RX: number; ON: number };
+  /** Frame start, in clock cycles. */
+  startCycles: number;
+  /** Values of the traced registers at the end of the frame, in the order they were given. */
+  regs: number[];
+  /** Interrupt flags raised during the frame, by vector name ("TIMER0_OVF"), enabled or not. */
+  flags: Record<string, number>;
+  /** Interrupt routines the CPU entered during the frame, by vector name. */
+  entered: Record<string, number>;
+  /** Pins that changed during the frame, by chip pin name. */
+  edges: Record<string, PinEdges>;
+  /** The event that stopped the chip, when "pause on" caught one. */
+  pausedOn: string | null;
 };
 
 /** How long TX and RX stay lit after a byte, like the USB chip's activity blink (simulated time). */
 const ACTIVITY_MS = 15;
 /** A pin that toggles at least this often within one frame is shown as PWM. */
 const PWM_TOGGLES = 4;
+/** Most pin changes kept per pin per frame for the logic analyser. */
+export const EDGE_LIMIT = 2000;
 
-type Tracker = { high: boolean; since: number; highCycles: number; toggles: number };
+type Tracker = {
+  high: boolean;
+  since: number;
+  highCycles: number;
+  toggles: number;
+  start: boolean;
+  times: number[];
+};
 
 /**
  * An Arduino Uno as far as the sketch can tell: the ATmega328P's CPU and peripherals from avr8js,
@@ -84,8 +117,15 @@ export class Uno {
   private lastRx = -Infinity;
   /** Input levels set from outside (buttons), by pin name. */
   private readonly inputs = new Map<string, boolean>();
+  private readonly registers: TracedRegister[];
+  private flags: Record<string, number> = {};
+  private entered: Record<string, number> = {};
+  /** Events that stop the chip ("pause on"), by vector name. */
+  private pauseOn = new Set<string>();
+  private tripped: string | null = null;
 
-  constructor(flash: Uint8Array) {
+  constructor(flash: Uint8Array, options: { registers?: TracedRegister[] } = {}) {
+    this.registers = options.registers ?? [];
     this.cpu = new CPU(new Uint16Array(flash.buffer.slice(0, flash.byteLength)));
     const cpu = this.cpu;
     this.timers = [timer0Config, timer1Config, timer2Config].map((c) => new AVRTimer(cpu, c));
@@ -102,6 +142,18 @@ export class Uno {
     new AVRTWI(cpu, twiConfig, CLOCK_HZ);
     new AVRWatchdog(cpu, watchdogConfig, clock);
 
+    // Every peripheral raises its interrupt flags through this one method, so wrapping it shows
+    // each overflow, compare match, conversion and serial event, enabled or not.
+    const raise = cpu.setInterruptFlag.bind(cpu);
+    cpu.setInterruptFlag = (interrupt) => {
+      const vector = vectorByAddress.get(interrupt.address);
+      if (vector) {
+        this.flags[vector.name] = (this.flags[vector.name] ?? 0) + 1;
+        if (this.pauseOn.has(vector.name)) this.tripped ??= vector.name;
+      }
+      raise(interrupt);
+    };
+
     this.usart.onByteTransmit = (byte) => {
       this.serialOut += String.fromCharCode(byte);
       this.lastTx = cpu.cycles;
@@ -110,7 +162,14 @@ export class Uno {
 
     for (const [port, count] of Object.entries(PORT_PINS) as [PortName, number][]) {
       for (let i = 0; i < count; i++)
-        this.trackers.set(`P${port}${i}`, { high: false, since: 0, highCycles: 0, toggles: 0 });
+        this.trackers.set(`P${port}${i}`, {
+          high: false,
+          since: 0,
+          highCycles: 0,
+          toggles: 0,
+          start: false,
+          times: [],
+        });
       this.ports[port].addListener((value, old) => {
         const changed = value ^ old;
         for (let i = 0; i < count; i++) {
@@ -120,6 +179,7 @@ export class Uno {
           t.high = !!(value & (1 << i));
           t.since = cpu.cycles;
           t.toggles++;
+          if (t.times.length <= EDGE_LIMIT) t.times.push(cpu.cycles);
         }
       });
     }
@@ -127,20 +187,42 @@ export class Uno {
     for (let ch = 0; ch < 6; ch++) this.adc.channelValues[ch] = 0;
   }
 
-  /** Runs whole instructions until at least `cycles` more clock cycles have passed. */
-  run(cycles: number) {
+  /**
+   * Runs whole instructions until at least `cycles` more clock cycles have passed, or until a
+   * "pause on" event happens. Returns that event's name, if one stopped it.
+   */
+  run(cycles: number): string | null {
     const cpu = this.cpu;
     const end = cpu.cycles + cycles;
     while (cpu.cycles < end) {
-      avrInstruction(cpu);
-      cpu.tick();
+      this.step();
+      if (this.tripped) return this.takeTrip();
     }
+    return null;
   }
 
   /** Runs exactly one instruction. */
   step() {
-    avrInstruction(this.cpu);
-    this.cpu.tick();
+    const cpu = this.cpu;
+    avrInstruction(cpu);
+    cpu.tick();
+    // An interrupt jumps straight to its vector, at the bottom of program memory.
+    if (cpu.pc > 0 && cpu.pc <= 0x32 && !(cpu.pc & 1)) {
+      const vector = vectorByAddress.get(cpu.pc);
+      if (vector) this.entered[vector.name] = (this.entered[vector.name] ?? 0) + 1;
+    }
+  }
+
+  private takeTrip() {
+    const name = this.tripped;
+    this.tripped = null;
+    return name;
+  }
+
+  /** Stops the chip at the next of these events (vector names); an empty list disarms it. */
+  setPauseOn(names: string[]) {
+    this.pauseOn = new Set(names.filter((n) => vectorByName.has(n)));
+    this.tripped = null;
   }
 
   get timeMs() {
@@ -183,12 +265,13 @@ export class Uno {
   }
 
   /** Collects what happened since the last frame and starts a new one. */
-  frame(): UnoFrame {
+  frame(pausedOn: string | null = null): UnoFrame {
     const now = this.cpu.cycles;
     const span = Math.max(1, now - this.frameStart);
     // Released inputs follow the pull-up, which the sketch may have just switched on.
     for (const pin of this.trackers.keys()) if (!this.inputs.has(pin)) this.applyInput(pin);
     const pins: PinFrame[] = [];
+    const edges: Record<string, PinEdges> = {};
     for (const [name, t] of this.trackers) {
       const port = this.ports[name[1] as PortName];
       const index = Number(name[2]);
@@ -206,11 +289,23 @@ export class Uno {
         high,
         duty,
         pwm: t.toggles >= PWM_TOGGLES && duty > 0 && duty < 1,
+        changes: t.toggles,
       });
+      if (t.toggles)
+        edges[name] =
+          t.times.length > EDGE_LIMIT
+            ? { start: t.start, times: [], band: duty }
+            : { start: t.start, times: t.times };
       t.highCycles = 0;
       t.toggles = 0;
       t.since = Math.max(t.since, now);
+      t.start = t.high;
+      t.times = [];
     }
+    const data = this.cpu.data;
+    const regs = this.registers.map((r) =>
+      r.size === 16 ? data[r.address]! | (data[r.address + 1]! << 8) : data[r.address]!,
+    );
     const msAgo = (cycle: number) => ((now - cycle) / CLOCK_HZ) * 1000;
     const pb5 = pins.find((p) => p.name === 'PB5')!;
     const frame: UnoFrame = {
@@ -225,9 +320,17 @@ export class Uno {
         RX: msAgo(this.lastRx) < ACTIVITY_MS ? 1 : 0,
         ON: 1,
       },
+      startCycles: this.frameStart,
+      regs,
+      flags: this.flags,
+      entered: this.entered,
+      edges,
+      pausedOn,
     };
     this.serialOut = '';
     this.frameStart = now;
+    this.flags = {};
+    this.entered = {};
     return frame;
   }
 }

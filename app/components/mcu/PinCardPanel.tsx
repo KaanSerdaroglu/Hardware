@@ -2,6 +2,8 @@ import { chipPinShortName, connectionsOf, RAIL_THRESHOLD, type BoardModel } from
 import { Link } from 'react-router';
 import { getPartCard } from '../../lib/partCards';
 import { useSimLink } from '../../lib/sim/params';
+import { chipPinOfHeader } from '../../lib/sim/unoPins';
+import { WatchButton } from '../sim/WatchButton';
 import { getPinCard } from '../../lib/pinCards';
 import type { Citation } from '../../schemas';
 import { CardBody } from './CardBody';
@@ -133,6 +135,8 @@ export function PinCardPanel({
           </>
         )}
       </dl>
+
+      {chipPinOfHeader.get(pin.id) && <WatchButton pin={chipPinOfHeader.get(pin.id)!} />}
 
       {card ? (
         <CardBody body={card.body} citations={card.citations} onOpenCitation={onOpenCitation} />

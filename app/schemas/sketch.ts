@@ -19,6 +19,8 @@ export const SketchMetaSchema = z.object({
   /** Order in the sketch picker. */
   order: z.number().int(),
   parts: z.array(SketchPartSchema),
+  /** Board pins the logic analyser starts with, e.g. ["D13"]. */
+  watch: z.array(z.string().regex(/^(D\d{1,2}|A[0-5])$/)).max(8),
   /** Pages behind the hardware the sketch uses. */
   citations: z.array(CitationSchema).min(1),
 });

@@ -12,7 +12,7 @@ import { Segmented } from '../components/Segmented';
 import { ChipPinout } from '../components/chip/ChipPinout';
 import { RunBar } from '../components/sim/RunBar';
 import { SimStrip } from '../components/sim/SimStrip';
-import { useSimPins } from '../components/sim/simContext';
+import { useSimPins, useSimStatus, useSimTrace } from '../components/sim/simContext';
 import { unoBoard } from '../lib/board';
 import { keepSim, useSimLink } from '../lib/sim/params';
 import {
@@ -47,6 +47,17 @@ export function ChipPage() {
   const [level, setLevel] = useState<ReadingLevel>(loadReadingLevel);
   const simLink = useSimLink();
   const levels = useSimPins();
+  const trace = useSimTrace();
+  const { source } = useSimStatus();
+  // Live views only while something is loaded.
+  const tracing = source && trace && trace.timeMs > 0 ? trace : null;
+  const blockStates = tracing?.blocks;
+  const liveOf = (id: string) => {
+    const value = tracing?.value(id);
+    return value === undefined
+      ? undefined
+      : { value, changed: tracing!.changedBits.get(id) ?? 0, frame: tracing!.version };
+  };
   const arduino = useMemo(
     () => (chip && part ? arduinoLabels(board, part.refdes, chip) : new Map<number, string>()),
     [board, chip, part],
@@ -116,6 +127,7 @@ export function ChipPage() {
         <BlockList
           index={index}
           selectedBlock={pin ? null : (block?.id ?? null)}
+          blockStates={blockStates}
           onSelect={selectBlock}
           onHover={setHovered}
         />
@@ -171,6 +183,9 @@ export function ChipPage() {
               index={index}
               arduino={arduino}
               levels={levels}
+              blockStates={blockStates}
+              pulse={tracing?.version}
+              lastVector={tracing?.lastVector}
               selectedBlock={pin ? null : (block?.id ?? null)}
               selectedPin={pin?.number ?? null}
               hoveredBlock={hovered}
@@ -201,6 +216,7 @@ export function ChipPage() {
             index={index}
             reg={register}
             level={level}
+            live={liveOf(register.id)}
             onBack={() => selectBlock(register.block)}
             onOpenCitation={setCitation}
           />
@@ -209,6 +225,7 @@ export function ChipPage() {
             index={index}
             block={block}
             level={level}
+            liveValue={tracing ? (id) => tracing.value(id) : undefined}
             onSelectRegister={selectRegister}
             onSelectPin={selectPin}
             onOpenCitation={setCitation}

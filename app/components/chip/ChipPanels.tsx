@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { BoardModel } from '../../lib/board';
 import { useSimLink } from '../../lib/sim/params';
+import { WatchButton } from '../sim/WatchButton';
 import {
   accessLabel,
   addressesOf,
@@ -19,6 +20,7 @@ import {
   type ChipRegister,
   type ReadingLevel,
 } from '../../lib/chips';
+import type { BlockState } from '../../lib/sim/trace';
 import type { Citation, SettingsTable } from '../../schemas';
 import { CardBody, CiteLink, Sources } from '../mcu/CardBody';
 
@@ -51,11 +53,14 @@ const SECTIONS: { label: string; kinds: ChipBlock['kind'][] }[] = [
 export function BlockList({
   index,
   selectedBlock,
+  blockStates,
   onSelect,
   onHover,
 }: {
   index: ChipIndex;
   selectedBlock: string | null;
+  /** Live block states while a sketch runs. */
+  blockStates?: Map<string, BlockState>;
   onSelect: (id: string) => void;
   onHover: (id: string | null) => void;
 }) {
@@ -81,7 +86,19 @@ export function BlockList({
                     onPointerEnter={() => onHover(b.id)}
                     onPointerLeave={() => onHover(null)}
                   >
-                    {b.name}
+                    <span className="block-item-name">
+                      {blockStates && (
+                        <span
+                          className={`sim-dot ${blockStates.get(b.id) ?? 'off'}`}
+                          aria-label={
+                            { off: 'off', on: 'on', active: 'active' }[
+                              blockStates.get(b.id) ?? 'off'
+                            ]
+                          }
+                        />
+                      )}
+                      {b.name}
+                    </span>
                     {b.registers.length > 0 && <span className="refdes">{b.registers.length}</span>}
                   </button>
                 </li>
@@ -111,6 +128,7 @@ export function BlockPanel({
   index,
   block,
   level,
+  liveValue,
   onSelectRegister,
   onSelectPin,
   onOpenCitation,
@@ -119,6 +137,8 @@ export function BlockPanel({
   index: ChipIndex;
   block: ChipBlock;
   level: ReadingLevel;
+  /** A register's live value while a sketch runs. */
+  liveValue?: (id: string) => number | undefined;
   onSelectRegister: (id: string) => void;
   onSelectPin: (number: number) => void;
   onOpenCitation: OpenCitation;
@@ -142,9 +162,23 @@ export function BlockPanel({
               if (!r) return null;
               return (
                 <li key={id}>
-                  <button type="button" onClick={() => onSelectRegister(id)}>
+                  <button
+                    type="button"
+                    className={liveValue ? 'with-live' : undefined}
+                    onClick={() => onSelectRegister(id)}
+                  >
                     <span className="mono">{r.name}</span>
                     <span className="register-list-title">{r.title}</span>
+                    {liveValue && (
+                      <span className="mono register-live">
+                        {liveValue(id) === undefined
+                          ? ''
+                          : `0x${liveValue(id)!
+                              .toString(16)
+                              .toUpperCase()
+                              .padStart(r.size / 4, '0')}`}
+                      </span>
+                    )}
                   </button>
                 </li>
               );
@@ -245,14 +279,24 @@ function SettingsTableView({
 // Four bits per row keeps datasheet names such as PRUSART0 readable in the side panel.
 const BITS_PER_ROW = 4;
 
+/** The live value of the bits a cell covers, high to low, e.g. "10". */
+function liveBits(value: number, hi: number, span: number) {
+  let out = '';
+  for (let b = hi; b > hi - span; b--) out += (value >> b) & 1 ? '1' : '0';
+  return out;
+}
+
 function BitStrip({
   reg,
   field,
   onPick,
+  live,
 }: {
   reg: ChipRegister;
   field: ChipField | null;
   onPick: (f: ChipField) => void;
+  /** Live value and the bits that just changed, while a sketch runs. */
+  live?: { value: number; changed: number; frame: number };
 }) {
   return (
     <div className="bit-strip" aria-hidden="true">
@@ -263,24 +307,31 @@ function BitStrip({
               {row.hi - i}
             </span>
           ))}
-          {row.cells.map((cell) => (
-            <button
-              type="button"
-              tabIndex={-1}
-              key={`${cell.field.bit}-${cell.hi}`}
-              className={`bit-cell mono${cell.field.reserved ? ' reserved' : ''}${cell.first ? '' : ' continued'}${cell.field === field ? ' selected' : ''}`}
-              style={{ gridColumn: `span ${cell.span}` }}
-              onClick={() => onPick(cell.field)}
-            >
-              <span className="bit-cell-name">{cell.field.reserved ? '–' : cell.field.name}</span>
-              <span className="bit-cell-reset">
-                {resetText(cell.field).slice(
-                  fieldWidth(cell.field) - 1 - (cell.hi - cell.field.bit),
-                  fieldWidth(cell.field) - 1 - (cell.hi - cell.field.bit) + cell.span,
-                )}
-              </span>
-            </button>
-          ))}
+          {row.cells.map((cell) => {
+            const mask = ((1 << cell.span) - 1) << (cell.hi - cell.span + 1);
+            const changed = live && live.changed & mask;
+            return (
+              <button
+                type="button"
+                tabIndex={-1}
+                // A new key when the bits change restarts the flash.
+                key={`${cell.field.bit}-${cell.hi}${changed ? `-${live.frame}` : ''}`}
+                className={`bit-cell mono${cell.field.reserved ? ' reserved' : ''}${cell.first ? '' : ' continued'}${cell.field === field ? ' selected' : ''}${changed ? ' changed' : ''}`}
+                style={{ gridColumn: `span ${cell.span}` }}
+                onClick={() => onPick(cell.field)}
+              >
+                <span className="bit-cell-name">{cell.field.reserved ? '–' : cell.field.name}</span>
+                <span className={`bit-cell-reset${live ? ' live' : ''}`}>
+                  {live
+                    ? liveBits(live.value, cell.hi, cell.span)
+                    : resetText(cell.field).slice(
+                        fieldWidth(cell.field) - 1 - (cell.hi - cell.field.bit),
+                        fieldWidth(cell.field) - 1 - (cell.hi - cell.field.bit) + cell.span,
+                      )}
+                </span>
+              </button>
+            );
+          })}
         </div>
       ))}
     </div>
@@ -291,12 +342,14 @@ export function RegisterView({
   index,
   reg,
   level,
+  live,
   onBack,
   onOpenCitation,
 }: {
   index: ChipIndex;
   reg: ChipRegister;
   level: ReadingLevel;
+  live?: { value: number; changed: number; frame: number };
   onBack: () => void;
   onOpenCitation: OpenCitation;
 }) {
@@ -341,13 +394,25 @@ export function RegisterView({
         <dd>{reg.size} bits</dd>
         <dt>After reset</dt>
         <dd className={reset ? 'mono' : undefined}>{reset ?? 'See the bits below'}</dd>
+        {live && (
+          <>
+            <dt>Now</dt>
+            <dd className="mono live-value">
+              0x
+              {live.value
+                .toString(16)
+                .toUpperCase()
+                .padStart(reg.size / 4, '0')}
+            </dd>
+          </>
+        )}
       </dl>
 
       <div className="part-body">
         <p>{depth ? reg.inDepth.description : reg.description}</p>
       </div>
 
-      <BitStrip reg={reg} field={field} onPick={pick} />
+      <BitStrip reg={reg} field={field} onPick={pick} live={live} />
 
       <section aria-labelledby="register-bits">
         <h3 id="register-bits" className="visually-hidden">
@@ -476,6 +541,8 @@ export function ChipPinPanel({
           </>
         )}
       </dl>
+
+      {/^P[BCD]\d$/.test(pin.name) && <WatchButton pin={pin.name} />}
 
       <Sources
         citations={[index.chip.pinout, ...(wiring ? boardCitations : [])]}

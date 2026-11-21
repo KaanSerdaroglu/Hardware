@@ -10,9 +10,15 @@ import { fakeSession } from './fake-sim';
 const frame = (patch: Partial<UnoFrame> = {}): UnoFrame => ({
   timeMs: 12.5,
   cycles: 200_000,
-  pins: [{ name: 'PB5', mode: 'output', high: true, duty: 1, pwm: false }],
+  pins: [{ name: 'PB5', mode: 'output', high: true, duty: 1, pwm: false, changes: 0 }],
   serialOut: '',
   leds: { L: 1, TX: 0, RX: 0, ON: 1 },
+  startCycles: 0,
+  regs: [],
+  flags: {},
+  entered: {},
+  edges: {},
+  pausedOn: null,
   ...patch,
 });
 
@@ -65,7 +71,9 @@ describe('Simulation session and run bar', () => {
     renderSim();
     expect(screen.getByText(/Pick a sketch to run it/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
-    expect(screen.queryByRole('region', { name: 'Serial monitor and code' })).toBeNull();
+    expect(
+      screen.queryByRole('region', { name: 'Serial monitor, code, events and logic analyser' }),
+    ).toBeNull();
   });
 
   it('loads your own .hex file, runs it and shows what it prints', async () => {
@@ -142,5 +150,55 @@ describe('Simulation session and run bar', () => {
       'Button',
       'Your own .hex file…',
     ]);
+  });
+  it('lists interrupt events with their rates, and arms "pause on"', async () => {
+    const { worker, session } = renderSim();
+    await act(async () => {
+      await session.loadFile(new File([HEX], 'mine.hex'));
+    });
+    act(() =>
+      worker.emit({
+        type: 'frame',
+        frame: frame({ flags: { TIMER0_OVF: 32 }, entered: { TIMER0_OVF: 32 } }),
+        running: true,
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Events' }));
+    const row = screen.getByText('TIMER0_OVF').closest('tr')!;
+    expect(row).toHaveTextContent('Timer/Counter0 Overflow');
+    expect(within(row).getByRole('link', { name: 'timer0' })).toHaveAttribute(
+      'href',
+      '/mcu/chip/atmega328p?block=timer0',
+    );
+    fireEvent.change(screen.getByLabelText(/Pause on/), { target: { value: 'ADC' } });
+    expect(worker.sent.at(-1)).toEqual({ type: 'pauseOn', events: ['ADC'] });
+    expect(screen.getByText('Waiting for the next ADC.')).toBeInTheDocument();
+    act(() =>
+      worker.emit({ type: 'frame', frame: frame({ timeMs: 20, pausedOn: 'ADC' }), running: false }),
+    );
+    expect(screen.getByText(/Paused on ADC at 20\.0 ms/)).toBeInTheDocument();
+  });
+
+  it('shows watched pins in the logic analyser, and removes them', async () => {
+    const { worker, session } = renderSim();
+    await act(async () => {
+      await session.loadFile(new File([HEX], 'mine.hex'));
+    });
+    act(() => session.watch('PB5'));
+    act(() => worker.emit({ type: 'frame', frame: frame(), running: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Logic analyser' }));
+    expect(screen.getByText('PB5')).toBeInTheDocument();
+    expect(screen.getByText('D13')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove PB5 from the logic analyser' }));
+    expect(screen.getByText(/No pins yet/)).toBeInTheDocument();
+  });
+  it("sets a demo's analog parts when it loads, even with no parts tray on screen", async () => {
+    const { worker, session } = renderSim();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(HEX));
+    await act(async () => {
+      await session.loadDemo('analog-read', '/sketches/analog-read.hex', ['PD1'], [[0, 2.5]]);
+    });
+    expect(worker.sent).toContainEqual({ type: 'analog', channel: 0, volts: 2.5 });
+    expect(session.getStatus().watched).toEqual(['PD1']);
   });
 });

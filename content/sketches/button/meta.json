@@ -17,5 +17,6 @@
       "section": "14.2.1 Configuring the Pin",
       "quote": "If PORTxn is written logic one when the pin is configured as an input pin, the pull-up resistor is activated"
     }
-  ]
+  ],
+  "watch": ["D2", "D13"]
 }

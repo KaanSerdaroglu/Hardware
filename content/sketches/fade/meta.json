@@ -23,5 +23,6 @@
       "section": "15.7.3 Fast PWM Mode",
       "quote": "the Output Compare (OC0x) is cleared on the compare match between TCNT0 and OCR0x, and set at BOTTOM"
     }
-  ]
+  ],
+  "watch": ["D6"]
 }

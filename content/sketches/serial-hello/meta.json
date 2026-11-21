@@ -17,5 +17,6 @@
       "section": "RN4, U3",
       "quote": "M8RXD"
     }
-  ]
+  ],
+  "watch": ["D0", "D1"]
 }

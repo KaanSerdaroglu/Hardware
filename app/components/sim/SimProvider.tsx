@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
+import { getChip } from '../../lib/chips';
 import { SimSession } from '../../lib/sim/session';
+import { Trace } from '../../lib/sim/trace';
 import { SimContext } from './simContext';
 
 const createWorker = () =>
@@ -18,7 +20,9 @@ export function SimProvider({
   /** For tests: a session with a fake worker. */
   session?: SimSession;
 }) {
-  const [session] = useState(() => given ?? new SimSession(createWorker));
+  const [session] = useState(
+    () => given ?? new SimSession(createWorker, new Trace(getChip('atmega328p')!)),
+  );
   const { pathname } = useLocation();
   const inLab = pathname.startsWith('/mcu');
   useEffect(() => {

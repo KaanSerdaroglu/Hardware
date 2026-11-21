@@ -3,9 +3,11 @@ import { sketchById } from '../../lib/sketches';
 import type { Citation } from '../../schemas';
 import { Sources } from '../mcu/CardBody';
 import { Segmented } from '../Segmented';
+import { EventsPanel } from './EventsPanel';
+import { LogicAnalyser } from './LogicAnalyser';
 import { useSim, useSimStatus } from './simContext';
 
-type Tab = 'serial' | 'code';
+type Tab = 'serial' | 'code' | 'events' | 'analyser';
 
 /**
  * The strip under the board: the serial monitor (what the sketch prints, and a box to send it
@@ -35,13 +37,18 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
   };
 
   return (
-    <section className={`sim-strip${open ? '' : ' closed'}`} aria-label="Serial monitor and code">
+    <section
+      className={`sim-strip${open ? '' : ' closed'}`}
+      aria-label="Serial monitor, code, events and logic analyser"
+    >
       <div className="sim-strip-bar">
         <Segmented
           label="Show"
           options={[
             { value: 'serial', label: 'Serial monitor' },
             { value: 'code', label: 'Code' },
+            { value: 'events', label: 'Events' },
+            { value: 'analyser', label: 'Logic analyser' },
           ]}
           value={tab}
           onChange={(t) => {
@@ -104,6 +111,8 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
           )}
         </div>
       )}
+      {open && tab === 'events' && <EventsPanel onOpenCitation={onOpenCitation} />}
+      {open && tab === 'analyser' && <LogicAnalyser />}
     </section>
   );
 }

@@ -41,7 +41,7 @@ Playwright. Licences: MIT for code, CC BY-SA 4.0 for `content/`.
 | 3     | Ask (RAG over the project's datasheets; core feature, not optional)         | **Paused** (accuracy too low, see below) |
 | 4     | Chip explorer: ATmega328P blocks, registers, bits                           | **Done, awaiting owner review**          |
 | 5     | Simulation: avr8js in a worker, precompiled demos                           | **Done, awaiting owner review**          |
-| 6     | Live tracer: blocks light up as code runs                                   | Planned                                  |
+| 6     | Live tracer: blocks light up as code runs                                   | **Done, awaiting owner review**          |
 | 7     | Guided tours, release 1                                                     | Planned                                  |
 | 8–9   | Logic lab (Yosys/DigitalJS/Surfer), build-the-peripheral lessons, release 2 | Planned                                  |
 | 10–11 | In-browser compiling (avr-gcc-wasm), Pico + FPGA view, release 3            | Planned                                  |
@@ -248,6 +248,32 @@ comparator block; review status per block; a pinout view; no Arduino-core text y
 
 **For the owner to look at:** both reading levels against the datasheet (flip a block's `status`
 to `checked` when done); the pinout and diagram on the Mac in light and dark.
+
+## Phase 6: what was done (21 Nov 2026)
+
+Agreed in the grilling session: three block states (off, on, active with a short pulse; steady
+with reduce motion); live register values with changed bits flashing; an Events tab (rates, folded
+recent changes, "pause on"); a logic analyser tab (exact edges, 1 ms to 5 s windows, 5 s history,
+cursor, frequency and duty, up to 8 pins, 4 on phones). No new dependencies.
+
+- **Worker side** (`app/lib/sim/uno.ts`, `vectors.ts`): wraps the CPU's `setInterruptFlag` (every
+  peripheral raises its flags through it) to count events by vector name from the datasheet's
+  Table 12-6; spots interrupt entry from the program counter landing on a vector; reads all 73
+  modelled registers each frame (direct memory reads, no side effects); records every pin edge
+  with its cycle, up to 2,000 per pin per frame, then a duty-cycle band. "Pause on" stops right
+  after the instruction that raised the flag.
+- **Page side** (`app/lib/sim/trace.ts`): block states from register rules (PRR switches blocks
+  off) and the frame's events; changed bits; event rates over the last second; folded recent
+  changes; 5 s waveform history and `waveStats` (frequency, duty).
+- **UI**: diagram states and pulse, interrupts block shows the last vector, dots in the block
+  list, live hex in block cards, "Now" and live bits in the register view, Events and Logic
+  analyser tabs, "Add to logic analyser" on board and chip pin cards. A demo's potentiometer
+  voltage now lives in the session (2.5 V at load), so AnalogRead works from the chip page too.
+- **Worth knowing**: Arduino's start-up code switches on the ADC and Timers 1 and 2 for every
+  sketch, so they show as "on" even in Blink; that is the real chip state.
+- **Tests**: unit 124 (new `sim-trace.test.ts`: GPIO, timers, ADC, USART, pause on, and the
+  blocks each demo lights; Events and analyser UI); e2e 25 (new `tracer.spec.ts`). Speed with the
+  tracer: about 2.6× real time in the container.
 
 ## Phase 5: what was done (21 Nov 2026)
 

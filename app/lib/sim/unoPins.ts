@@ -31,3 +31,13 @@ for (const pin of chip.pins) {
 /** ADC channel of an analog pin: "A0" → 0. */
 export const analogChannel = (label: string) =>
   /^A([0-5])$/.test(label) ? Number(label.slice(1)) : undefined;
+
+/** "PB5" → "D13": the Arduino name of a chip pin, when it has one. */
+export const arduinoLabelOf = new Map<string, string>(
+  [...chipPinOf].map(([label, pin]) => [pin, label]),
+);
+
+/** "IOH.6" → "PB5": the chip port pin a header pin is wired to. */
+export const chipPinOfHeader = new Map<string, string>();
+for (const [pin, headers] of headerPinsOf)
+  if (/^P[BCD]\d$/.test(pin)) for (const h of headers) chipPinOfHeader.set(h, pin);

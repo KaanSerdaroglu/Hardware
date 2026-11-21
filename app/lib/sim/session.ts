@@ -1,5 +1,6 @@
 import { HexError, parseHex } from './hex';
 import type { FromWorker, Speed, ToWorker } from './protocol';
+import type { Trace } from './trace';
 import type { PinFrame, UnoFrame } from './uno';
 
 /** What is loaded: one of the demos, or a .hex file the learner chose. */
@@ -14,7 +15,16 @@ export type SimStatus = {
   error: string | null;
   /** Everything the sketch sent over serial, trimmed to the last SERIAL_LIMIT characters. */
   serial: string;
+  /** The event "pause on" is waiting for (a vector name), or null. */
+  pauseOn: string | null;
+  /** The event that last stopped the chip, and when. */
+  pausedOn: { event: string; timeMs: number } | null;
+  /** Pins shown in the logic analyser, by chip pin name ("PB5"). */
+  watched: string[];
 };
+
+/** Most pins the logic analyser shows at once. */
+export const MAX_WATCHED = 8;
 
 const SERIAL_LIMIT = 20_000;
 
@@ -35,6 +45,9 @@ export class SimSession {
     timeMs: 0,
     error: null,
     serial: '',
+    pauseOn: null,
+    pausedOn: null,
+    watched: [],
   };
   private listeners = new Set<Listener>();
   private frameListeners = new Set<(frame: UnoFrame) => void>();
@@ -43,8 +56,14 @@ export class SimSession {
   pins = new Map<string, PinFrame>();
   /** Resume when the learner returns to the lab. */
   private resumeOnReturn = false;
+  /** Voltages on the analog inputs, by channel, as the parts tray set them. */
+  readonly analog = new Map<number, number>();
 
-  constructor(private readonly createWorker: () => Worker) {}
+  constructor(
+    private readonly createWorker: () => Worker,
+    /** The tracer, when the session knows the chip's registers. */
+    readonly trace: Trace | null = null,
+  ) {}
 
   getStatus = () => this.status;
 
@@ -81,7 +100,10 @@ export class SimSession {
     const { frame, running } = message;
     this.frame = frame;
     this.pins = new Map(frame.pins.map((p) => [p.name, p]));
+    this.trace?.push(frame, running);
     for (const fn of this.frameListeners) fn(frame);
+    if (frame.pausedOn)
+      this.set({ pausedOn: { event: frame.pausedOn, timeMs: frame.timeMs }, pauseOn: null });
     const serial = frame.serialOut
       ? (this.status.serial + frame.serialOut).slice(-SERIAL_LIMIT)
       : this.status.serial;
@@ -89,7 +111,7 @@ export class SimSession {
   }
 
   /** Loads a program and starts it. */
-  private start(source: SimSource, hexText: string) {
+  private start(source: SimSource, hexText: string, watched: string[] = []) {
     let flash: Uint8Array;
     try {
       flash = parseHex(hexText);
@@ -101,18 +123,34 @@ export class SimSession {
     }
     this.frame = null;
     this.pins = new Map();
-    this.set({ source, loading: false, error: null, serial: '', timeMs: 0 });
-    this.send({ type: 'load', flash }, [flash.buffer]);
+    this.trace?.reset();
+    this.analog.clear();
+    this.set({
+      source,
+      loading: false,
+      error: null,
+      serial: '',
+      timeMs: 0,
+      pausedOn: null,
+      watched: watched.slice(0, MAX_WATCHED),
+    });
+    this.send({ type: 'load', flash, registers: this.trace?.traced }, [flash.buffer]);
+    if (this.status.pauseOn) this.send({ type: 'pauseOn', events: [this.status.pauseOn] });
     this.send({ type: 'speed', speed: this.status.speed });
     this.send({ type: 'run' });
   }
 
-  async loadDemo(id: string, url: string) {
+  /**
+   * Loads a demo; `watched` are the pins its logic analyser starts with, `analog` the starting
+   * voltages of its analog parts (a potentiometer starts in the middle).
+   */
+  async loadDemo(id: string, url: string, watched: string[] = [], analog: [number, number][] = []) {
     this.set({ loading: true, error: null });
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`could not load ${url} (${res.status})`);
-      this.start({ kind: 'demo', id }, await res.text());
+      this.start({ kind: 'demo', id }, await res.text(), watched);
+      for (const [channel, volts] of analog) this.setAnalog(channel, volts);
     } catch (e) {
       this.set({ loading: false, error: (e as Error).message });
     }
@@ -123,20 +161,40 @@ export class SimSession {
     this.start({ kind: 'file', name: file.name }, await file.text());
   }
 
-  run = () => this.status.source && this.send({ type: 'run' });
+  run = () => {
+    if (!this.status.source) return;
+    this.set({ pausedOn: null });
+    this.send({ type: 'run' });
+  };
   pause = () => this.send({ type: 'pause' });
   reset = () => {
     if (!this.status.source) return;
-    this.set({ serial: '' });
+    this.trace?.reset();
+    this.set({ serial: '', pausedOn: null });
     this.send({ type: 'reset' });
   };
+  /** Stops the chip at the next `event` (a vector name); null disarms. */
+  setPauseOn = (event: string | null) => {
+    this.set({ pauseOn: event });
+    if (this.worker) this.send({ type: 'pauseOn', events: event ? [event] : [] });
+  };
+  /** Adds a pin to the logic analyser (up to MAX_WATCHED). */
+  watch = (pin: string) => {
+    const { watched } = this.status;
+    if (watched.includes(pin) || watched.length >= MAX_WATCHED) return;
+    this.set({ watched: [...watched, pin] });
+  };
+  unwatch = (pin: string) => this.set({ watched: this.status.watched.filter((p) => p !== pin) });
   step = (unit: 'instruction' | 'ms') => this.send({ type: 'step', unit });
   setSpeed = (speed: Speed) => {
     this.set({ speed });
     if (this.worker) this.send({ type: 'speed', speed });
   };
   sendSerial = (text: string) => this.send({ type: 'serial', text });
-  setAnalog = (channel: number, volts: number) => this.send({ type: 'analog', channel, volts });
+  setAnalog = (channel: number, volts: number) => {
+    this.analog.set(channel, volts);
+    this.send({ type: 'analog', channel, volts });
+  };
   setInput = (pin: string, level: boolean | undefined) => this.send({ type: 'input', pin, level });
 
   /** Leaving the lab pauses the chip; coming back resumes it if it was running. */
