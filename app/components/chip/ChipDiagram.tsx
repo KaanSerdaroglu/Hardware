@@ -1,11 +1,15 @@
 import { useMemo } from 'react';
 import { isPortPin } from '../../lib/chipPins';
 import type { ChipBlock, ChipIndex, ChipPin } from '../../lib/chips';
+import type { PinFrame } from '../../lib/sim/uno';
+import { levelText } from './levels';
 
 type Props = {
   index: ChipIndex;
   /** Arduino's name for each pin, by package number ("D13", "A0"), shown under the pin name. */
   arduino?: Map<number, string>;
+  /** Live pin levels from the simulation, by pin name ("PB5"). */
+  levels?: Map<string, PinFrame>;
   selectedBlock: string | null;
   selectedPin: number | null;
   hoveredBlock: string | null;
@@ -101,6 +105,7 @@ function nameLines(name: string, width: number): string[] {
 export function ChipDiagram({
   index,
   arduino,
+  levels,
   selectedBlock,
   selectedPin,
   hoveredBlock,
@@ -179,6 +184,17 @@ export function ChipDiagram({
             >
               {pin.name}
             </text>
+            {levelText(levels?.get(pin.name), true) && (
+              <text
+                className={`chip-pin-level ${levelText(levels?.get(pin.name), true)!.kind}`}
+                x={horizontal ? x : x - out * 12}
+                y={horizontal ? y - out * 12 : y}
+                textAnchor="middle"
+                dominantBaseline="middle"
+              >
+                {levelText(levels?.get(pin.name), true)!.text}
+              </text>
+            )}
             {arduino?.get(pin.number) && (
               <text
                 className="chip-pin-arduino"

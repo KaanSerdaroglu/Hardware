@@ -17,6 +17,7 @@ describe('validateContent', () => {
       chips: 1,
       lessons: 1,
       askQuestions: 0,
+      sketches: 0,
     });
   });
 

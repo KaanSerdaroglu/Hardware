@@ -7,10 +7,14 @@ import {
   ChipOverview,
   ChipPinPanel,
   RegisterView,
-  Segmented,
 } from '../components/chip/ChipPanels';
+import { Segmented } from '../components/Segmented';
 import { ChipPinout } from '../components/chip/ChipPinout';
+import { RunBar } from '../components/sim/RunBar';
+import { SimStrip } from '../components/sim/SimStrip';
+import { useSimPins } from '../components/sim/simContext';
 import { unoBoard } from '../lib/board';
+import { keepSim, useSimLink } from '../lib/sim/params';
 import {
   arduinoLabels,
   chipPart,
@@ -41,6 +45,8 @@ export function ChipPage() {
   const [hovered, setHovered] = useState<string | null>(null);
   const [citation, setCitation] = useState<Citation | null>(null);
   const [level, setLevel] = useState<ReadingLevel>(loadReadingLevel);
+  const simLink = useSimLink();
+  const levels = useSimPins();
   const arduino = useMemo(
     () => (chip && part ? arduinoLabels(board, part.refdes, chip) : new Map<number, string>()),
     [board, chip, part],
@@ -55,10 +61,9 @@ export function ChipPage() {
   // A new selection replaces the old one but keeps the chosen view.
   const go = useCallback(
     (next: Record<string, string>) =>
-      setParams((prev) => ({
-        ...next,
-        ...(prev.get('view') === 'pinout' ? { view: 'pinout' } : {}),
-      })),
+      setParams((prev) =>
+        keepSim(prev, { ...next, ...(prev.get('view') === 'pinout' ? { view: 'pinout' } : {}) }),
+      ),
     [setParams],
   );
   const selectBlock = useCallback((id: string) => go({ block: id }), [go]);
@@ -90,7 +95,7 @@ export function ChipPage() {
 
   if (!chip || !index) return <NotFoundPage />;
 
-  const backTo = part ? `/mcu?part=${encodeURIComponent(part.group.id)}` : '/mcu';
+  const backTo = simLink(part ? `/mcu?part=${encodeURIComponent(part.group.id)}` : '/mcu');
   const schematic = part?.card.citations.find((c) => c.doc !== chip.datasheet);
   const wiringSources: Citation[] =
     schematic && part
@@ -150,11 +155,13 @@ export function ChipPage() {
             />
           </div>
         </div>
+        <RunBar />
         <div className="chip-canvas">
           {view === 'pinout' ? (
             <ChipPinout
               index={index}
               arduino={arduino}
+              levels={levels}
               selectedBlock={pin ? null : (block?.id ?? null)}
               selectedPin={pin?.number ?? null}
               onSelectPin={selectPin}
@@ -163,6 +170,7 @@ export function ChipPage() {
             <ChipDiagram
               index={index}
               arduino={arduino}
+              levels={levels}
               selectedBlock={pin ? null : (block?.id ?? null)}
               selectedPin={pin?.number ?? null}
               hoveredBlock={hovered}
@@ -172,6 +180,7 @@ export function ChipPage() {
             />
           )}
         </div>
+        <SimStrip onOpenCitation={setCitation} />
       </div>
 
       <aside className="workbench-card" aria-label="Selected block" aria-live="polite">

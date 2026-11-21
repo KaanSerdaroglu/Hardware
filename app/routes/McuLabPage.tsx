@@ -6,6 +6,11 @@ import { PartList } from '../components/mcu/PartList';
 import { PinCardPanel } from '../components/mcu/PinCardPanel';
 import { connectionsOf, RAIL_THRESHOLD, unoBoard } from '../lib/board';
 import { getPartCard } from '../lib/partCards';
+import { keepSim, useSimLink } from '../lib/sim/params';
+import { RunBar } from '../components/sim/RunBar';
+import { SimStrip } from '../components/sim/SimStrip';
+import { useSim } from '../components/sim/simContext';
+import { useBoardLive } from '../components/sim/useBoardLive';
 import type { Citation } from '../schemas';
 
 // PDF.js is large, so the viewer loads the first time a source is opened.
@@ -24,12 +29,18 @@ export function McuLabPage() {
 
   const select = useCallback(
     (groupId: string | null) => {
-      setParams(groupId ? { part: groupId } : {}, { replace: false });
+      setParams((prev) => keepSim(prev, groupId ? { part: groupId } : {}), { replace: false });
     },
     [setParams],
   );
 
-  const selectPin = useCallback((pinId: string) => setParams({ pin: pinId }), [setParams]);
+  const selectPin = useCallback(
+    (pinId: string) => setParams((prev) => keepSim(prev, { pin: pinId })),
+    [setParams],
+  );
+  const sim = useSim();
+  const live = useBoardLive();
+  const simLink = useSimLink();
 
   const chipOfGroup = useCallback(
     (groupId: string | null | undefined) =>
@@ -43,10 +54,12 @@ export function McuLabPage() {
       const group = board.groupByRefdes.get(refdes);
       if (!group) return;
       const chip = group.id === selectedId ? chipOfGroup(group.id) : undefined;
-      if (chip) void navigate(`/mcu/chip/${chip}`);
+      // Pressing the board's reset button resets the simulated chip, like the real one.
+      if (refdes === 'RESET') sim.reset();
+      if (chip) void navigate(simLink(`/mcu/chip/${chip}`));
       else select(group.id);
     },
-    [board, select, selectedId, chipOfGroup, navigate],
+    [board, select, selectedId, chipOfGroup, navigate, sim, simLink],
   );
 
   const partHint = useCallback(
@@ -103,19 +116,24 @@ export function McuLabPage() {
           onHover={setHoveredGroup}
         />
       </aside>
-      <BoardViewport
-        board={board}
-        selectedRefdes={selectedRefdes}
-        hoveredRefdes={hoveredRefdes}
-        selectedPin={selectedPin}
-        hoveredPin={hoveredPin}
-        markedPads={markedPads}
-        onHoverRefdes={hoverRefdes}
-        onSelectRefdes={selectRefdes}
-        partHint={partHint}
-        onHoverPin={setHoveredPin}
-        onSelectPin={selectPin}
-      />
+      <div className="lab-stage">
+        <RunBar />
+        <BoardViewport
+          board={board}
+          selectedRefdes={selectedRefdes}
+          hoveredRefdes={hoveredRefdes}
+          selectedPin={selectedPin}
+          hoveredPin={hoveredPin}
+          markedPads={markedPads}
+          onHoverRefdes={hoverRefdes}
+          onSelectRefdes={selectRefdes}
+          partHint={partHint}
+          onHoverPin={setHoveredPin}
+          onSelectPin={selectPin}
+          live={live}
+        />
+        <SimStrip onOpenCitation={setCitation} />
+      </div>
       <aside className="workbench-card" aria-label="Selected part" aria-live="polite">
         {selectedPin ? (
           <PinCardPanel

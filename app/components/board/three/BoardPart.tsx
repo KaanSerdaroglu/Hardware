@@ -1,10 +1,13 @@
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { BoardPartGeometry } from '../../../schemas';
 import type { BoardModel, HeaderPin } from '../../../lib/board';
 import { DEG, toScene } from './coords';
 import { PartBody } from './packages';
 import { heightOf } from './package-heights';
+import { LiveLedGlow, LivePinMark } from './live';
+import { LiveContext, type LiveLeds } from './live-context';
+import { PART } from './palette';
 import { SELECT_GOLD, VisualContext, type VisualState } from './visual-state';
 
 type Props = {
@@ -24,6 +27,9 @@ type Props = {
 };
 
 const isMaleHeader = (pkg: string) => pkg.startsWith('2X');
+
+/** On-board LEDs the simulation lights, by reference designator. */
+const LIVE_LEDS = new Set<string>(['L', 'TX', 'RX', 'ON']);
 
 /** Gold marks drawn over everything, so they stay visible behind taller parts. */
 function GoldPlate({
@@ -89,6 +95,7 @@ export const BoardPart = memo(function BoardPart({
   const h = Math.max(heightOf(part.package), 0.6);
   const padByName = new Map(part.pads.map((p) => [p.name, p]));
   const male = isMaleHeader(part.package);
+  const live = useContext(LiveContext);
 
   return (
     <VisualContext.Provider value={state}>
@@ -111,6 +118,17 @@ export const BoardPart = memo(function BoardPart({
         }}
       >
         <PartBody part={part} />
+        {live && LIVE_LEDS.has(part.refdes) && (
+          <LiveLedGlow
+            led={part.refdes as keyof LiveLeds}
+            color={/GREEN/i.test(part.value) ? PART.ledGreen : PART.ledYellow}
+            x={cx}
+            y={cy}
+            z={h + 0.02}
+            w={Math.min(w, d) * 0.85}
+            d={Math.max(w, d) * 0.75}
+          />
+        )}
         {state === 'selected' && (
           <GoldPlate x={cx} y={cy} z={0.05} w={w + 1.2} d={d + 1.2} opacity={0.5} />
         )}
@@ -151,6 +169,7 @@ export const BoardPart = memo(function BoardPart({
               {lit > 0 && (
                 <GoldPlate x={pad.x} y={pad.y} z={top + 0.04} w={2.0} d={2.0} opacity={lit} />
               )}
+              {live && <LivePinMark id={pin.id} x={pad.x} y={pad.y} z={top + 0.08} />}
             </group>
           );
         })}

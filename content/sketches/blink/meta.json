@@ -1,0 +1,21 @@
+{
+  "id": "blink",
+  "title": "Blink",
+  "order": 1,
+  "summary": "The L LED next to pin 13 switches on and off once a second.",
+  "parts": [],
+  "citations": [
+    {
+      "doc": "arduino-uno-rev3-schematic",
+      "page": 1,
+      "section": "U5, L",
+      "quote": "SCK"
+    },
+    {
+      "doc": "atmega328p",
+      "page": 100,
+      "section": "14.4.2 PORTB",
+      "quote": "PORTB \u2013 The Port B Data Register"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import type { z } from 'zod';
@@ -13,6 +14,8 @@ import {
   AskTestQuestionsSchema,
   PartCardMetaSchema,
   PinCardMetaSchema,
+  SketchManifestSchema,
+  SketchMetaSchema,
   TourSchema,
   type BoardParts,
   type BoardGeometry,
@@ -35,6 +38,7 @@ export type ContentReport = {
     chips: number;
     lessons: number;
     askQuestions: number;
+    sketches: number;
   };
 };
 
@@ -375,6 +379,60 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
       });
   }
 
+  // Demo sketches: hand-written meta.json and source, plus the built .hex and its manifest
+  let sketchCount = 0;
+  const sketchDir = join(root, 'sketches');
+  const sketchIds = existsSync(sketchDir)
+    ? readdirSync(sketchDir).filter((n) => statSync(join(sketchDir, n)).isDirectory())
+    : [];
+  const manifestFile = join(sketchDir, 'manifest.json');
+  let sketchManifest: z.infer<typeof SketchManifestSchema> | undefined;
+  if (sketchIds.length) {
+    if (!existsSync(manifestFile))
+      errors.push('sketches/manifest.json is missing: run npm run build:sketches');
+    else {
+      const parsed = SketchManifestSchema.safeParse(JSON.parse(readFileSync(manifestFile, 'utf8')));
+      if (parsed.success) sketchManifest = parsed.data;
+      else errors.push(...formatIssues('sketches/manifest.json', parsed.error));
+    }
+  }
+  const boardPinLabels = new Set(
+    [...boards.values()].flatMap((b) => Object.values(b.headers ?? {}).flat()),
+  );
+  for (const id of sketchIds) {
+    const where = `sketches/${id}`;
+    const metaFile = join(sketchDir, id, 'meta.json');
+    const source = join(sketchDir, id, `${id}.ino`);
+    if (!existsSync(metaFile) || !existsSync(source)) {
+      errors.push(`${where}: needs meta.json and ${id}.ino`);
+      continue;
+    }
+    const parsed = SketchMetaSchema.safeParse(JSON.parse(readFileSync(metaFile, 'utf8')));
+    if (!parsed.success) {
+      errors.push(...formatIssues(`${where}/meta.json`, parsed.error));
+      continue;
+    }
+    const meta = parsed.data;
+    sketchCount++;
+    if (meta.id !== id) errors.push(`${where}/meta.json: id must be "${id}"`);
+    checkCitations(`${where}/meta.json`, '', meta.citations);
+    for (const part of meta.parts)
+      if (boardPinLabels.size && !boardPinLabels.has(part.pin))
+        errors.push(`${where}/meta.json: no header pin "${part.pin}" on the board`);
+    const build = sketchManifest?.sketches.find((s) => s.id === id);
+    if (sketchManifest && !build)
+      errors.push(`${where}: not built yet; run npm run build:sketches`);
+    if (build) {
+      const hash = (data: Buffer) => createHash('sha256').update(data).digest('hex');
+      if (build.sourceSha256 !== hash(readFileSync(source)))
+        errors.push(`${where}: ${id}.ino changed since it was built; run npm run build:sketches`);
+      const hexFile = join(root, '..', 'public', build.hex);
+      if (!existsSync(hexFile)) errors.push(`${where}: ${build.hex} is missing from public/`);
+      else if (hash(readFileSync(hexFile)) !== build.sha256)
+        errors.push(`${where}: public/${build.hex} does not match the manifest`);
+    }
+  }
+
   // Lessons (guided tours)
   const blockIds = new Set([...chips.values()].flatMap((c) => c.blocks.map((b) => b.id)));
   const registerIds = new Set([...chips.values()].flatMap((c) => c.registers.map((r) => r.id)));
@@ -469,6 +527,7 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
       chips: chips.size,
       lessons,
       askQuestions,
+      sketches: sketchCount,
     },
   };
 }

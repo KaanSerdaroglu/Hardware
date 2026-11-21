@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { SimProvider } from '../../app/components/sim/SimProvider';
+import { fakeSession } from './fake-sim';
 import { describe, expect, it, vi } from 'vitest';
 import { McuLabPage } from '../../app/routes/McuLabPage';
 
@@ -21,18 +23,20 @@ function LocationProbe() {
 const renderLab = (path = '/mcu') =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/mcu/chip/:chipId" element={<LocationProbe />} />
-        <Route
-          path="/mcu"
-          element={
-            <>
-              <McuLabPage />
-              <LocationProbe />
-            </>
-          }
-        />
-      </Routes>
+      <SimProvider session={fakeSession().session}>
+        <Routes>
+          <Route path="/mcu/chip/:chipId" element={<LocationProbe />} />
+          <Route
+            path="/mcu"
+            element={
+              <>
+                <McuLabPage />
+                <LocationProbe />
+              </>
+            }
+          />
+        </Routes>
+      </SimProvider>
     </MemoryRouter>,
   );
 

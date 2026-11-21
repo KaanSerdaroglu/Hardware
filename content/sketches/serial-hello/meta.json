@@ -1,0 +1,21 @@
+{
+  "id": "serial-hello",
+  "title": "Serial",
+  "order": 4,
+  "summary": "The chip says hello over serial, then sends back each line you type.",
+  "parts": [],
+  "citations": [
+    {
+      "doc": "atmega328p",
+      "page": 179,
+      "section": "20.1 Features",
+      "quote": "Full Duplex Operation (Independent Serial Receive and Transmit Registers)"
+    },
+    {
+      "doc": "arduino-uno-rev3-schematic",
+      "page": 1,
+      "section": "RN4, U3",
+      "quote": "M8RXD"
+    }
+  ]
+}

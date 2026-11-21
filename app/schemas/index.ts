@@ -6,3 +6,4 @@ export * from './lesson';
 export * from './board';
 export * from './pin';
 export * from './ask';
+export * from './sketch';

@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { SimProvider } from './sim/SimProvider';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? 'nav-link active' : 'nav-link';
@@ -27,7 +28,9 @@ export function Layout() {
         </nav>
       </header>
       <main id="main" className="app-main">
-        <Outlet />
+        <SimProvider>
+          <Outlet />
+        </SimProvider>
       </main>
     </div>
   );

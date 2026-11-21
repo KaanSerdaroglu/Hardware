@@ -1,0 +1,21 @@
+{
+  "id": "analog-read",
+  "title": "AnalogRead",
+  "order": 3,
+  "summary": "Turn the potentiometer on A0 and watch its value, 0 to 1023, in the serial monitor.",
+  "parts": [
+    {
+      "type": "potentiometer",
+      "pin": "A0",
+      "label": "Potentiometer on A0"
+    }
+  ],
+  "citations": [
+    {
+      "doc": "atmega328p",
+      "page": 246,
+      "section": "24.2 Overview",
+      "quote": "The minimum value represents GND and the maximum value represents the voltage on the AREF pin minus 1 LSB"
+    }
+  ]
+}

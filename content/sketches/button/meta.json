@@ -1,0 +1,21 @@
+{
+  "id": "button",
+  "title": "Button",
+  "order": 5,
+  "summary": "Hold the button on pin 2 and the L LED lights; the pin uses the chip's internal pull-up.",
+  "parts": [
+    {
+      "type": "pushbutton",
+      "pin": "D2",
+      "label": "Button on D2"
+    }
+  ],
+  "citations": [
+    {
+      "doc": "atmega328p",
+      "page": 85,
+      "section": "14.2.1 Configuring the Pin",
+      "quote": "If PORTxn is written logic one when the pin is configured as an input pin, the pull-up resistor is activated"
+    }
+  ]
+}

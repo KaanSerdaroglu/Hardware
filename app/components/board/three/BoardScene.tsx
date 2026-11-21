@@ -4,6 +4,8 @@ import { CameraControls, Environment, Grid, Lightformer } from '@react-three/dre
 import * as THREE from 'three';
 import type { BoardModel } from '../../../lib/board';
 import { BoardPart } from './BoardPart';
+import { LiveDriver } from './live';
+import { LiveContext, type LiveSource } from './live-context';
 import { PcbBase } from './PcbBase';
 import { heightOf } from './package-heights';
 import { DEG, toScene } from './coords';
@@ -30,6 +32,8 @@ type Props = {
   markedPads: string[];
   onPinHover: (pinId: string | null, pointer?: Pointer) => void;
   onPinSelect: (pinId: string) => void;
+  /** The running simulation, when there is one: lights LEDs and marks pin levels. */
+  live?: LiveSource | null;
 };
 
 /** Camera directions (not distances): the board is then fitted to the viewport. */
@@ -239,6 +243,7 @@ export const BoardScene = forwardRef<BoardSceneHandle, Props>(function BoardScen
     markedPads,
     onPinHover,
     onPinSelect,
+    live = null,
   },
   ref,
 ) {
@@ -291,94 +296,97 @@ export const BoardScene = forwardRef<BoardSceneHandle, Props>(function BoardScen
       style={{ background: colors.mat }}
       aria-hidden="true"
     >
-      <color attach="background" args={[colors.mat]} />
-      <hemisphereLight
-        args={['#ffffff', colors.dark ? '#1b2320' : '#9aa39d', colors.dark ? 0.55 : 0.85]}
-      />
-      <directionalLight
-        position={[45, 95, 40]}
-        intensity={colors.dark ? 1.6 : 2.1}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-70}
-        shadow-camera-right={70}
-        shadow-camera-top={70}
-        shadow-camera-bottom={-70}
-        shadow-camera-near={1}
-        shadow-camera-far={300}
-        shadow-bias={-0.0004}
-      />
-      <directionalLight position={[-70, 45, -40]} intensity={0.45} />
-      <Environment resolution={128} frames={1}>
-        <Lightformer
-          intensity={1.6}
-          position={[0, 80, 0]}
-          rotation-x={Math.PI / 2}
-          scale={[160, 160, 1]}
+      <LiveContext.Provider value={live}>
+        {live && <LiveDriver live={live} />}
+        <color attach="background" args={[colors.mat]} />
+        <hemisphereLight
+          args={['#ffffff', colors.dark ? '#1b2320' : '#9aa39d', colors.dark ? 0.55 : 0.85]}
         />
-        <Lightformer
-          intensity={0.8}
-          position={[-120, 30, 0]}
-          rotation-y={Math.PI / 2}
-          scale={[160, 40, 1]}
+        <directionalLight
+          position={[45, 95, 40]}
+          intensity={colors.dark ? 1.6 : 2.1}
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-left={-70}
+          shadow-camera-right={70}
+          shadow-camera-top={70}
+          shadow-camera-bottom={-70}
+          shadow-camera-near={1}
+          shadow-camera-far={300}
+          shadow-bias={-0.0004}
         />
-        <Lightformer
-          intensity={0.8}
-          position={[120, 30, 0]}
-          rotation-y={-Math.PI / 2}
-          scale={[160, 40, 1]}
-        />
-      </Environment>
+        <directionalLight position={[-70, 45, -40]} intensity={0.45} />
+        <Environment resolution={128} frames={1}>
+          <Lightformer
+            intensity={1.6}
+            position={[0, 80, 0]}
+            rotation-x={Math.PI / 2}
+            scale={[160, 160, 1]}
+          />
+          <Lightformer
+            intensity={0.8}
+            position={[-120, 30, 0]}
+            rotation-y={Math.PI / 2}
+            scale={[160, 40, 1]}
+          />
+          <Lightformer
+            intensity={0.8}
+            position={[120, 30, 0]}
+            rotation-y={-Math.PI / 2}
+            scale={[160, 40, 1]}
+          />
+        </Environment>
 
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -board.geometry.thickness - 0.05, 0]}
-        receiveShadow
-        raycast={() => null}
-      >
-        <planeGeometry args={[1200, 1200]} />
-        <shadowMaterial transparent opacity={colors.dark ? 0.45 : 0.22} />
-      </mesh>
-      <Grid
-        position={[0, -board.geometry.thickness - 0.06, 0]}
-        args={[600, 600]}
-        cellSize={10}
-        cellThickness={0.9}
-        cellColor={colors.grid}
-        sectionSize={50}
-        sectionThickness={1.3}
-        sectionColor={colors.grid}
-        fadeDistance={460}
-        fadeStrength={1.2}
-        infiniteGrid
-      />
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, -board.geometry.thickness - 0.05, 0]}
+          receiveShadow
+          raycast={() => null}
+        >
+          <planeGeometry args={[1200, 1200]} />
+          <shadowMaterial transparent opacity={colors.dark ? 0.45 : 0.22} />
+        </mesh>
+        <Grid
+          position={[0, -board.geometry.thickness - 0.06, 0]}
+          args={[600, 600]}
+          cellSize={10}
+          cellThickness={0.9}
+          cellColor={colors.grid}
+          sectionSize={50}
+          sectionThickness={1.3}
+          sectionColor={colors.grid}
+          fadeDistance={460}
+          fadeStrength={1.2}
+          infiniteGrid
+        />
 
-      <PcbBase board={board} />
-      {board.geometry.parts.map((part) => (
-        <BoardPart
-          key={part.refdes}
+        <PcbBase board={board} />
+        {board.geometry.parts.map((part) => (
+          <BoardPart
+            key={part.refdes}
+            board={board}
+            part={part}
+            state={stateOf(part.refdes)}
+            onHover={handleHover}
+            onSelect={onSelect}
+            pins={board.pinsByRefdes.get(part.refdes)}
+            selectedPin={selectedPin?.startsWith(`${part.refdes}.`) ? selectedPin : null}
+            hoveredPin={hoveredPin?.startsWith(`${part.refdes}.`) ? hoveredPin : null}
+            onPinHover={handlePinHover}
+            onPinSelect={onPinSelect}
+            markedPads={marksByRefdes.get(part.refdes)}
+          />
+        ))}
+
+        <CameraRig
+          ref={ref}
           board={board}
-          part={part}
-          state={stateOf(part.refdes)}
-          onHover={handleHover}
-          onSelect={onSelect}
-          pins={board.pinsByRefdes.get(part.refdes)}
-          selectedPin={selectedPin?.startsWith(`${part.refdes}.`) ? selectedPin : null}
-          hoveredPin={hoveredPin?.startsWith(`${part.refdes}.`) ? hoveredPin : null}
-          onPinHover={handlePinHover}
-          onPinSelect={onPinSelect}
-          markedPads={marksByRefdes.get(part.refdes)}
+          focus={selectedRefdes}
+          focusPads={selectedPin ? [selectedPin, ...markedPads] : []}
+          reducedMotion={reducedMotion}
         />
-      ))}
-
-      <CameraRig
-        ref={ref}
-        board={board}
-        focus={selectedRefdes}
-        focusPads={selectedPin ? [selectedPin, ...markedPads] : []}
-        reducedMotion={reducedMotion}
-      />
-      <TestHooks board={board} />
+        <TestHooks board={board} />
+      </LiveContext.Provider>
     </Canvas>
   );
 });

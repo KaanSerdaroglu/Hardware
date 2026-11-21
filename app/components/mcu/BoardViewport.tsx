@@ -1,6 +1,8 @@
 import { Component, Suspense, lazy, useCallback, useRef, useState, type ReactNode } from 'react';
 import { chipPinShortName, connectionsOf, type BoardModel } from '../../lib/board';
 import { BoardDrawing } from '../board/BoardDrawing';
+import type { LiveSource } from '../board/three/live-context';
+import { PartsTray } from '../sim/PartsTray';
 import type { BoardSceneHandle } from '../board/three/BoardScene';
 
 const BoardScene = lazy(() =>
@@ -20,6 +22,8 @@ type Props = {
   onSelectPin: (pinId: string) => void;
   /** Extra words for a part's hover label, e.g. "click again to look inside". */
   partHint?: (refdes: string) => string | undefined;
+  /** The running simulation, if any. */
+  live?: LiveSource | null;
 };
 
 type Tip = { kind: 'part' | 'pin'; id: string; x: number; y: number };
@@ -62,6 +66,7 @@ export function BoardViewport({
   onHoverPin,
   onSelectPin,
   partHint,
+  live = null,
 }: Props) {
   const scene = useRef<BoardSceneHandle>(null);
   const [tip, setTip] = useState<Tip | null>(null);
@@ -97,6 +102,12 @@ export function BoardViewport({
     if (g) tipContent = { code: tip.id, text: hint ? `${g.name}, ${hint}` : g.name };
   } else if (tip?.kind === 'pin') {
     tipContent = pinTipText(board, tip.id);
+    const state = live?.pin(tip.id);
+    if (tipContent && state?.mode === 'output')
+      tipContent = {
+        ...tipContent,
+        text: `${tipContent.text}, ${state.pwm ? `PWM ${Math.round(state.duty * 100)} %` : state.high ? 'high' : 'low'}`,
+      };
   }
 
   const fallback = (
@@ -127,6 +138,7 @@ export function BoardViewport({
             markedPads={markedPads}
             onPinHover={handlePinHover}
             onPinSelect={onSelectPin}
+            live={live}
           />
         </Suspense>
       </WebGLFallback>
@@ -141,6 +153,8 @@ export function BoardViewport({
           {tipContent.text}
         </div>
       )}
+
+      <PartsTray />
 
       <div className="viewport-controls">
         <button type="button" onClick={() => scene.current?.resetView()}>

@@ -1,0 +1,27 @@
+{
+  "id": "fade",
+  "title": "Fade",
+  "order": 2,
+  "summary": "An LED on pin 6 brightens and dims, driven by Timer/Counter0's PWM output OC0A.",
+  "parts": [
+    {
+      "type": "led",
+      "pin": "D6",
+      "label": "LED on D6"
+    }
+  ],
+  "citations": [
+    {
+      "doc": "atmega328p",
+      "page": 12,
+      "section": "Figure 1-1 Pinout",
+      "quote": "(PCINT22/OC0A/AIN0) PD6"
+    },
+    {
+      "doc": "atmega328p",
+      "page": 108,
+      "section": "15.7.3 Fast PWM Mode",
+      "quote": "the Output Compare (OC0x) is cleared on the compare match between TCNT0 and OCR0x, and set at BOTTOM"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { SimProvider } from '../../app/components/sim/SimProvider';
+import { fakeSession } from './fake-sim';
 import { describe, expect, it } from 'vitest';
 import { ChipPage } from '../../app/routes/ChipPage';
 
@@ -11,18 +13,20 @@ function LocationProbe() {
 const renderChip = (path = '/mcu/chip/atmega328p') =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route
-          path="/mcu/chip/:chipId"
-          element={
-            <>
-              <ChipPage />
-              <LocationProbe />
-            </>
-          }
-        />
-        <Route path="*" element={<LocationProbe />} />
-      </Routes>
+      <SimProvider session={fakeSession().session}>
+        <Routes>
+          <Route
+            path="/mcu/chip/:chipId"
+            element={
+              <>
+                <ChipPage />
+                <LocationProbe />
+              </>
+            }
+          />
+          <Route path="*" element={<LocationProbe />} />
+        </Routes>
+      </SimProvider>
     </MemoryRouter>,
   );
 

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { BoardModel } from '../../lib/board';
+import { useSimLink } from '../../lib/sim/params';
 import {
   accessLabel,
   addressesOf,
@@ -241,34 +242,6 @@ function SettingsTableView({
   );
 }
 
-/** Two or more buttons that work as one switch, e.g. Basics / In depth. */
-export function Segmented<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="segmented" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={o.value === value}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 // Four bits per row keeps datasheet names such as PRUSART0 readable in the side panel.
 const BITS_PER_ROW = 4;
 
@@ -437,6 +410,7 @@ export function ChipPinPanel({
   onOpenCitation: OpenCitation;
   onClear: () => void;
 }) {
+  const simLink = useSimLink();
   const pin = index.pinByNumber.get(pinNumber);
   if (!pin) return null;
   const blocks = index.blocksByPin.get(pin.name) ?? [];
@@ -483,7 +457,7 @@ export function ChipPinPanel({
           <div className="fact-row" key={h.id}>
             <dt>On the board</dt>
             <dd>
-              <Link className="inline-link" to={`/mcu?pin=${encodeURIComponent(h.id)}`}>
+              <Link className="inline-link" to={simLink(`/mcu?pin=${encodeURIComponent(h.id)}`)}>
                 <span className="mono">{h.label}</span> on {h.refdes}
               </Link>
             </dd>

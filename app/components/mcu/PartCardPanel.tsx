@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { useSimLink } from '../../lib/sim/params';
 import { CATEGORY_LABEL, type BoardModel } from '../../lib/board';
 import { getPartCard } from '../../lib/partCards';
 import type { Citation } from '../../schemas';
@@ -14,6 +15,7 @@ type Props = {
 
 export function PartCardPanel({ board, selectedId, onSelectPin, onOpenCitation, onClear }: Props) {
   const group = selectedId ? board.groupById.get(selectedId) : undefined;
+  const simLink = useSimLink();
 
   if (!group) {
     return (
@@ -74,7 +76,7 @@ export function PartCardPanel({ board, selectedId, onSelectPin, onOpenCitation, 
 
       {card?.chip && (
         <p className="chip-link">
-          <Link className="button-primary" to={`/mcu/chip/${card.chip}`}>
+          <Link className="button-primary" to={simLink(`/mcu/chip/${card.chip}`)}>
             Look inside the chip
           </Link>
           <span className="hint">Or click the chip on the board again.</span>

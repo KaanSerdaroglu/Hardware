@@ -1,0 +1,42 @@
+{
+  "fqbn": "arduino:avr:uno",
+  "arduinoCli": "1.5.1",
+  "core": "arduino:avr@1.8.8",
+  "sketches": [
+    {
+      "id": "analog-read",
+      "hex": "sketches/analog-read.hex",
+      "sha256": "d8728e1b17163ca634a78903bcd4c9ad05a80090c585a354b00e70766b670dd6",
+      "sourceSha256": "333fc062513e4dfba0ab3585add5c2995a0dcec70a922e2e8dba485d349df8c6",
+      "bytes": 3216
+    },
+    {
+      "id": "blink",
+      "hex": "sketches/blink.hex",
+      "sha256": "b0486f73bf131e0d2b2cc49db0591a8cf96aa885c3ea7405a7d58d61fe86c7d0",
+      "sourceSha256": "a66ca22080d81c788321c41f4a15ffde7d1842fd6b32df63fa4619906be3f898",
+      "bytes": 924
+    },
+    {
+      "id": "button",
+      "hex": "sketches/button.hex",
+      "sha256": "247f94bb051e9eebb4dfe8099278d810e04ccbf097f1b3ddb53b904e26ea8ebc",
+      "sourceSha256": "8ccbe20ff188efecb7f26b92f5c0c62cb78ade850d159e315007e55759ba451d",
+      "bytes": 892
+    },
+    {
+      "id": "fade",
+      "hex": "sketches/fade.hex",
+      "sha256": "1c4cc3fae3657aba183b496dd37d16d9c6bb10f01b6f59e8b1a98cb74d50b94b",
+      "sourceSha256": "26497d2ae04b9f21c894fc0d49f97065516df8b7383cde217a76737d1628c39e",
+      "bytes": 1124
+    },
+    {
+      "id": "serial-hello",
+      "hex": "sketches/serial-hello.hex",
+      "sha256": "edf557e3acbb9a8a24d87dbc4639aebb3d012df9773ca32e6bc65f42a7907094",
+      "sourceSha256": "aa9c83a2c6c3ae18ba10129e4b0c4f7078a5ed6a939bfe1a0219f5d5694d39ec",
+      "bytes": 3210
+    }
+  ]
+}

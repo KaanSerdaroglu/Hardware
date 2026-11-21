@@ -1,6 +1,7 @@
 import { chipPinShortName, connectionsOf, RAIL_THRESHOLD, type BoardModel } from '../../lib/board';
 import { Link } from 'react-router';
 import { getPartCard } from '../../lib/partCards';
+import { useSimLink } from '../../lib/sim/params';
 import { getPinCard } from '../../lib/pinCards';
 import type { Citation } from '../../schemas';
 import { CardBody } from './CardBody';
@@ -22,6 +23,7 @@ export function PinCardPanel({
   onOpenCitation,
   onClear,
 }: Props) {
+  const simLink = useSimLink();
   const pin = board.pinById.get(pinId);
   if (!pin) return null;
   const card = getPinCard(board.parts.board, pinId);
@@ -82,7 +84,9 @@ export function PinCardPanel({
                   {' '}
                   <Link
                     className="inline-link"
-                    to={`/mcu/chip/${chipOf(c.group?.id)}?pin=${encodeURIComponent(c.pad)}`}
+                    to={simLink(
+                      `/mcu/chip/${chipOf(c.group?.id)}?pin=${encodeURIComponent(c.pad)}`,
+                    )}
                   >
                     inside the chip
                   </Link>

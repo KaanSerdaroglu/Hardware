@@ -1,9 +1,13 @@
 import type { ChipIndex } from '../../lib/chips';
+import type { PinFrame } from '../../lib/sim/uno';
+import { levelText } from './levels';
 
 type Props = {
   index: ChipIndex;
   /** Arduino's name for each pin, by package number ("D13", "A0"). */
   arduino: Map<number, string>;
+  /** Live pin levels from the simulation, by pin name ("PB5"). */
+  levels?: Map<string, PinFrame>;
   selectedBlock: string | null;
   selectedPin: number | null;
   onSelectPin: (number: number) => void;
@@ -18,7 +22,14 @@ const TOP = 34;
 const COLUMN = { name: 8, arduino: 58, functions: 118 };
 const SIDE = 340; // room for the labels on each side
 
-export function ChipPinout({ index, arduino, selectedBlock, selectedPin, onSelectPin }: Props) {
+export function ChipPinout({
+  index,
+  arduino,
+  levels,
+  selectedBlock,
+  selectedPin,
+  onSelectPin,
+}: Props) {
   const { chip } = index;
   const count = chip.pins.length;
   const perSide = count / 2;
@@ -92,6 +103,17 @@ export function ChipPinout({ index, arduino, selectedBlock, selectedPin, onSelec
             >
               {pin.number}
             </text>
+            {levelText(levels?.get(pin.name)) && (
+              <text
+                className={`pinout-level ${levelText(levels?.get(pin.name))!.kind}`}
+                x={left ? 40 : BODY_W - 40}
+                y={y}
+                textAnchor={left ? 'start' : 'end'}
+                dominantBaseline="middle"
+              >
+                {levelText(levels?.get(pin.name))!.text}
+              </text>
+            )}
             <text
               className="pinout-name"
               x={at(COLUMN.name - 4)}

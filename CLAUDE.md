@@ -33,6 +33,8 @@ npm run check          # lint + types + unit tests + content check
 npm run build          # production build
 npm run test:e2e       # Playwright (needs a browser; see HANDOFF for container notes)
 npm run build:board    # regenerate content/boards/arduino-uno/board.json from the CAD files
+npm run setup:arduino  # install the pinned arduino-cli + AVR core into tools/.cache/arduino (needs downloads.arduino.cc)
+npm run build:sketches # compile content/sketches/* to public/sketches/*.hex (-- --check compares, as CI does)
 npm run extract:datasheets  # page text of the datasheets → tools/.cache (lets check:content verify quotes)
 npm run ask:evaluate   # Ask (Python, tools/ask/): compare the downloaded models on the 40 test questions
 npm run ask:build -- --model <id> --reranker <id|none>   # write the search index to public/ask/

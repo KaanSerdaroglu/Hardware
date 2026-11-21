@@ -40,7 +40,7 @@ Playwright. Licences: MIT for code, CC BY-SA 4.0 for `content/`.
 | 2     | Datasheet library, part cards and pin cards, PDF viewer                     | Done and verified; owner review          |
 | 3     | Ask (RAG over the project's datasheets; core feature, not optional)         | **Paused** (accuracy too low, see below) |
 | 4     | Chip explorer: ATmega328P blocks, registers, bits                           | **Done, awaiting owner review**          |
-| 5     | Simulation: avr8js in a worker, precompiled demos                           | Planned                                  |
+| 5     | Simulation: avr8js in a worker, precompiled demos                           | **Done, awaiting owner review**          |
 | 6     | Live tracer: blocks light up as code runs                                   | Planned                                  |
 | 7     | Guided tours, release 1                                                     | Planned                                  |
 | 8–9   | Logic lab (Yosys/DigitalJS/Surfer), build-the-peripheral lessons, release 2 | Planned                                  |
@@ -248,6 +248,41 @@ comparator block; review status per block; a pinout view; no Arduino-core text y
 
 **For the owner to look at:** both reading levels against the datasheet (flip a block's `status`
 to `checked` when done); the pinout and diagram on the Mac in light and dark.
+
+## Phase 5: what was done (21 Nov 2026)
+
+Agreed in the grilling session: run bar inside the lab (`#/mcu?sketch=blink`, same chip on the
+chip page); on-board LEDs and header pin levels in 3D; a 2D parts tray (3D wires and parts are a
+later idea); pin levels only on the chip views (blocks and registers are phase 6); our own five
+sketches; compiled once and committed, CI checks they rebuild identically; your own `.hex`; serial
+monitor and Code tab under the board.
+
+- **New dependencies** (owner-approved, all checked): `avr8js` 0.21.1 and `@wokwi/elements` 1.9.2
+  (both rebuilt from their GitHub tags and compared with npm: avr8js byte-identical, elements
+  identical apart from whitespace inside CSS/SVG strings), `lit` 3.3.3 and its parts (signed SLSA
+  provenance). No install scripts; `npm audit` 0; `npm audit signatures` all verified.
+- **Toolchain** (dev container and CI only, never in the site): `tools/sketches/setup-arduino.sh`
+  installs arduino-cli 1.5.1 (SHA-256 pinned for Linux x64 and ARM64; Arduino publishes no
+  signature) and `arduino:avr@1.8.8` with avr-gcc 7.3.0-atmel3.6.1-arduino7 from
+  `downloads.arduino.cc` (signed package index) into the gitignored `tools/.cache/arduino/`. The
+  container needs `./scripts/devcontainer.sh firewall "downloads.arduino.cc"` for that host.
+- **Sketches** in `content/sketches/<id>/` (Blink D13, Fade D6/OC0A, AnalogRead A0, Serial hello
+  and echo, Button D2 with pull-up). `npm run build:sketches` writes `public/sketches/*.hex` and
+  `content/sketches/manifest.json`; `-- --check` (in CI) rebuilds and compares.
+- **Simulator** (`app/lib/sim/`): `Uno` (avr8js CPU, timers, ports, USART, ADC, SPI, TWI,
+  EEPROM, watchdog, with per-pin duty and PWM tracking), `Engine` (real time, 0.1×, 0.01×, max;
+  step one instruction or 1 ms), a Web Worker, and `SimSession` on the page, provided app-wide so
+  board and chip pages share one chip; it pauses outside the lab.
+- **UI**: run bar (sketch picker, your own `.hex`), 3D LED glow and header pin marks (gold high,
+  grey low, ring for PWM) read per frame without React re-renders, parts tray (Wokwi LED,
+  pushbutton, potentiometer), `1`/`0`/`PWM` labels on the chip diagram and pinout, serial monitor
+  with send box, Code tab with the source and its sources. The board's reset button resets the chip.
+- **Tests**: unit 107 (new: HEX parser, Uno core with hand-assembled programs, engine timing,
+  session and run bar with a fake worker, and the five demos' pin and serial behaviour on the real
+  `.hex` files); e2e 21 (new `simulation.spec.ts`), Ask e2e skipped.
+
+**For the owner to look at:** each demo on the Mac (light and dark, phone width); whether the
+pin marks and LED glow read well; the sketch comments.
 
 ## Phase 3 (Ask): paused on 21 Nov 2026
 

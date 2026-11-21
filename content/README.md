@@ -12,6 +12,8 @@ and fails if any claim lacks a citation or cites a page that does not exist.
 | `parts/<board>/<id>.md` | One card per part group (what it is, why it is there); the id matches a group in `parts.json` | Markdown with YAML front matter, `PartCardMetaSchema` |
 | `pins/<board>/<id>.md` | One card per header signal; `pins` lists the header pins it explains (`"IOH.6"`), and every header pin has exactly one card | Markdown with YAML front matter, `PinCardMetaSchema` |
 | `chips/<id>.json` | A chip's internal blocks, registers, bits and pins | JSON, `ChipModelSchema` |
+| `sketches/<id>/` | A demo sketch: `<id>.ino` (source) and `meta.json` (title, summary, parts, citations) | `SketchMetaSchema` |
+| `sketches/manifest.json` | Written by `npm run build:sketches`: hashes of each built `.hex` and its source, tool versions | `SketchManifestSchema` |
 | `lessons/<id>.json` | Guided tours | JSON, `TourSchema` |
 
 Rules:
@@ -54,3 +56,10 @@ Chip models (`chips/<id>.json`):
   text has its own citations and follows the card text rules; a register's In depth description
   may add citations to the register's own.
 - Each block has a `status` (`draft` or `checked`) covering both levels and its registers.
+
+Demo sketches (`sketches/<id>/`):
+
+- After editing a `.ino`, run `npm run build:sketches` (needs `npm run setup:arduino` once). It
+  writes `public/sketches/<id>.hex` and the manifest; `check:content` fails while a source and its
+  `.hex` disagree, and CI rebuilds every sketch to check the committed `.hex` files.
+- `parts` lists the external parts shown in the parts tray, with the Uno pin each is wired to.

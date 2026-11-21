@@ -20,5 +20,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run check:content
+      # The committed demo .hex files must match a fresh build of their sources.
+      - uses: actions/cache@v4
+        with:
+          path: tools/.cache/arduino
+          key: arduino-${{ hashFiles('tools/sketches/setup-arduino.sh') }}
+      - run: npm run setup:arduino
+      - run: npm run build:sketches -- --check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
