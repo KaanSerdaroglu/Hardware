@@ -31,9 +31,9 @@ const card = () => screen.getByRole('complementary', { name: 'Selected block' })
 describe('Chip explorer', () => {
   it('draws every block and lists them', () => {
     const { container } = renderChip();
-    expect(container.querySelectorAll('.chip-block')).toHaveLength(17);
+    expect(container.querySelectorAll('.chip-block')).toHaveLength(18);
     const list = screen.getByRole('navigation', { name: 'Blocks of the ATmega328P' });
-    expect(within(list).getAllByRole('button')).toHaveLength(17);
+    expect(within(list).getAllByRole('button')).toHaveLength(18);
     expect(screen.getByRole('heading', { name: 'Inside the ATmega328P' })).toBeInTheDocument();
   });
 
@@ -97,5 +97,48 @@ describe('Chip explorer', () => {
   it('shows the not-found page for an unknown chip', () => {
     renderChip('/mcu/chip/nope');
     expect(screen.queryByRole('navigation', { name: /Blocks of/ })).not.toBeInTheDocument();
+  });
+  it('switches between Basics and In depth, and remembers the choice', () => {
+    localStorage.clear();
+    renderChip('/mcu/chip/atmega328p?block=timer1');
+    expect(within(card()).getByText(/counts to 65535 instead of 255/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'In depth' }));
+    expect(screen.getByRole('button', { name: 'In depth' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(card()).getByText(/select one of 15 modes/)).toBeInTheDocument();
+    expect(localStorage.getItem('hardware-explorer:reading-level')).toBe('depth');
+    // Registers follow the level too, with the extra sources listed.
+    fireEvent.click(within(card()).getByRole('button', { name: /TCNT1/ }));
+    expect(within(card()).getByText(/Write the high byte first/)).toBeInTheDocument();
+    localStorage.clear();
+  });
+
+  it('shows reset values and the settings table of a field', () => {
+    renderChip('/mcu/chip/atmega328p?register=tccr0b');
+    expect(within(card()).getByText('After reset').nextElementSibling).toHaveTextContent('0x00');
+    const table = within(card()).getByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(9);
+    expect(within(table).getByText('Clock / 64')).toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: /Table 15-9, page 117/ })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/#page=117$/),
+    );
+  });
+
+  it('switches to the pinout view and keeps it while picking pins and blocks', () => {
+    const { container } = renderChip('/mcu/chip/atmega328p?block=spi');
+    fireEvent.click(screen.getByRole('button', { name: 'Pinout' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('?block=spi&view=pinout');
+    expect(container.querySelectorAll('.pinout-pin')).toHaveLength(28);
+    expect(container.querySelector('.pinout-pin[data-pin="19"]')).toHaveClass('lit');
+    expect(container.querySelector('.pinout-pin[data-pin="19"]')).toHaveTextContent('D13');
+    fireEvent.click(container.querySelector('.pinout-pin[data-pin="23"]')!);
+    expect(screen.getByTestId('location')).toHaveTextContent('?pin=23&view=pinout');
+    expect(within(card()).getByRole('heading', { level: 2, name: 'PC0' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Blocks' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('?pin=23');
+    expect(screen.getByTestId('location')).not.toHaveTextContent('view=');
   });
 });

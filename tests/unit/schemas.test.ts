@@ -77,6 +77,8 @@ describe('schemas', () => {
         pins: [],
         layout: { x: 0, y: 0, w: 1, h: 1 },
         citations: [{ doc: 'd', page: 1 }],
+        inDepth: { body: 'more [1]', citations: [{ doc: 'd', page: 2 }] },
+        status: 'draft',
       },
     ],
     registers: [
@@ -88,7 +90,12 @@ describe('schemas', () => {
         size: 8,
         block: 'b',
         description: 'd',
-        bits,
+        inDepth: { description: 'more' },
+        // Fields get a reset value of all zeros unless the test gives one.
+        bits: bits.map((f) => {
+          const field = f as { width?: number; reset?: string };
+          return { reset: '0'.repeat(field.width ?? 1), ...field };
+        }),
         citations: [{ doc: 'd', page: 1 }],
       },
     ],
@@ -131,5 +138,29 @@ describe('schemas', () => {
     expect(messages(chipWith([{ bit: 0, width: 8, description: 'x', access: 'RW' }]))).toMatch(
       /needs a name unless it is reserved/,
     );
+  });
+
+  it('needs one reset character per bit, and settings rows as wide as their bits', () => {
+    const all = messages(
+      chipWith([
+        { bit: 4, width: 4, reserved: true, description: 'Unused.', access: 'R', reset: '00' },
+        {
+          bit: 0,
+          width: 4,
+          name: 'X[3:0]',
+          description: 'x',
+          access: 'RW',
+          settings: [
+            {
+              bits: ['X3', 'X2'],
+              rows: [{ value: '011', effect: 'too wide' }],
+              citation: { doc: 'd', page: 1 },
+            },
+          ],
+        },
+      ]),
+    );
+    expect(all).toMatch(/reset needs one character per bit/);
+    expect(all).toMatch(/every row needs one 0 or 1 per bit/);
   });
 });

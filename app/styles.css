@@ -1320,6 +1320,188 @@ a.home-lab:hover h2 {
   line-height: 1.45;
 }
 
+/* Chip bar switches: Blocks / Pinout and Basics / In depth */
+
+.chip-bar {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.chip-bar-name {
+  flex: 1;
+  min-width: 12rem;
+}
+.chip-bar-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.segmented button {
+  padding: 4px 10px;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+.segmented button + button {
+  border-left: 1px solid var(--line);
+}
+.segmented button:hover {
+  color: var(--ink);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--gold-wash);
+  color: var(--gold-ink);
+  font-weight: 700;
+}
+
+.chip-pin-arduino {
+  fill: var(--ink-muted);
+  font-size: 11px;
+  opacity: 0.8;
+}
+.chip-pin.lit .chip-pin-arduino {
+  fill: var(--gold-ink);
+  opacity: 1;
+}
+
+/* Pinout view: the DIP package from the top */
+
+.chip-pinout {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  max-height: 100%;
+  font-family: var(--font);
+}
+.pinout-body {
+  /* A real chip's black epoxy in both themes, as the board keeps its real soldermask. */
+  fill: #20262a;
+  stroke: var(--ink-muted);
+}
+.pinout-notch {
+  fill: var(--mat);
+}
+.pinout-dot {
+  fill: #59636a;
+}
+.pinout-chip-name {
+  fill: #d9ddd8;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.pinout-pin {
+  cursor: pointer;
+}
+.pinout-hit {
+  fill: transparent;
+}
+.pinout-pin:hover .pinout-hit {
+  fill: color-mix(in srgb, var(--gold-wash) 60%, transparent);
+}
+.pinout-tab {
+  fill: var(--mat-grid);
+  stroke: var(--ink-muted);
+}
+.pinout-number {
+  fill: #d9ddd8;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.pinout-name {
+  fill: var(--ink);
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+}
+.pinout-arduino {
+  fill: var(--ink);
+  font-size: 14px;
+}
+.pinout-functions {
+  fill: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.pinout-pin.lit .pinout-tab {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+.pinout-pin.lit .pinout-name,
+.pinout-pin.lit .pinout-arduino {
+  fill: var(--gold-ink);
+}
+.pinout-pin.selected .pinout-hit {
+  fill: var(--gold-wash);
+}
+
+/* Reset values in the bit strip, and settings tables under a bit */
+
+.bit-cell {
+  display: grid;
+  gap: 2px;
+}
+.bit-cell-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bit-cell-reset {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-muted);
+  letter-spacing: 0.08em;
+}
+.bit-cell.selected .bit-cell-reset {
+  color: var(--gold-ink);
+}
+
+.settings-table {
+  width: 100%;
+  margin: var(--space-2) 0 var(--space-1);
+  border-collapse: collapse;
+  font-size: var(--step--1);
+  line-height: 1.35;
+}
+.settings-table caption {
+  padding-bottom: 4px;
+  text-align: left;
+}
+.settings-title {
+  margin-right: var(--space-3);
+  font-weight: 700;
+}
+.settings-table th,
+.settings-table td {
+  padding: 3px 6px 3px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.settings-table th {
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.settings-table th.mono {
+  font-weight: 400;
+  font-size: 11px;
+}
+.settings-bit {
+  width: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.bit-list li.selected .settings-table {
+  background: var(--panel);
+}
+
 /* Narrow screens: board on top, card under it, list last */
 
 @media (max-width: 1100px) {
@@ -1380,6 +1562,11 @@ a.home-lab:hover h2 {
   }
   .chip-diagram {
     width: 760px;
+    max-width: none;
+    max-height: none;
+  }
+  .chip-pinout {
+    width: 640px;
     max-width: none;
     max-height: none;
   }

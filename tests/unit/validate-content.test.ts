@@ -72,20 +72,27 @@ describe('validateContent', () => {
     expect(all).not.toMatch(/pin 2 /);
   });
 
-  it('compares register bit names with the datasheet bit table', () => {
+  it('compares register bits with the datasheet bit table: names, access and reset', () => {
     const page = [
       'Bit 7 6 5 4 3 2 1 0',
       '0x25 (0x45) FOC0A FOC0B – – WGM02 CS02 CS01 CS00 TCCR0B',
       'Read/Write W W R R R/W R/W R/W R/W',
+      'Initial Value 0 0 0 0 0 0 0 0',
     ].join('\n');
-    const field = (bit: number, name?: string) => ({
+    const field = (
+      bit: number,
+      name: string | undefined,
+      access: 'R' | 'W' | 'RW',
+      reset = '0',
+    ) => ({
       bit,
       width: 1,
       ...(name ? { name } : { reserved: true }),
       description: 'd',
-      access: 'RW' as const,
+      access,
+      reset,
     });
-    const reg = (names: (string | undefined)[]): ChipRegister => ({
+    const reg = (bits: ReturnType<typeof field>[]): ChipRegister => ({
       id: 'tccr0b',
       name: 'TCCR0B',
       title: 't',
@@ -93,14 +100,31 @@ describe('validateContent', () => {
       size: 8,
       block: 'timer0',
       description: 'd',
-      bits: names.map((n, i) => field(7 - i, n)),
+      inDepth: { description: 'd' },
+      bits,
       citations: [{ doc: 'd', page: 1 }],
     });
-    const right = ['FOC0A', 'FOC0B', undefined, undefined, 'WGM02', 'CS02', 'CS01', 'CS00'];
-    expect(checkBitTable(reg(right), page)).toBeUndefined();
-    const swapped = ['FOC0A', 'FOC0B', undefined, undefined, 'WGM02', 'CS01', 'CS02', 'CS00'];
-    expect(checkBitTable(reg(swapped), page)).toMatch(/bit 2 is "CS01" here but "CS02"/);
+    const right = [
+      field(7, 'FOC0A', 'W'),
+      field(6, 'FOC0B', 'W'),
+      field(5, undefined, 'R'),
+      field(4, undefined, 'R'),
+      field(3, 'WGM02', 'RW'),
+      field(2, 'CS02', 'RW'),
+      field(1, 'CS01', 'RW'),
+      field(0, 'CS00', 'RW'),
+    ];
+    expect(checkBitTable(reg(right), page)).toEqual([]);
+    const wrong = [...right];
+    wrong[5] = field(2, 'CS01', 'RW');
+    wrong[6] = field(1, 'CS02', 'R', '1');
+    expect(checkBitTable(reg(wrong), page)).toEqual([
+      'bit 2 is "CS01" here but "CS02" in the datasheet',
+      'bit 1 is "CS02" here but "CS01" in the datasheet',
+      'bit 1 is R here but R/W in the datasheet',
+      'bit 1 resets to 1 here but 0 in the datasheet',
+    ]);
     // No table line for the register on the page: nothing to compare.
-    expect(checkBitTable(reg(swapped), 'Some other page')).toBeUndefined();
+    expect(checkBitTable(reg(wrong), 'Some other page')).toEqual([]);
   });
 });

@@ -42,4 +42,15 @@ Chip models (`chips/<id>.json`):
   `"size": 16` at the low byte's address.
 - A register's first citation is its description page, quoting the heading
   (`"TCCR0A – Timer/Counter Control Register A"`). With the datasheet text extracted, the checker
-  also compares each 8-bit register's bit names with the bit table printed on that page.
+  also compares each 8-bit register's bit names, access and reset values with the bit table
+  printed on that page.
+- Every field has a `reset` value, one character per bit from high to low: `0`, `1`, `x`
+  (undefined, "N/A" in the datasheet) or `?` (depends on something else; the description says
+  what).
+- A field that selects among options can carry `settings` tables (bits from high to low, one row
+  per value, and a citation of the datasheet table). Put the table under the highest bit, and
+  let the other bits point to it.
+- Two reading levels: `body`/`description` are Basics, `inDepth` is In depth. A block's In depth
+  text has its own citations and follows the card text rules; a register's In depth description
+  may add citations to the register's own.
+- Each block has a `status` (`draft` or `checked`) covering both levels and its registers.

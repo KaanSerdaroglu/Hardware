@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { unoBoard } from '../../app/lib/board';
 import {
   addressesOf,
+  arduinoLabels,
+  resetHex,
   bitRange,
   bitRows,
   chipPart,
@@ -60,6 +62,7 @@ describe('ATmega328P chip model', () => {
       'spi',
       'twi',
       'interrupts',
+      'comparator',
     ])
       expect(names).toContain(id);
   });
@@ -90,6 +93,32 @@ describe('ATmega328P chip model', () => {
     expect(chip.pins.map((p) => p.number).sort((a, b) => a - b)).toEqual(
       Array.from({ length: 28 }, (_, i) => i + 1),
     );
+  });
+  it('gives every block both reading levels and a review status', () => {
+    for (const b of chip.blocks) {
+      expect(b.inDepth.body, b.id).not.toBe('');
+      expect(b.status, b.id).toMatch(/^(draft|checked)$/);
+    }
+    for (const r of chip.registers) expect(r.inDepth.description, r.name).not.toBe('');
+  });
+
+  it('has a settings table for every multi-bit setting the demos use', () => {
+    const tableOf = (reg: string, bit: string) =>
+      index.registerById.get(reg)?.bits.find((f) => f.name === bit)?.settings?.[0];
+    for (const [reg, bit, rows] of [
+      ['tccr0b', 'CS02', 8],
+      ['tccr0a', 'WGM01', 8],
+      ['tccr1a', 'WGM11', 16],
+      ['admux', 'MUX3', 12],
+      ['admux', 'REFS1', 4],
+      ['adcsra', 'ADPS2', 8],
+      ['ucsr0c', 'UCSZ01', 8],
+    ] as const) {
+      const t = tableOf(reg, bit);
+      expect(t, `${reg}.${bit}`).toBeDefined();
+      expect(t!.rows, `${reg}.${bit}`).toHaveLength(rows);
+      expect(t!.rows.every((r) => r.value.length === t!.bits.length)).toBe(true);
+    }
   });
 });
 
@@ -137,5 +166,23 @@ describe('chip helpers', () => {
     expect(headerPinsForChipPin(unoBoard, 'ZU4', 8)).toMatchObject({ supply: true, pins: [] });
     // XTAL1 goes to the resonator, not to a header.
     expect(headerPinsForChipPin(unoBoard, 'ZU4', 9).pins).toEqual([]);
+  });
+  it('works out reset values from the datasheet bits', () => {
+    expect(resetHex(index.registerById.get('ucsr0a')!)).toBe('0x20');
+    expect(resetHex(index.registerById.get('twsr')!)).toBe('0xF8');
+    expect(resetHex(index.registerById.get('sp')!)).toBe('0x08FF');
+    // CLKPR depends on a fuse, PINB on the pins: no single value.
+    expect(resetHex(index.registerById.get('clkpr')!)).toBeUndefined();
+    expect(resetHex(index.registerById.get('pinb')!)).toBeUndefined();
+  });
+
+  it('names each pin the way the Arduino board does', () => {
+    const labels = arduinoLabels(unoBoard, 'ZU4', chip);
+    expect(labels.get(19)).toBe('D13');
+    expect(labels.get(23)).toBe('A0');
+    expect(labels.get(27)).toBe('A4');
+    expect(labels.get(1)).toBe('RESET');
+    expect(labels.has(9)).toBe(false); // XTAL1 is not on a header
+    expect(labels.has(21)).toBe(false); // AREF is already called AREF
   });
 });

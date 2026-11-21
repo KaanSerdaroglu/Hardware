@@ -9,7 +9,7 @@ type OpenCitation = (citation: Citation) => void;
  * A link to one source. Hosted documents open in the app's viewer; link-only ones open the
  * official PDF in a new tab. Markers show only a number, so they carry the full name.
  */
-function CiteLink({
+export function CiteLink({
   citation,
   n,
   marker,

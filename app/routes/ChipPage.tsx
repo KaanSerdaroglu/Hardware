@@ -7,18 +7,29 @@ import {
   ChipOverview,
   ChipPinPanel,
   RegisterView,
+  Segmented,
 } from '../components/chip/ChipPanels';
+import { ChipPinout } from '../components/chip/ChipPinout';
 import { unoBoard } from '../lib/board';
-import { chipPart, getChip, indexChip } from '../lib/chips';
+import {
+  arduinoLabels,
+  chipPart,
+  getChip,
+  indexChip,
+  loadReadingLevel,
+  saveReadingLevel,
+  type ReadingLevel,
+} from '../lib/chips';
 import type { Citation } from '../schemas';
 import { NotFoundPage } from './NotFoundPage';
 
 const DatasheetViewer = lazy(() => import('../components/datasheet/DatasheetViewer'));
 
 /**
- * The chip explorer: the chip's blocks as a diagram, each block's registers bit by bit, and its
- * pins traced to the board's headers. State lives in the URL (?block=, ?register=, ?pin=) so
- * every view can be linked to, and the browser's back button steps back through it.
+ * The chip explorer: the chip's blocks as a diagram (or its pinout), each block's registers bit
+ * by bit, and its pins traced to the board's headers. State lives in the URL (?block=,
+ * ?register=, ?pin=, ?view=pinout) so every view can be linked to, and the browser's back button
+ * steps back through it. The reading level is a per-browser preference instead.
  */
 export function ChipPage() {
   const { chipId = '' } = useParams();
@@ -29,16 +40,42 @@ export function ChipPage() {
   const [params, setParams] = useSearchParams();
   const [hovered, setHovered] = useState<string | null>(null);
   const [citation, setCitation] = useState<Citation | null>(null);
+  const [level, setLevel] = useState<ReadingLevel>(loadReadingLevel);
+  const arduino = useMemo(
+    () => (chip && part ? arduinoLabels(board, part.refdes, chip) : new Map<number, string>()),
+    [board, chip, part],
+  );
 
   const register = index?.registerById.get(params.get('register') ?? '');
   const pinNumber = Number(params.get('pin'));
   const pin = index?.pinByNumber.get(pinNumber);
   const block = index?.blockById.get(register?.block ?? params.get('block') ?? '');
 
-  const selectBlock = useCallback((id: string) => setParams({ block: id }), [setParams]);
-  const selectRegister = useCallback((id: string) => setParams({ register: id }), [setParams]);
-  const selectPin = useCallback((n: number) => setParams({ pin: String(n) }), [setParams]);
-  const clear = useCallback(() => setParams({}), [setParams]);
+  const view = params.get('view') === 'pinout' ? 'pinout' : 'blocks';
+  // A new selection replaces the old one but keeps the chosen view.
+  const go = useCallback(
+    (next: Record<string, string>) =>
+      setParams((prev) => ({
+        ...next,
+        ...(prev.get('view') === 'pinout' ? { view: 'pinout' } : {}),
+      })),
+    [setParams],
+  );
+  const selectBlock = useCallback((id: string) => go({ block: id }), [go]);
+  const selectRegister = useCallback((id: string) => go({ register: id }), [go]);
+  const selectPin = useCallback((n: number) => go({ pin: String(n) }), [go]);
+  const clear = useCallback(() => go({}), [go]);
+  const setView = (v: 'blocks' | 'pinout') =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (v === 'pinout') next.set('view', 'pinout');
+      else next.delete('view');
+      return next;
+    });
+  const changeLevel = (l: ReadingLevel) => {
+    setLevel(l);
+    saveReadingLevel(l);
+  };
 
   // Escape steps out one level: register → its block → nothing.
   useEffect(() => {
@@ -84,7 +121,7 @@ export function ChipPage() {
           <Link className="inline-link" to={backTo}>
             Back to the board
           </Link>
-          <p>
+          <p className="chip-bar-name">
             <span className="mono">{chip.name}</span>
             <span className="muted">
               {' '}
@@ -92,17 +129,48 @@ export function ChipPage() {
               {part ? `, ${part.refdes} on the board` : ''}
             </span>
           </p>
+          <div className="chip-bar-switches">
+            <Segmented
+              label="Show"
+              options={[
+                { value: 'blocks', label: 'Blocks' },
+                { value: 'pinout', label: 'Pinout' },
+              ]}
+              value={view}
+              onChange={setView}
+            />
+            <Segmented
+              label="Reading level"
+              options={[
+                { value: 'basics', label: 'Basics' },
+                { value: 'depth', label: 'In depth' },
+              ]}
+              value={level}
+              onChange={changeLevel}
+            />
+          </div>
         </div>
         <div className="chip-canvas">
-          <ChipDiagram
-            index={index}
-            selectedBlock={pin ? null : (block?.id ?? null)}
-            selectedPin={pin?.number ?? null}
-            hoveredBlock={hovered}
-            onSelectBlock={selectBlock}
-            onSelectPin={selectPin}
-            onHoverBlock={setHovered}
-          />
+          {view === 'pinout' ? (
+            <ChipPinout
+              index={index}
+              arduino={arduino}
+              selectedBlock={pin ? null : (block?.id ?? null)}
+              selectedPin={pin?.number ?? null}
+              onSelectPin={selectPin}
+            />
+          ) : (
+            <ChipDiagram
+              index={index}
+              arduino={arduino}
+              selectedBlock={pin ? null : (block?.id ?? null)}
+              selectedPin={pin?.number ?? null}
+              hoveredBlock={hovered}
+              onSelectBlock={selectBlock}
+              onSelectPin={selectPin}
+              onHoverBlock={setHovered}
+            />
+          )}
         </div>
       </div>
 
@@ -123,6 +191,7 @@ export function ChipPage() {
             key={register.id}
             index={index}
             reg={register}
+            level={level}
             onBack={() => selectBlock(register.block)}
             onOpenCitation={setCitation}
           />
@@ -130,6 +199,7 @@ export function ChipPage() {
           <BlockPanel
             index={index}
             block={block}
+            level={level}
             onSelectRegister={selectRegister}
             onSelectPin={selectPin}
             onOpenCitation={setCitation}

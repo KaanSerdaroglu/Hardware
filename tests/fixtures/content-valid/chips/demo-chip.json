@@ -3,7 +3,10 @@
   "name": "DEMO1",
   "package": "DIP-8",
   "datasheet": "demo-mcu",
-  "pinout": { "doc": "demo-mcu", "page": 2 },
+  "pinout": {
+    "doc": "demo-mcu",
+    "page": 2
+  },
   "blocks": [
     {
       "id": "port-b",
@@ -13,8 +16,28 @@
       "body": "Each pin can be an input or an output [1].",
       "registers": ["ddrb", "portb"],
       "pins": ["PB0"],
-      "layout": { "x": 0, "y": 0, "w": 4, "h": 1 },
-      "citations": [{ "doc": "demo-mcu", "page": 10 }]
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "demo-mcu",
+          "page": 10
+        }
+      ],
+      "inDepth": {
+        "body": "Pins can also be read while they are outputs [1].",
+        "citations": [
+          {
+            "doc": "demo-mcu",
+            "page": 12
+          }
+        ]
+      },
+      "status": "draft"
     }
   ],
   "registers": [
@@ -27,10 +50,31 @@
       "block": "port-b",
       "description": "Data direction: 1 = output.",
       "bits": [
-        { "bit": 1, "width": 7, "reserved": true, "description": "Unused.", "access": "R" },
-        { "bit": 0, "name": "DDB0", "description": "Direction of PB0", "access": "RW" }
+        {
+          "bit": 1,
+          "width": 7,
+          "reserved": true,
+          "description": "Unused.",
+          "access": "R",
+          "reset": "0000000"
+        },
+        {
+          "bit": 0,
+          "name": "DDB0",
+          "description": "Direction of PB0",
+          "access": "RW",
+          "reset": "0"
+        }
       ],
-      "citations": [{ "doc": "demo-mcu", "page": 11 }]
+      "citations": [
+        {
+          "doc": "demo-mcu",
+          "page": 11
+        }
+      ],
+      "inDepth": {
+        "description": "More detail."
+      }
     },
     {
       "id": "portb",
@@ -41,10 +85,31 @@
       "block": "port-b",
       "description": "Output level, or pull-up when an input.",
       "bits": [
-        { "bit": 0, "width": 8, "name": "PORTB[7:0]", "description": "Levels.", "access": "RW" }
+        {
+          "bit": 0,
+          "width": 8,
+          "name": "PORTB[7:0]",
+          "description": "Levels.",
+          "access": "RW",
+          "reset": "00000000"
+        }
       ],
-      "citations": [{ "doc": "demo-mcu", "page": 11 }]
+      "citations": [
+        {
+          "doc": "demo-mcu",
+          "page": 11
+        }
+      ],
+      "inDepth": {
+        "description": "More detail."
+      }
     }
   ],
-  "pins": [{ "name": "PB0", "number": 1, "functions": ["GPIO"] }]
+  "pins": [
+    {
+      "name": "PB0",
+      "number": 1,
+      "functions": ["GPIO"]
+    }
+  ]
 }

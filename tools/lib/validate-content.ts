@@ -62,33 +62,56 @@ function formatIssues(file: string, error: z.ZodError): string[] {
 }
 
 /**
- * Compares an 8-bit register's fields with the bit table printed on its cited datasheet page,
- * a line such as "0x24 (0x44) COM0A1 COM0A0 COM0B1 COM0B0 – – WGM01 WGM00 TCCR0A". Returns a
- * problem, or undefined when the names agree or the page has no table line for the register
- * (16-bit pairs and the USART's generic "UCSRnA" tables are not compared).
+ * Compares an 8-bit register with the bit table printed on its cited datasheet page: the name
+ * line (e.g. "0x24 (0x44) COM0A1 COM0A0 COM0B1 COM0B0 – – WGM01 WGM00 TCCR0A") and, under it,
+ * the "Read/Write" and "Initial Value" rows. Returns the problems found; none when the page has
+ * no table line for the register (16-bit pairs and the USART's generic "UCSRnA" tables are not
+ * compared).
  */
-export function checkBitTable(reg: ChipRegister, page: string): string | undefined {
-  if (reg.size !== 8) return undefined;
-  const line = page
-    .split('\n')
-    .find((l) => l.includes(`(${reg.address})`) && l.trim().endsWith(` ${reg.name}`));
-  if (!line) return undefined;
-  const cells = line
-    .trim()
+export function checkBitTable(reg: ChipRegister, page: string): string[] {
+  if (reg.size !== 8) return [];
+  const lines = page.split('\n');
+  const at = lines.findIndex(
+    (l) => l.includes(`(${reg.address})`) && l.trim().endsWith(` ${reg.name}`),
+  );
+  if (at < 0) return [];
+  const cells = lines[at]!.trim()
     .split(/\s+/)
     .filter((t) => !/^(0x[0-9A-F]+|\(0x[0-9A-F]+\))$/.test(t))
     .slice(0, -1)
     .map((t) => t.replace(/\(\d\)$/, ''));
-  // Multi-bit fields such as TCNT0[7:0] or "MSB … LSB" fill one cell; only compare full rows.
-  if (cells.length !== 8) return undefined;
+  const row = (label: string) => {
+    const line = lines.slice(at + 1, at + 4).find((l) => l.startsWith(label));
+    const toks = line?.slice(label.length).trim().split(/\s+/) ?? [];
+    return toks.length === 8 ? toks : undefined;
+  };
+  const access = row('Read/Write');
+  const reset = row('Initial Value');
+  const problems: string[] = [];
   for (const f of reg.bits) {
-    if (f.width > 1) continue;
-    const printed = cells[7 - f.bit];
-    const expected = f.reserved ? '–' : f.name;
-    if (printed !== expected)
-      return `bit ${f.bit} is "${expected ?? ''}" here but "${printed ?? ''}" in the datasheet`;
+    // Multi-bit fields such as TCNT0[7:0] or "MSB … LSB" fill one cell; compare names of full rows only.
+    if (f.width === 1 && cells.length === 8) {
+      const printed = cells[7 - f.bit];
+      const expected = f.reserved ? '–' : f.name;
+      if (printed !== expected)
+        problems.push(
+          `bit ${f.bit} is "${expected ?? ''}" here but "${printed ?? ''}" in the datasheet`,
+        );
+    }
+    for (let i = 0; i < f.width; i++) {
+      const bit = f.bit + f.width - 1 - i;
+      const a = access?.[7 - bit];
+      const wanted = a === 'R/W' ? 'RW' : a;
+      if (a && wanted !== f.access)
+        problems.push(`bit ${bit} is ${f.access} here but ${a} in the datasheet`);
+      const r = reset?.[7 - bit];
+      const ours = f.reset[i];
+      const theirs = r === 'N/A' || r === 'X' ? 'x' : r;
+      if (theirs && ours !== '?' && /^[01x]$/.test(theirs) && ours !== theirs)
+        problems.push(`bit ${bit} resets to ${ours} here but ${r} in the datasheet`);
+    }
   }
-  return undefined;
+  return problems;
 }
 
 /**
@@ -177,12 +200,27 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
       chip.blocks.forEach((b, i) => {
         checkCitations(rel(file), `blocks.${i}.`, b.citations);
         checkBody(`${rel(file)}: block ${b.id}`, b.body, b.citations.length);
+        checkCitations(rel(file), `blocks.${i}.inDepth.`, b.inDepth.citations);
+        checkBody(
+          `${rel(file)}: block ${b.id} (in depth)`,
+          b.inDepth.body,
+          b.inDepth.citations.length,
+        );
       });
       chip.registers.forEach((r, i) => {
         checkCitations(rel(file), `registers.${i}.`, r.citations);
+        checkCitations(rel(file), `registers.${i}.inDepth.`, r.inDepth.citations ?? []);
+        r.bits.forEach((f, j) =>
+          checkCitations(
+            rel(file),
+            `registers.${i}.bits.${j}.settings.`,
+            (f.settings ?? []).map((t) => t.citation),
+          ),
+        );
         const text = textOf(r.citations[0]!.doc);
-        const problem = text && checkBitTable(r, text.pages[r.citations[0]!.page - 1] ?? '');
-        if (problem) errors.push(`${rel(file)}: register ${r.name}: ${problem}`);
+        if (text)
+          for (const problem of checkBitTable(r, text.pages[r.citations[0]!.page - 1] ?? ''))
+            errors.push(`${rel(file)}: register ${r.name}: ${problem}`);
       });
       chips.set(chip.id, chip);
     } catch (e) {

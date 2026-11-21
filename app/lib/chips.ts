@@ -146,3 +146,58 @@ export function headerPinsForChipPin(
 /** The question the "Ask about this block" link puts into Ask. */
 export const askAboutBlock = (chip: Chip, block: ChipBlock) =>
   `What does the ${block.name} in the ${chip.name} do?`;
+
+/**
+ * Arduino's name for each chip pin ("D13", "A0", or "RESET"), from the header it reaches on the
+ * board. Programming headers are skipped; a pin whose label just repeats its name gets none.
+ */
+export function arduinoLabels(board: BoardModel, refdes: string, chip: Chip): Map<number, string> {
+  const out = new Map<number, string>();
+  const skip = new Set(['ICSP', 'ICSP1', 'JP2']);
+  for (const pin of chip.pins) {
+    const { pins } = headerPinsForChipPin(board, refdes, pin.number);
+    const labels = pins.filter((h) => !skip.has(h.refdes)).map((h) => h.label);
+    const label = labels.find((l) => /^[DA]\d+$/.test(l)) ?? labels[0];
+    if (label && label !== pin.name) out.set(pin.number, label);
+  }
+  return out;
+}
+
+/** A field's reset value as shown: undefined bits ("x") as a dash. */
+export const resetText = (f: ChipField) => f.reset.replace(/x/g, '–');
+
+/** The register's value after reset in hex, or undefined when some bits are undefined or vary. */
+export function resetHex(reg: ChipRegister): string | undefined {
+  const bits = new Array<string>(reg.size).fill('0');
+  for (const f of reg.bits) {
+    const w = fieldWidth(f);
+    for (let i = 0; i < w; i++) bits[f.bit + w - 1 - i] = f.reset[i] ?? '?';
+  }
+  if (bits.some((b) => b !== '0' && b !== '1')) return undefined;
+  const value = parseInt([...bits].reverse().join(''), 2);
+  return `0x${value
+    .toString(16)
+    .toUpperCase()
+    .padStart(reg.size / 4, '0')}`;
+}
+
+/** How much detail the chip explorer shows. */
+export type ReadingLevel = 'basics' | 'depth';
+const LEVEL_KEY = 'hardware-explorer:reading-level';
+
+/** The viewer's last choice, kept in this browser only; Basics when there is none. */
+export function loadReadingLevel(): ReadingLevel {
+  try {
+    return localStorage.getItem(LEVEL_KEY) === 'depth' ? 'depth' : 'basics';
+  } catch {
+    return 'basics';
+  }
+}
+
+export function saveReadingLevel(level: ReadingLevel) {
+  try {
+    localStorage.setItem(LEVEL_KEY, level);
+  } catch {
+    // Private windows can refuse storage; the choice then lasts for this visit only.
+  }
+}

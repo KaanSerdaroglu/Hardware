@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CitationSchema, IdSchema } from './common';
+import { CitationSchema, ContentStatusSchema, IdSchema } from './common';
 
 export const BlockKindSchema = z.enum([
   'core',
@@ -16,6 +16,24 @@ export const BlockKindSchema = z.enum([
 ]);
 
 /**
+ * A datasheet table of what a setting does, e.g. the clock select bits CS02..CS00:
+ * `bits` names the bits from high to low, each row's `value` gives them as 0s and 1s.
+ */
+export const SettingsTableSchema = z
+  .object({
+    /** When the meaning depends on something else, e.g. "Fast PWM mode". */
+    title: z.string().min(1).optional(),
+    bits: z.array(z.string().min(1)).min(1),
+    rows: z
+      .array(z.object({ value: z.string().regex(/^[01]+$/), effect: z.string().min(1) }))
+      .min(1),
+    citation: CitationSchema,
+  })
+  .refine((t) => t.rows.every((r) => r.value.length === t.bits.length), {
+    message: 'every row needs one 0 or 1 per bit',
+  });
+
+/**
  * One field of a register: a single bit such as CS02, or several bits that hold one number,
  * such as TCNT0[7:0]. Reserved bits are listed too, so every bit of a register is explained.
  */
@@ -30,8 +48,18 @@ export const BitSchema = z
     reserved: z.boolean().optional(),
     description: z.string().min(1),
     access: z.enum(['R', 'W', 'RW']),
+    /**
+     * Value after reset, one character per bit from high to low: 0, 1, x (undefined, "N/A" in
+     * the datasheet) or ? (depends on something else, e.g. a fuse; the description explains).
+     */
+    reset: z.string().regex(/^[01x?]+$/),
+    /** What the setting does, when the field (with its neighbours) selects among options. */
+    settings: z.array(SettingsTableSchema).optional(),
   })
-  .refine((b) => b.reserved || b.name, { message: 'a field needs a name unless it is reserved' });
+  .refine((b) => b.reserved || b.name, { message: 'a field needs a name unless it is reserved' })
+  .refine((b) => b.reset.length === b.width, {
+    message: 'reset needs one character per bit of the field',
+  });
 
 export const RegisterSchema = z.object({
   id: IdSchema,
@@ -44,6 +72,12 @@ export const RegisterSchema = z.object({
   size: z.union([z.literal(8), z.literal(16)]),
   block: IdSchema,
   description: z.string().min(1),
+  /** The In depth reading level: a fuller, more technical description. */
+  inDepth: z.object({
+    description: z.string().min(1),
+    /** Sources beyond the register's own `citations`. */
+    citations: z.array(CitationSchema).optional(),
+  }),
   bits: z.array(BitSchema).min(1),
   citations: z.array(CitationSchema).min(1),
 });
@@ -77,6 +111,13 @@ export const BlockSchema = z.object({
   pins: z.array(z.string()),
   layout: BlockLayoutSchema,
   citations: z.array(CitationSchema).min(1),
+  /** The In depth reading level, with its own citations (same text rules as `body`). */
+  inDepth: z.object({
+    body: z.string().min(1),
+    citations: z.array(CitationSchema).min(1),
+  }),
+  /** Review state of the block's texts, both levels and its registers. */
+  status: ContentStatusSchema,
 });
 
 export const ChipModelSchema = z
@@ -195,3 +236,4 @@ export type ChipRegister = z.infer<typeof RegisterSchema>;
 export type ChipBit = z.infer<typeof BitSchema>;
 export type ChipPin = z.infer<typeof PinSchema>;
 export type BlockLayout = z.infer<typeof BlockLayoutSchema>;
+export type SettingsTable = z.infer<typeof SettingsTableSchema>;

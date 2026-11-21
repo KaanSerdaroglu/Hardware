@@ -4,6 +4,8 @@ import type { ChipBlock, ChipIndex, ChipPin } from '../../lib/chips';
 
 type Props = {
   index: ChipIndex;
+  /** Arduino's name for each pin, by package number ("D13", "A0"), shown under the pin name. */
+  arduino?: Map<number, string>;
   selectedBlock: string | null;
   selectedPin: number | null;
   hoveredBlock: string | null;
@@ -98,6 +100,7 @@ function nameLines(name: string, width: number): string[] {
 
 export function ChipDiagram({
   index,
+  arduino,
   selectedBlock,
   selectedPin,
   hoveredBlock,
@@ -176,6 +179,17 @@ export function ChipDiagram({
             >
               {pin.name}
             </text>
+            {arduino?.get(pin.number) && (
+              <text
+                className="chip-pin-arduino"
+                x={lx}
+                y={horizontal ? ly + out * 16 : ly + 15}
+                textAnchor={horizontal ? 'middle' : out > 0 ? 'start' : 'end'}
+                dominantBaseline={horizontal ? (out > 0 ? 'hanging' : 'alphabetic') : 'middle'}
+              >
+                {arduino.get(pin.number)}
+              </text>
+            )}
           </g>
         );
       })}

@@ -27,7 +27,17 @@
           "doc": "demo-mcu",
           "page": 10
         }
-      ]
+      ],
+      "inDepth": {
+        "body": "Pins can also be read while they are outputs [1].",
+        "citations": [
+          {
+            "doc": "demo-mcu",
+            "page": 12
+          }
+        ]
+      },
+      "status": "draft"
     }
   ],
   "registers": [
@@ -45,13 +55,15 @@
           "width": 7,
           "reserved": true,
           "description": "Unused.",
-          "access": "R"
+          "access": "R",
+          "reset": "0000000"
         },
         {
           "bit": 0,
           "name": "DDB0",
           "description": "Direction of PB0",
-          "access": "RW"
+          "access": "RW",
+          "reset": "0"
         }
       ],
       "citations": [
@@ -59,7 +71,10 @@
           "doc": "demo-mcu",
           "page": 11
         }
-      ]
+      ],
+      "inDepth": {
+        "description": "More detail."
+      }
     },
     {
       "id": "portb",
@@ -75,7 +90,8 @@
           "width": 8,
           "name": "PORTB[7:0]",
           "description": "Levels.",
-          "access": "RW"
+          "access": "RW",
+          "reset": "00000000"
         }
       ],
       "citations": [
@@ -83,7 +99,10 @@
           "doc": "demo-mcu",
           "page": 11
         }
-      ]
+      ],
+      "inDepth": {
+        "description": "More detail."
+      }
     }
   ],
   "pins": [

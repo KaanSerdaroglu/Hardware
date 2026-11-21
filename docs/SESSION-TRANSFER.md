@@ -197,7 +197,8 @@ No new packages or downloads. Everything is built from the ATmega328P datasheet 
 project and Arduino's CAD file.
 
 - **Chip model** `content/chips/atmega328p.json`: 17 blocks (CPU core, flash, SRAM, EEPROM, clock,
-  power/sleep/reset, interrupts, ports B/C/D, timers 0/1/2, ADC, USART0, SPI, TWI), 71 registers
+  power/sleep/reset, interrupts, ports B/C/D, timers 0/1/2, ADC, USART0, SPI, TWI; 18 with the
+  analog comparator added in the second round), 71 registers (73 later)
   with every bit explained (reserved bits too), and the 28 pins of the Uno's DIP package. Each
   register cites its description page with the heading as the quote; each block's text cites
   per paragraph, like the cards. Board facts in it (Y2 resonator, RXD/TXD to the 16U2) cite the
@@ -224,11 +225,29 @@ project and Arduino's CAD file.
   Arduino start-up code touch; `chip-page.test.tsx`; schema, checker and lab cases); e2e 13 passed
   (new `chip-explorer.spec.ts`, incl. a phone-width no-sideways-scroll check), Ask e2e skipped.
 
-**For the owner to look at:** the diagram layout and wording on the Mac in light and dark; the
-block texts and bit descriptions against the datasheet (they are plain-language summaries).
-Open question: the brief says "clicking the chip in 3D opens the diagram". Now the first click
-shows the part card (as for every part) and a second click opens the chip; say if the first click
-should open it directly.
+**Second round (after the owner's grilling session, same day).** Decisions: keep the two-click
+open from 3D; two reading levels; settings tables; reset values; Arduino pin labels; analog
+comparator block; review status per block; a pinout view; no Arduino-core text yet.
+
+- **Reading levels** Basics (default) and In depth, a switch in the chip bar remembered per
+  browser (`localStorage`). Every block has an In depth text with its own citations; every
+  register an In depth description. Bit descriptions are shared. Only the chip explorer has
+  levels for now.
+- **Settings tables** for every multi-bit setting (clock selects, WGM, COM, MUX, REFS, ADPS,
+  ADTS, UCSZ, UPM, UMSEL, SPR, TWPS, WDP, SM, CLKPS, EEPM, ISC, ACIS, …), each citing its
+  datasheet table, shown under the field at both levels.
+- **Reset values** per bit, read from the datasheet's "Initial Value" rows; the checker compares
+  them, and access, with the datasheet for every 8-bit register. Registers show the reset byte in
+  hex where it is fixed.
+- **Analog comparator** block (ACSR, DIDR1, pins PD6 and PD7): 18 blocks, 73 registers now.
+- **Arduino pin names** (D13, A0, RESET) under the chip pins, from the CAD nets.
+- **Pinout view**: DIP-28 from the top (datasheet orientation), with port name, Arduino name and
+  functions; Blocks / Pinout switch kept in the URL (`?view=pinout`).
+- **Status**: every block `draft`, covering both levels and its registers.
+- Tests: unit 90, e2e 15 passed (Ask e2e skipped).
+
+**For the owner to look at:** both reading levels against the datasheet (flip a block's `status`
+to `checked` when done); the pinout and diagram on the Mac in light and dark.
 
 ## Phase 3 (Ask): paused on 21 Nov 2026
 

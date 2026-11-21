@@ -7,15 +7,19 @@ import {
   askAboutBlock,
   bitRange,
   bitRows,
+  fieldWidth,
   fieldsHighToLow,
   headerPinsForChipPin,
+  resetHex,
+  resetText,
   type ChipBlock,
   type ChipField,
   type ChipIndex,
   type ChipRegister,
+  type ReadingLevel,
 } from '../../lib/chips';
-import type { Citation } from '../../schemas';
-import { CardBody, Sources } from '../mcu/CardBody';
+import type { Citation, SettingsTable } from '../../schemas';
+import { CardBody, CiteLink, Sources } from '../mcu/CardBody';
 
 type OpenCitation = (citation: Citation) => void;
 
@@ -105,6 +109,7 @@ export function ChipOverview({ index }: { index: ChipIndex }) {
 export function BlockPanel({
   index,
   block,
+  level,
   onSelectRegister,
   onSelectPin,
   onOpenCitation,
@@ -112,6 +117,7 @@ export function BlockPanel({
 }: {
   index: ChipIndex;
   block: ChipBlock;
+  level: ReadingLevel;
   onSelectRegister: (id: string) => void;
   onSelectPin: (number: number) => void;
   onOpenCitation: OpenCitation;
@@ -166,7 +172,15 @@ export function BlockPanel({
         </section>
       )}
 
-      <CardBody body={block.body} citations={block.citations} onOpenCitation={onOpenCitation} />
+      {level === 'depth' ? (
+        <CardBody
+          body={block.inDepth.body}
+          citations={block.inDepth.citations}
+          onOpenCitation={onOpenCitation}
+        />
+      ) : (
+        <CardBody body={block.body} citations={block.citations} onOpenCitation={onOpenCitation} />
+      )}
 
       <p className="ask-about">
         <Link
@@ -181,6 +195,77 @@ export function BlockPanel({
         Clear selection
       </button>
     </article>
+  );
+}
+
+/** What each combination of a setting's bits does, laid out like the datasheet's table. */
+function SettingsTableView({
+  table,
+  onOpenCitation,
+}: {
+  table: SettingsTable;
+  onOpenCitation: OpenCitation;
+}) {
+  const c = table.citation;
+  return (
+    <table className="settings-table">
+      <caption>
+        {table.title && <span className="settings-title">{table.title}</span>}
+        <CiteLink citation={c} n={0} marker={false} onOpenCitation={onOpenCitation}>
+          {c.section ?? 'Datasheet table'}, page {c.page}
+        </CiteLink>
+      </caption>
+      <thead>
+        <tr>
+          {table.bits.map((b) => (
+            <th key={b} scope="col" className="mono">
+              {b}
+            </th>
+          ))}
+          <th scope="col">Effect</th>
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((r) => (
+          <tr key={r.value}>
+            {[...r.value].map((v, i) => (
+              <td key={i} className="mono settings-bit">
+                {v}
+              </td>
+            ))}
+            <td>{r.effect}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Two or more buttons that work as one switch, e.g. Basics / In depth. */
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="segmented" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -214,7 +299,13 @@ function BitStrip({
               style={{ gridColumn: `span ${cell.span}` }}
               onClick={() => onPick(cell.field)}
             >
-              {cell.field.reserved ? '–' : cell.field.name}
+              <span className="bit-cell-name">{cell.field.reserved ? '–' : cell.field.name}</span>
+              <span className="bit-cell-reset">
+                {resetText(cell.field).slice(
+                  fieldWidth(cell.field) - 1 - (cell.hi - cell.field.bit),
+                  fieldWidth(cell.field) - 1 - (cell.hi - cell.field.bit) + cell.span,
+                )}
+              </span>
             </button>
           ))}
         </div>
@@ -226,11 +317,13 @@ function BitStrip({
 export function RegisterView({
   index,
   reg,
+  level,
   onBack,
   onOpenCitation,
 }: {
   index: ChipIndex;
   reg: ChipRegister;
+  level: ReadingLevel;
   onBack: () => void;
   onOpenCitation: OpenCitation;
 }) {
@@ -238,6 +331,9 @@ export function RegisterView({
   const [field, setField] = useState<ChipField | null>(null);
   const rowRefs = useRef(new Map<ChipField, HTMLLIElement>());
   const { data, io } = addressesOf(reg);
+  const reset = resetHex(reg);
+  const depth = level === 'depth';
+  const sources = depth ? [...reg.citations, ...(reg.inDepth.citations ?? [])] : reg.citations;
 
   const pick = (f: ChipField) => {
     setField(f);
@@ -270,10 +366,12 @@ export function RegisterView({
         )}
         <dt>Size</dt>
         <dd>{reg.size} bits</dd>
+        <dt>After reset</dt>
+        <dd className={reset ? 'mono' : undefined}>{reset ?? 'See the bits below'}</dd>
       </dl>
 
       <div className="part-body">
-        <p>{reg.description}</p>
+        <p>{depth ? reg.inDepth.description : reg.description}</p>
       </div>
 
       <BitStrip reg={reg} field={field} onPick={pick} />
@@ -297,15 +395,20 @@ export function RegisterView({
                   {(f.width ?? 1) > 1 ? 'Bits' : 'Bit'} {bitRange(f)}
                 </span>
                 <span className="mono bit-name">{f.reserved ? 'Reserved' : f.name}</span>
-                <span className="bit-access">{accessLabel(f)}</span>
+                <span className="bit-access">
+                  {accessLabel(f)}, resets to <span className="mono">{resetText(f)}</span>
+                </span>
               </p>
               <p className="bit-description">{f.description}</p>
+              {f.settings?.map((t, i) => (
+                <SettingsTableView key={i} table={t} onOpenCitation={onOpenCitation} />
+              ))}
             </li>
           ))}
         </ol>
       </section>
 
-      <Sources citations={reg.citations} onOpenCitation={onOpenCitation} />
+      <Sources citations={sources} onOpenCitation={onOpenCitation} />
 
       <button type="button" className="text-button" onClick={onBack}>
         Back to {block?.name ?? 'the block'}

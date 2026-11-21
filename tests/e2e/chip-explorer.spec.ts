@@ -28,7 +28,7 @@ test.describe('chip explorer', () => {
     await page.mouse.click(pos!.x, pos!.y);
     await expect(page).toHaveURL(/#\/mcu\/chip\/atmega328p$/);
     await expect(page.getByRole('heading', { name: 'Inside the ATmega328P' })).toBeVisible();
-    await expect(page.locator('.chip-block')).toHaveCount(17);
+    await expect(page.locator('.chip-block')).toHaveCount(18);
   });
 
   test('walks from a block to a register to a bit', async ({ page }) => {
@@ -96,5 +96,30 @@ test.describe('chip explorer', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+  test('remembers the reading level after a reload', async ({ page }) => {
+    await page.goto('/#/mcu/chip/atmega328p?block=adc');
+    const card = page.getByRole('complementary', { name: 'Selected block' });
+    await expect(card.getByText(/turns a voltage into a 10-bit number/)).toBeVisible();
+    await page.getByRole('button', { name: 'In depth' }).click();
+    await expect(card.getByText(/between 50 and 200\skHz/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'In depth' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(card.getByText(/between 50 and 200\skHz/)).toBeVisible();
+  });
+
+  test('shows the pinout and opens a pin from it', async ({ page }) => {
+    await page.goto('/#/mcu/chip/atmega328p?block=usart0');
+    await page.getByRole('button', { name: 'Pinout' }).click();
+    await expect(page.locator('.pinout-pin')).toHaveCount(28);
+    // The USART's pins are lit: RXD and TXD on D0 and D1.
+    await expect(page.locator('.pinout-pin[data-pin="2"]')).toHaveClass(/lit/);
+    await page.locator('.pinout-pin[data-pin="2"] .pinout-name').click();
+    const card = page.getByRole('complementary', { name: 'Selected block' });
+    await expect(card.getByRole('heading', { level: 2, name: 'PD0' })).toBeVisible();
+    await expect(page).toHaveURL(/pin=2&view=pinout/);
   });
 });
