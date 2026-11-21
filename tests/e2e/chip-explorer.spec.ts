@@ -79,13 +79,14 @@ test.describe('chip explorer', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'D13' })).toBeVisible();
   });
 
-  test('prefills Ask from a block', async ({ page }) => {
+  test('keeps Ask hidden while it is paused', async ({ page }) => {
     await page.goto('/#/mcu/chip/atmega328p?block=usart0');
-    await page.getByRole('link', { name: 'Ask about this block' }).click();
-    await expect(page).toHaveURL(/#\/ask\?q=/);
-    await expect(page.getByRole('searchbox')).toHaveValue(
-      'What does the USART0 in the ATmega328P do?',
-    );
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
+      'Microcontroller lab',
+      'Logic lab',
+      'Tours',
+    ]);
+    await expect(page.getByRole('link', { name: 'Ask about this block' })).toHaveCount(0);
   });
 
   test('keeps the page from scrolling sideways on a phone', async ({ page }) => {

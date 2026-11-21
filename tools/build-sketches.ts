@@ -34,6 +34,33 @@ const env = {
   ARDUINO_UPDATER_ENABLE_NOTIFICATION: 'false',
 };
 const sha256 = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
+/**
+ * Compiled with -Og instead of Arduino's usual -Os, and without link-time optimisation, so each
+ * line of a sketch keeps its own instructions and line-by-line stepping follows the source.
+ * Every build starts clean, so a cached core built with other flags can't change the result.
+ */
+const STEP_FLAGS = '-Og -fno-lto';
+const BUILD_PROPERTIES = [
+  'compiler.c.extra_flags',
+  'compiler.cpp.extra_flags',
+  'compiler.c.elf.extra_flags',
+].flatMap((key) => ['--build-property', `${key}=${STEP_FLAGS}`]);
+const objdump = () => {
+  const tools = join(home, 'data', 'packages', 'arduino', 'tools', 'avr-gcc');
+  const version = readdirSync(tools)[0];
+  return join(tools, version!, 'bin', 'avr-objdump');
+};
+
+/** [byte address, line] for every line-table row of the sketch's own .ino, from the .elf. */
+function lineMap(elf: string, ino: string): [number, number][] {
+  const table = execFileSync(objdump(), ['--dwarf=decodedline', elf], { encoding: 'utf8' });
+  const rows = new Map<number, number>();
+  for (const line of table.split('\n')) {
+    const m = /^(\S+)\s+(\d+)\s+(0x[0-9a-f]+)/.exec(line.trim());
+    if (m && m[1] === ino) rows.set(parseInt(m[3]!, 16), Number(m[2]));
+  }
+  return [...rows].sort((a, b) => a[0] - b[0]);
+}
 const run = (...args: string[]) => execFileSync(cli, args, { env, encoding: 'utf8' });
 
 if (!existsSync(cli)) {
@@ -53,6 +80,7 @@ const cores = JSON.parse(run('core', 'list', '--format', 'json')) as {
 const avr = cores.platforms?.find((p) => p.id === 'arduino:avr');
 const manifest: SketchManifest = {
   fqbn: FQBN,
+  flags: STEP_FLAGS,
   arduinoCli: cliVersion,
   core: `arduino:avr@${avr?.installed_version ?? 'unknown'}`,
   sketches: [],
@@ -62,7 +90,18 @@ for (const id of readdirSync(sketchesDir).sort()) {
   const source = join(sketchesDir, id, `${id}.ino`);
   if (!existsSync(source)) continue;
   const build = mkdtempSync(join(tmpdir(), `build-${id}-`));
-  run('compile', '--fqbn', FQBN, '--output-dir', build, '--warnings', 'all', join(sketchesDir, id));
+  run(
+    'compile',
+    '--clean',
+    '--fqbn',
+    FQBN,
+    '--output-dir',
+    build,
+    '--warnings',
+    'all',
+    ...BUILD_PROPERTIES,
+    join(sketchesDir, id),
+  );
   const hex = readFileSync(join(build, `${id}.ino.hex`));
   writeFileSync(join(outDir, `${id}.hex`), hex);
   manifest.sketches.push({
@@ -71,6 +110,7 @@ for (const id of readdirSync(sketchesDir).sort()) {
     sha256: sha256(hex),
     sourceSha256: sha256(readFileSync(source)),
     bytes: hexDataBytes(hex.toString('utf8')),
+    lines: lineMap(join(build, `${id}.ino.elf`), `${id}.ino`),
   });
   console.log(`${id}: ${manifest.sketches.at(-1)!.bytes} bytes`);
 }
@@ -84,7 +124,9 @@ if (check) {
       ? [`${s.id}: not in the committed manifest`]
       : c.sha256 !== s.sha256
         ? [`${s.id}: rebuilt .hex differs from the committed one`]
-        : [];
+        : JSON.stringify(c.lines) !== JSON.stringify(s.lines)
+          ? [`${s.id}: rebuilt line map differs from the committed one`]
+          : [];
   });
   if (committed.core !== manifest.core || committed.arduinoCli !== manifest.arduinoCli)
     problems.push(

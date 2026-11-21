@@ -1,4 +1,4 @@
-import type { TracedRegister, UnoFrame } from './uno';
+import type { TracedRegister, UnoFrame } from './constants';
 
 /** Simulation speed: a multiple of real time, or as fast as the computer can go. */
 export type Speed = 1 | 0.1 | 0.01 | 'max';
@@ -15,7 +15,14 @@ export type ToWorker =
   | { type: 'analog'; channel: number; volts: number }
   | { type: 'input'; pin: string; level: boolean | undefined }
   /** Stop at the next of these events (vector names, e.g. "TIMER0_OVF"); [] disarms. */
-  | { type: 'pauseOn'; events: string[] };
+  | { type: 'pauseOn'; events: string[] }
+  /** The demo's line table, [byte address, line]; [] for programs without one. */
+  | { type: 'lines'; rows: [number, number][] }
+  /** Run until the sketch reaches its next line. */
+  | { type: 'stepLine' }
+  /** Run until the sketch next reaches this line. */
+  | { type: 'runToLine'; line: number }
+  | { type: 'breakpoints'; lines: number[] };
 
 /** Messages from the simulator worker to the page. */
 export type FromWorker =

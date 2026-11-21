@@ -1,0 +1,184 @@
+{
+  "id": "hello-serial",
+  "title": "Hello Serial",
+  "lab": "mcu",
+  "board": "arduino-uno",
+  "sketch": "serial-hello",
+  "order": 4,
+  "status": "draft",
+  "summary": "Follow the Serial demo line by line: how Serial.begin() sets up USART0, and how each character leaves and arrives.",
+  "related": {
+    "blocks": ["usart0"]
+  },
+  "steps": [
+    {
+      "id": "pins",
+      "title": "Pins 0 and 1",
+      "body": "This tour follows the Serial demo line by line. On the Uno, pins 0 and 1 are the serial pins [1]: RXD and TXD of the chip's USART0 [2].\n\nThey also go to the ATmega16U2, which passes the data to and from USB [3].",
+      "citations": [
+        {
+          "doc": "arduino-uno-rev3-pinout",
+          "page": 1,
+          "section": "Pinout",
+          "quote": "D1/TX D0/RX"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 97,
+          "section": "Table 14-9 Port D Pins Alternate Functions",
+          "quote": "PD0 RXD (USART Input Pin)"
+        },
+        {
+          "doc": "arduino-uno-rev3-schematic",
+          "page": 1,
+          "section": "RN4, U3",
+          "quote": "M8RXD"
+        }
+      ],
+      "actions": [
+        {
+          "type": "load",
+          "fresh": true
+        },
+        {
+          "type": "board",
+          "pin": "IOL.1",
+          "view": "angled"
+        },
+        {
+          "type": "tab",
+          "tab": "code"
+        }
+      ]
+    },
+    {
+      "id": "baud",
+      "title": "Serial.begin(9600)",
+      "body": "begin() works out the baud rate divider. It tries double speed first: (16,000,000 / 4 / 9600 − 1) / 2 = 207, with U2X0 set [1].\n\nU2X0 halves the divider from 16 to 8, which doubles the speed for the same UBRR0 [2].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/HardwareSerial.cpp",
+          "lines": [117, 136],
+          "quote": "uint16_t baud_setting = (F_CPU / 4 / baud - 1) / 2;"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 201,
+          "section": "20.11.2 UCSRnA",
+          "quote": "Writing this bit to one will reduce the divisor of the baud rate divider from 16 to 8"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 10
+        },
+        {
+          "type": "chip",
+          "register": "ubrr0"
+        }
+      ]
+    },
+    {
+      "id": "enable",
+      "title": "Receiver and transmitter on",
+      "body": "Then begin() sets RXEN0 and TXEN0, and RXCIE0 so every received byte raises an interrupt [1].\n\nWith RXEN0 and TXEN0 set, the USART takes over pins 0 and 1 [2].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/HardwareSerial.cpp",
+          "lines": [146, 148],
+          "quote": "sbi(*_ucsrb, TXEN0);"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 202,
+          "section": "20.11.3 UCSRnB",
+          "quote": "Writing this bit to one enables the USART Receiver"
+        }
+      ],
+      "actions": [
+        {
+          "type": "chip",
+          "register": "ucsr0b"
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "title": "Sending a line",
+      "body": "println() hands each character to write(), which puts it into UDR0, or into a buffer while the USART is still busy [1].\n\nEach byte leaves on TXD as a frame: a start bit, the data bits from the least significant, and a stop bit [2]. The logic analyser shows them on D1.",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/HardwareSerial.cpp",
+          "lines": [225, 242],
+          "quote": "*_udr = c;"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 183,
+          "section": "20.4 Frame Formats",
+          "quote": "A frame starts with the start bit followed by the least significant data bit"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 11
+        },
+        {
+          "type": "tab",
+          "tab": "analyser",
+          "watch": ["D1", "D0"]
+        }
+      ]
+    },
+    {
+      "id": "listen",
+      "title": "Your turn",
+      "body": "loop() keeps asking Serial.available(). A byte you send arrives on RXD, the receive interrupt copies it from UDR0 into a buffer, and Serial.read() takes it out [1].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/HardwareSerial_private.h",
+          "lines": [101, 114],
+          "quote": "unsigned char c = *_udr;"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run"
+        },
+        {
+          "type": "tab",
+          "tab": "serial"
+        }
+      ],
+      "wait": {
+        "kind": "send",
+        "prompt": "Type a word in the serial monitor and press Enter."
+      }
+    },
+    {
+      "id": "echo",
+      "title": "The echo",
+      "body": "When Enter arrives, the sketch sends the line back. Every byte you sent raised the USART's receive-complete interrupt, USART_RX [1]; the Events tab counts them.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 74,
+          "section": "Table 12-6 Interrupt Vectors",
+          "quote": "0x0024 USART_RX USART Rx Complete"
+        }
+      ],
+      "actions": [
+        {
+          "type": "tab",
+          "tab": "events"
+        }
+      ]
+    }
+  ]
+}

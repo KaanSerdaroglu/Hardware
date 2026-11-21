@@ -19,6 +19,7 @@ const frame = (patch: Partial<UnoFrame> = {}): UnoFrame => ({
   entered: {},
   edges: {},
   pausedOn: null,
+  line: null,
   ...patch,
 });
 
@@ -84,7 +85,13 @@ describe('Simulation session and run bar', () => {
       fireEvent.change(input, { target: { files: [file] } });
       await new Promise((r) => setTimeout(r, 0));
     });
-    expect(worker.sent.map((m) => m.type)).toEqual(['load', 'speed', 'run']);
+    expect(worker.sent.map((m) => m.type)).toEqual([
+      'load',
+      'lines',
+      'breakpoints',
+      'speed',
+      'run',
+    ]);
     act(() => worker.emit({ type: 'frame', frame: frame({ serialOut: 'Hi\n' }), running: true }));
     expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled();
     expect(screen.getByText('12.5 ms')).toBeInTheDocument();
@@ -105,7 +112,7 @@ describe('Simulation session and run bar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     fireEvent.click(screen.getByRole('button', { name: '+1 ms' }));
     fireEvent.click(screen.getByRole('button', { name: '0.01×' }));
-    expect(worker.sent.slice(3)).toEqual([
+    expect(worker.sent.slice(5)).toEqual([
       { type: 'serial', text: 'ping\n' },
       { type: 'pause' },
       { type: 'step', unit: 'ms' },

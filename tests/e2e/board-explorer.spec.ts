@@ -8,6 +8,8 @@ type Api = {
 
 test.describe('board explorer', () => {
   test.beforeEach(async ({ page }) => {
+    // A returning visitor: no welcome card.
+    await page.addInitScript(() => localStorage.setItem('hardware-explorer:welcomed', 'yes'));
     await page.goto('/#/mcu');
     await expect(page.locator('.viewport canvas')).toBeVisible();
     await page.waitForFunction(

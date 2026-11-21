@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
 
 /** Keys that describe the simulation rather than the selection, so a new selection keeps them. */
-const KEEP = ['sketch'] as const;
+const KEEP = ['sketch', 'tour', 'step'] as const;
 
 /** `next` plus the simulation keys of `prev`: a new selection that doesn't stop the demo. */
 export function keepSim(prev: URLSearchParams, next: Record<string, string>): URLSearchParams {
@@ -13,12 +13,16 @@ export function keepSim(prev: URLSearchParams, next: Record<string, string>): UR
   return out;
 }
 
-/** Adds the running demo to a link inside the lab: "/mcu/chip/atmega328p" → "…?sketch=blink". */
+/**
+ * Adds the running demo and the open tour to a link inside the lab:
+ * "/mcu/chip/atmega328p" → "…?sketch=blink&tour=blink&step=3".
+ */
 export function useSimLink() {
   const [params] = useSearchParams();
-  const sketch = params.get('sketch');
   return (path: string) => {
-    if (!sketch) return path;
-    return `${path}${path.includes('?') ? '&' : '?'}sketch=${encodeURIComponent(sketch)}`;
+    const [base, query = ''] = path.split('?');
+    const next = keepSim(params, Object.fromEntries(new URLSearchParams(query)));
+    const q = next.toString();
+    return q ? `${base}?${q}` : base!;
   };
 }

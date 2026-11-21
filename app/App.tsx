@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { HomePage } from './routes/HomePage';
 import { LogicLabPage } from './routes/LogicLabPage';
 import { NotFoundPage } from './routes/NotFoundPage';
+import { ToursPage } from './routes/ToursPage';
 
 const AskPage = lazy(() => import('./routes/AskPage').then((m) => ({ default: m.AskPage })));
 const McuLabPage = lazy(() =>
@@ -32,6 +33,7 @@ export function App() {
             </Suspense>
           }
         />
+        <Route path="tours" element={<ToursPage />} />
         <Route path="logic/*" element={<LogicLabPage />} />
         <Route
           path="ask"

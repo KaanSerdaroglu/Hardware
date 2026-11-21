@@ -41,7 +41,7 @@ describe('Chip explorer', () => {
     expect(screen.getByRole('heading', { name: 'Inside the ATmega328P' })).toBeInTheDocument();
   });
 
-  it('opens a block from the diagram, with its registers, pins, sources and Ask link', () => {
+  it('opens a block from the diagram, with its registers, pins, sources and tour link', () => {
     const { container } = renderChip();
     fireEvent.click(container.querySelector('[data-block="timer0"]')!);
     expect(screen.getByTestId('location')).toHaveTextContent('/mcu/chip/atmega328p?block=timer0');
@@ -49,9 +49,11 @@ describe('Chip explorer', () => {
     expect(within(card()).getByRole('button', { name: /TCCR0A/ })).toBeInTheDocument();
     expect(within(card()).getByRole('button', { name: 'PD6, pin 12' })).toBeInTheDocument();
     expect(within(card()).getByRole('region', { name: 'Sources' })).toBeInTheDocument();
-    expect(within(card()).getByRole('link', { name: 'Ask about this block' })).toHaveAttribute(
+    // Ask is paused, so its link is hidden; the related tour is offered instead.
+    expect(within(card()).queryByRole('link', { name: 'Ask about this block' })).toBeNull();
+    expect(within(card()).getByRole('link', { name: 'Take the Fade tour' })).toHaveAttribute(
       'href',
-      `/ask?q=${encodeURIComponent('What does the Timer/Counter0 in the ATmega328P do?')}`,
+      '/mcu?tour=fade&step=1',
     );
     // The block and its pins are marked on the diagram.
     expect(container.querySelector('[data-block="timer0"]')).toHaveClass('selected');

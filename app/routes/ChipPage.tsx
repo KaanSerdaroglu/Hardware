@@ -11,6 +11,8 @@ import {
 import { Segmented } from '../components/Segmented';
 import { ChipPinout } from '../components/chip/ChipPinout';
 import { RunBar } from '../components/sim/RunBar';
+import { TourPanel } from '../components/tour/TourPanel';
+import { useTour } from '../components/tour/tourContext';
 import { SimStrip } from '../components/sim/SimStrip';
 import { useSimPins, useSimStatus, useSimTrace } from '../components/sim/simContext';
 import { unoBoard } from '../lib/board';
@@ -46,6 +48,7 @@ export function ChipPage() {
   const [citation, setCitation] = useState<Citation | null>(null);
   const [level, setLevel] = useState<ReadingLevel>(loadReadingLevel);
   const simLink = useSimLink();
+  const tour = useTour();
   const levels = useSimPins();
   const trace = useSimTrace();
   const { source } = useSimStatus();
@@ -199,7 +202,9 @@ export function ChipPage() {
       </div>
 
       <aside className="workbench-card" aria-label="Selected block" aria-live="polite">
-        {pin ? (
+        {tour ? (
+          <TourPanel onOpenCitation={setCitation} />
+        ) : pin ? (
           <ChipPinPanel
             index={index}
             pinNumber={pin.number}

@@ -21,11 +21,16 @@ import {
   type BoardGeometry,
   type ChipModel,
   type ChipRegister,
+  type AnyCitation,
   type Citation,
+  CodeSourceSchema,
+  isCodeCitation,
   type DatasheetRegistry,
   type PartCardMeta,
   type Tour,
 } from '../../app/schemas';
+import { keep } from '../../app/lib/quoteMatch';
+import { vectorByName } from '../../app/lib/sim/vectors';
 import { quoteOnPage, type DatasheetText } from './datasheet-text';
 
 export type ContentReport = {
@@ -159,6 +164,43 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
           );
       }
     });
+  };
+  // Code sources (Arduino's core), and their files on disk when installed.
+  const codeSourcesPath = join(root, 'code-sources.json');
+  const codeSources = new Map<string, z.infer<typeof CodeSourceSchema>>();
+  if (existsSync(codeSourcesPath)) {
+    const parsed = CodeSourceSchema.array().safeParse(
+      JSON.parse(readFileSync(codeSourcesPath, 'utf8')),
+    );
+    if (parsed.success) for (const c of parsed.data) codeSources.set(c.id, c);
+    else errors.push(...formatIssues('code-sources.json', parsed.error));
+  }
+  /** Datasheet pages and source lines alike. */
+  const checkAnyCitations = (file: string, where: string, citations: AnyCitation[]) => {
+    const pages: Citation[] = [];
+    citations.forEach((c, i) => {
+      if (!isCodeCitation(c)) return pages.push(c);
+      const at = `${file}: ${where}citations.${i}`;
+      const source = codeSources.get(c.source);
+      if (!source) return errors.push(`${at}: unknown code source "${c.source}"`);
+      if (c.lines[1] < c.lines[0]) return errors.push(`${at}: lines run backwards`);
+      const dir = join(root, '..', source.local);
+      if (!existsSync(dir)) return; // not installed here: nothing to compare with
+      const path = join(dir, c.file);
+      if (!existsSync(path))
+        return errors.push(`${at}: ${c.file} is not in ${source.title} ${source.version}`);
+      const lines = readFileSync(path, 'utf8').split('\n');
+      if (c.lines[1] > lines.length)
+        return errors.push(`${at}: ${c.file} has only ${lines.length} lines`);
+      if (
+        c.quote &&
+        !keep(lines.slice(c.lines[0] - 1, c.lines[1]).join(' ')).includes(keep(c.quote))
+      )
+        errors.push(
+          `${at}: quote not found in ${c.file} lines ${c.lines[0]}-${c.lines[1]}: "${c.quote}"`,
+        );
+    });
+    checkCitations(file, where, pages);
   };
   const textCache = new Map<string, DatasheetText | undefined>();
   const textOf = (id: string) => {
@@ -415,7 +457,7 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
     const meta = parsed.data;
     sketchCount++;
     if (meta.id !== id) errors.push(`${where}/meta.json: id must be "${id}"`);
-    checkCitations(`${where}/meta.json`, '', meta.citations);
+    checkAnyCitations(`${where}/meta.json`, '', meta.citations);
     for (const part of meta.parts)
       if (boardPinLabels.size && !boardPinLabels.has(part.pin))
         errors.push(`${where}/meta.json: no header pin "${part.pin}" on the board`);
@@ -448,19 +490,56 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
       lessons++;
       if (basename(file, '.json') !== tour.id)
         errors.push(`${rel(file)}: file name must match id "${tour.id}"`);
-      tour.steps.forEach((step, i) =>
-        step.actions.forEach((a, j) => {
-          const at = `${rel(file)}: steps.${i}.actions.${j}`;
-          if (a.type === 'select-part' && !parts.has(a.part))
-            errors.push(`${at}: unknown part "${a.part}"`);
-          if (a.type === 'open-chip' && !chips.has(a.chip))
-            errors.push(`${at}: unknown chip "${a.chip}"`);
-          if (a.type === 'open-block' && !blockIds.has(a.block))
-            errors.push(`${at}: unknown block "${a.block}"`);
-          if (a.type === 'watch-register' && !registerIds.has(a.register))
-            errors.push(`${at}: unknown register "${a.register}"`);
-        }),
+      const where = rel(file);
+      const sketchBuild = tour.sketch
+        ? sketchManifest?.sketches.find((x) => x.id === tour.sketch)
+        : undefined;
+      if (tour.sketch && !sketchIds.includes(tour.sketch))
+        errors.push(`${where}: unknown sketch "${tour.sketch}"`);
+      const stoppable = new Set(sketchBuild?.lines.map(([, line]) => line) ?? []);
+      const groupIds = new Set([...boards.values()].flatMap((b) => b.groups.map((g) => g.id)));
+      const headerPins = new Set(
+        [...boards.values()].flatMap((b) =>
+          Object.entries(b.headers ?? {}).flatMap(([r, labels]) =>
+            labels.map((_, i) => `${r}.${i + 1}`),
+          ),
+        ),
       );
+      for (const p of tour.related.parts)
+        if (!groupIds.has(p)) errors.push(`${where}: related part "${p}" is not on the board`);
+      for (const b of tour.related.blocks)
+        if (!blockIds.has(b)) errors.push(`${where}: related block "${b}" is not in a chip`);
+      tour.steps.forEach((step, i) => {
+        const at = `${where}: steps.${i}`;
+        checkAnyCitations(where, `steps.${i}.`, step.citations);
+        checkBody(`${where}: step ${step.id}`, step.body, step.citations.length);
+        if (step.wait?.pin && !boardPinLabels.has(step.wait.pin))
+          errors.push(`${at}.wait: no header pin "${step.wait.pin}"`);
+        step.actions.forEach((a, j) => {
+          const act = `${at}.actions.${j}`;
+          if (a.type === 'board') {
+            if (a.part && !groupIds.has(a.part)) errors.push(`${act}: unknown part "${a.part}"`);
+            if (a.pin && !headerPins.has(a.pin))
+              errors.push(`${act}: unknown header pin "${a.pin}"`);
+          }
+          if (a.type === 'chip') {
+            if (a.block && !blockIds.has(a.block))
+              errors.push(`${act}: unknown block "${a.block}"`);
+            if (a.register && !registerIds.has(a.register))
+              errors.push(`${act}: unknown register "${a.register}"`);
+          }
+          if (a.type === 'run-to-line' && sketchBuild && !stoppable.has(a.line))
+            errors.push(
+              `${act}: line ${a.line} of ${tour.sketch}.ino is not a line the chip stops on`,
+            );
+          if (a.type === 'run-until' && !vectorByName.has(a.event))
+            errors.push(`${act}: unknown interrupt "${a.event}"`);
+          if ((a.type === 'load' || a.type.startsWith('run')) && !tour.sketch)
+            errors.push(`${act}: the tour has no sketch to run`);
+          for (const pin of a.type === 'tab' ? (a.watch ?? []) : [])
+            if (!boardPinLabels.has(pin)) errors.push(`${act}: no header pin "${pin}"`);
+        });
+      });
     } catch (e) {
       errors.push(`${rel(file)}: ${(e as Error).message}`);
     }

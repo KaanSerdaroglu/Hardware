@@ -1,8 +1,18 @@
-import { Component, Suspense, lazy, useCallback, useRef, useState, type ReactNode } from 'react';
+import {
+  Component,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { chipPinShortName, connectionsOf, type BoardModel } from '../../lib/board';
 import { BoardDrawing } from '../board/BoardDrawing';
 import type { LiveSource } from '../board/three/live-context';
 import { PartsTray } from '../sim/PartsTray';
+import { BOARD_VIEW_EVENT } from '../tour/TourProvider';
 import type { BoardSceneHandle } from '../board/three/BoardScene';
 
 const BoardScene = lazy(() =>
@@ -69,6 +79,16 @@ export function BoardViewport({
   live = null,
 }: Props) {
   const scene = useRef<BoardSceneHandle>(null);
+  // Tours turn the camera with an event, since the scene loads on its own.
+  useEffect(() => {
+    const onView = (e: Event) => {
+      const view = (e as CustomEvent<string>).detail;
+      if (view === 'top') scene.current?.topView();
+      else scene.current?.resetView();
+    };
+    window.addEventListener(BOARD_VIEW_EVENT, onView);
+    return () => window.removeEventListener(BOARD_VIEW_EVENT, onView);
+  }, []);
   const [tip, setTip] = useState<Tip | null>(null);
 
   const handleHover = useCallback(

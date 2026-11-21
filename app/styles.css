@@ -167,6 +167,9 @@ code,
   border-bottom-color: var(--gold);
 }
 
+.app-main:focus {
+  outline: none;
+}
 .app-main {
   flex: 1;
   min-height: 0;
@@ -1524,6 +1527,165 @@ a.home-lab:hover h2 {
 .pinout-level.high,
 .pinout-level.pwm {
   fill: #f0c25a;
+}
+
+/* Tours: the tour panel, the tours page and the welcome card */
+
+.tour-panel h2:focus {
+  outline: none;
+}
+.tour-panel h2:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.tour-progress {
+  height: 4px;
+  margin-top: var(--space-3);
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.tour-progress span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.tour-status {
+  min-height: 1.4em;
+  margin: var(--space-3) 0;
+  color: var(--gold-ink);
+  font-weight: 700;
+  font-size: var(--step--1);
+}
+.tour-controls {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.tour-controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.button-primary {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.tour-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--step--1);
+}
+.take-tour {
+  margin: 0 0 var(--space-4);
+}
+.welcome-card p {
+  color: var(--ink);
+}
+
+.tours-page {
+  max-width: 46rem;
+}
+.tours-intro {
+  color: var(--ink-muted);
+  font-size: var(--step-1);
+}
+.tour-list {
+  margin: var(--space-5) 0;
+  padding: 0;
+  list-style: none;
+}
+.tour-list li {
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--line);
+}
+.tour-list h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--step-2);
+}
+.tour-list p {
+  margin: 0 0 var(--space-1);
+}
+.tour-suggest {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.tour-suggest h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--step-1);
+}
+
+/* Code tab: line-by-line stepping */
+
+.code-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+  font-size: var(--step--1);
+}
+.code-lines {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-1) 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font-size: var(--step--1);
+  line-height: 1.55;
+}
+.code-lines li {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  border-left: 3px solid transparent;
+}
+.code-lines li.current {
+  border-left-color: var(--gold);
+  background: var(--gold-wash);
+}
+.code-gutter {
+  padding: 0 var(--space-2) 0 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 11px;
+  text-align: right;
+}
+button.code-gutter {
+  cursor: pointer;
+}
+button.code-gutter:hover {
+  color: var(--ink);
+}
+.code-lines li.breakpoint .code-gutter {
+  color: var(--paper);
+  background: #b4361f;
+  border-radius: 0 9px 9px 0;
+}
+.code-text {
+  padding-right: var(--space-3);
+  white-space: pre-wrap;
+}
+.line-did {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gold-wash) 60%, var(--paper));
+  font-size: var(--step--1);
+}
+.line-did h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--step--1);
+}
+.line-did ul {
+  margin: 0;
+  padding-left: var(--space-4);
 }
 
 /* Live tracer: block states, changed bits, events, logic analyser */

@@ -1,5 +1,5 @@
 import type { ChipIndex } from '../../lib/chips';
-import type { PinFrame } from '../../lib/sim/uno';
+import type { PinFrame } from '../../lib/sim/constants';
 import { levelText } from './levels';
 
 type Props = {

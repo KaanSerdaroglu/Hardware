@@ -6,3 +6,6 @@ test-results
 public/generated
 content/**/*.md
 content/boards/**/board.json
+
+# Written by npm run build:sketches
+content/sketches/manifest.json

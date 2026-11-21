@@ -4,18 +4,23 @@
   "lab": "mcu",
   "board": "demo-board",
   "summary": "A two-step tour used by the tests.",
+  "order": 1,
+  "status": "draft",
+  "related": { "blocks": ["port-b"] },
   "steps": [
     {
       "id": "intro",
       "title": "The chip",
-      "body": "This is the chip.",
-      "actions": [{ "type": "select-part", "part": "demo-mcu" }]
+      "body": "This is the chip [1].",
+      "citations": [{ "doc": "demo-mcu", "page": 1 }],
+      "actions": []
     },
     {
       "id": "port",
       "title": "Port B",
-      "body": "Its pins live here.",
-      "actions": [{ "type": "open-block", "block": "port-b" }]
+      "body": "Its pins live here [1].",
+      "citations": [{ "doc": "demo-mcu", "page": 10 }],
+      "actions": [{ "type": "chip", "block": "port-b" }]
     }
   ]
 }

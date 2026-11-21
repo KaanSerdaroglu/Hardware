@@ -1,6 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 import { HISTORY_MS, waveStats, type WaveSlice } from '../../lib/sim/trace';
-import { CLOCK_HZ } from '../../lib/sim/uno';
+import { CLOCK_HZ } from '../../lib/sim/constants';
 import { formatSimTime } from '../../lib/sim/format';
 import { arduinoLabelOf } from '../../lib/sim/unoPins';
 import { Segmented } from '../Segmented';

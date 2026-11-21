@@ -9,18 +9,18 @@ in the dev container can continue without that conversation.
 Full brief: https://claude.ai/artifact/CHmqcPbhHWEkQkzE4vbg9j. Twelve phases in three releases;
 each ends with tests passing, then **stop and report**.
 
-| Phase | What                                                                        | Status                                   |
-| ----- | --------------------------------------------------------------------------- | ---------------------------------------- |
-| 0     | Setup: repo, CI, schemas, content checker                                   | Done                                     |
-| 1     | Board explorer: 3D Uno, clickable parts **and individual header pins**      | Done                                     |
-| 2     | Datasheet library and written part cards (+ pin cards), PDF viewer          | **Done, awaiting owner review**          |
-| 3     | Ask (RAG over the project's datasheets; core feature, not optional)         | **Paused** (accuracy too low, see below) |
-| 4     | Chip explorer: ATmega328P blocks, registers, bits                           | **Done, awaiting owner review**          |
-| 5     | Simulation: avr8js in a worker, precompiled demos                           | **Done, awaiting owner review**          |
-| 6     | Live tracer: blocks light up as code runs                                   | **Done, awaiting owner review**          |
-| 7     | Guided tours, release 1                                                     | Planned                                  |
-| 8–9   | Logic lab (Yosys/DigitalJS/Surfer), build-the-peripheral lessons, release 2 | Planned                                  |
-| 10–11 | In-browser compiling (avr-gcc-wasm), Pico + FPGA view, release 3            | Planned                                  |
+| Phase | What                                                                        | Status                                  |
+| ----- | --------------------------------------------------------------------------- | --------------------------------------- |
+| 0     | Setup: repo, CI, schemas, content checker                                   | Done                                    |
+| 1     | Board explorer: 3D Uno, clickable parts **and individual header pins**      | Done                                    |
+| 2     | Datasheet library and written part cards (+ pin cards), PDF viewer          | **Done, awaiting owner review**         |
+| 3     | Ask (RAG over the project's datasheets; core feature, not optional)         | **Paused until after phase 11**         |
+| 4     | Chip explorer: ATmega328P blocks, registers, bits                           | **Done, awaiting owner review**         |
+| 5     | Simulation: avr8js in a worker, precompiled demos                           | **Done, awaiting owner review**         |
+| 6     | Live tracer: blocks light up as code runs                                   | **Done, awaiting owner review**         |
+| 7     | Guided tours, release 1                                                     | **Done, awaiting owner review and tag** |
+| 8–9   | Logic lab (Yosys/DigitalJS/Surfer), build-the-peripheral lessons, release 2 | Planned                                 |
+| 10–11 | In-browser compiling (avr-gcc-wasm), Pico + FPGA view, release 3            | Planned                                 |
 
 Phase details ("Build" and "Done when") are in the brief's **Build plan** section.
 
@@ -142,6 +142,48 @@ comparator block; review status per block; a pinout view; no Arduino-core text y
 
 **For the owner to look at:** both reading levels against the datasheet (flip a block's `status`
 to `checked` when done); the pinout and diagram on the Mac in light and dark.
+
+## Phase 7: what was done (21 Nov 2026)
+
+Agreed in the grilling session: Ask moves to after phase 11 (its links hidden behind
+`ASK_ENABLED` in `app/lib/features.ts`); tours drive the existing pages through the URL
+(`?tour=blink&step=3`); tours step through the demo code line by line; Arduino core source becomes
+citable; automated tests stay Chromium-only with a manual Safari check; the deploy workflow is
+manual-only (private repository); release 1 = the `v1.0.0` tag the owner creates.
+
+- **Line-by-line code**: demos are built with `-Og -fno-lto` (and `--clean`, so a cached core
+  can't change the result); `build:sketches` reads each `.elf`'s line table with the toolchain's
+  `avr-objdump` into `content/sketches/manifest.json`. The simulator follows the lines (`Step line`,
+  breakpoints, run to line); the Code tab highlights the current line and shows "what this line did"
+  (register fields, pins, interrupt routines, time) since the last stop.
+- **Code citations**: `content/code-sources.json` (Arduino AVR core 1.8.8, files identical to the
+  GitHub tag); citations `{source, file, lines, quote}` link to GitHub and are checked against the
+  installed core.
+- **Tours**: `content/lessons/*.json` (Blink, Fade, Read a sensor, Hello Serial), written with a
+  scratchpad generator that looked up every page and line; `TourProvider` applies step actions
+  (navigate, load, run to line / until event / for a time, open a tab) and waits for press / turn /
+  send. Tour panel, tours page with the "Tour suggestions" switch, a first-visit welcome card,
+  "Take the tour" on related cards, Tours in the header.
+- **Accessibility**: a scan of every page found no unnamed controls, unlabelled inputs, duplicate
+  ids or missing headings; tours move focus to each step's title and announce their status;
+  keyboard tests. Fixed: the skip link changed the hash route (it now moves focus).
+- **Loading budget**: a browser test. Two cuts got the pages under it: the simulator (avr8js) was
+  also in the main bundle through one constant (now `app/lib/sim/constants.ts`), and the YAML
+  parser shipped for the cards (now split at build time by a small Vite plugin, `?card`). Now
+  home 210 KB, chip explorer 271 KB, board 601 KB.
+- **Tests**: unit 134 (new: line stepping, every tour's run actions on the real demos); e2e 37
+  (new: the four tours end to end, tours page, keyboard, budget).
+
+- **axe** (owner-approved): `@axe-core/playwright` 4.13.0 and `axe-core` 4.13.0 (dev only;
+  Deque's maintainers, signed SLSA provenance, no install scripts, `npm audit` 0, signatures
+  verified; the 10 KB wrapper read in full). `tests/e2e/a11y.spec.ts` checks 11 views in light and
+  dark against WCAG 2.1 A/AA: no violations. A planted unnamed button and image were caught, so
+  the check is live. Browser tests now 59.
+
+**Left for the owner (release 1):**
+
+1. Run one tour in Safari (and Firefox) and a short VoiceOver pass on the Mac.
+2. Review the tour texts (`status: draft`), then tag `v1.0.0`.
 
 ## Phase 6: what was done (21 Nov 2026)
 

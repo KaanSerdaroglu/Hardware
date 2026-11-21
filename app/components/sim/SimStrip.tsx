@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { sketchById } from '../../lib/sketches';
 import type { Citation } from '../../schemas';
-import { Sources } from '../mcu/CardBody';
 import { Segmented } from '../Segmented';
+import { CodeView } from './CodeView';
 import { EventsPanel } from './EventsPanel';
 import { LogicAnalyser } from './LogicAnalyser';
 import { useSim, useSimStatus } from './simContext';
-
-type Tab = 'serial' | 'code' | 'events' | 'analyser';
 
 /**
  * The strip under the board: the serial monitor (what the sketch prints, and a box to send it
@@ -16,7 +14,8 @@ type Tab = 'serial' | 'code' | 'events' | 'analyser';
 export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => void }) {
   const sim = useSim();
   const status = useSimStatus();
-  const [tab, setTab] = useState<Tab>('serial');
+  const tab = status.stripTab;
+  const setTab = sim.setStripTab;
   const [open, setOpen] = useState(true);
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLPreElement>(null);
@@ -87,30 +86,19 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
         </div>
       )}
 
-      {open && tab === 'code' && (
-        <div className="sim-code">
-          {sketch ? (
-            <>
-              <p className="sim-code-summary">{sketch.summary}</p>
-              <ol className="sim-code-lines mono" aria-label={`Source of ${sketch.title}`}>
-                {sketch.source
-                  .replace(/\n$/, '')
-                  .split('\n')
-                  .map((line, i) => (
-                    <li key={i}>{line || ' '}</li>
-                  ))}
-              </ol>
-              <Sources citations={sketch.citations} onOpenCitation={onOpenCitation} />
-            </>
-          ) : (
+      {open &&
+        tab === 'code' &&
+        (sketch ? (
+          <CodeView sketch={sketch} onOpenCitation={onOpenCitation} />
+        ) : (
+          <div className="sim-code">
             <p className="muted">
               No source code is available for{' '}
               {status.source.kind === 'file' ? status.source.name : 'this program'}: a .hex file
               only holds the compiled program.
             </p>
-          )}
-        </div>
-      )}
+          </div>
+        ))}
       {open && tab === 'events' && <EventsPanel onOpenCitation={onOpenCitation} />}
       {open && tab === 'analyser' && <LogicAnalyser />}
     </section>

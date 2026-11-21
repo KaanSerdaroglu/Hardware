@@ -14,7 +14,8 @@ and fails if any claim lacks a citation or cites a page that does not exist.
 | `chips/<id>.json` | A chip's internal blocks, registers, bits and pins | JSON, `ChipModelSchema` |
 | `sketches/<id>/` | A demo sketch: `<id>.ino` (source) and `meta.json` (title, summary, parts, citations) | `SketchMetaSchema` |
 | `sketches/manifest.json` | Written by `npm run build:sketches`: hashes of each built `.hex` and its source, tool versions | `SketchManifestSchema` |
-| `lessons/<id>.json` | Guided tours | JSON, `TourSchema` |
+| `lessons/<id>.json` | Guided tours: steps with cited text and actions (where to look, what the chip runs) | JSON, `TourSchema` |
+| `code-sources.json` | Source code that can be cited (Arduino's AVR core, pinned version) | JSON, `CodeSourceSchema` |
 
 Rules:
 
@@ -64,3 +65,22 @@ Demo sketches (`sketches/<id>/`):
   `.hex` disagree, and CI rebuilds every sketch to check the committed `.hex` files.
 - `parts` lists the external parts shown in the parts tray, with the Uno pin each is wired to.
 - `watch` lists the board pins the logic analyser starts with (up to 8), e.g. `["D13"]`.
+
+Code citations:
+
+- A claim about what Arduino's own functions do (pinMode(), analogWrite(), Serial) cites the core's
+  source: `{ "source": "arduino-avr-core", "file": "cores/arduino/wiring_digital.c", "lines": [29, 59],
+  "quote": "*reg |= bit;" }`. The app links it to that file and those lines on GitHub at the pinned
+  tag. With the toolchain installed (`npm run setup:arduino`), the checker verifies that the lines
+  exist and contain the quote.
+
+Tours (`lessons/<id>.json`):
+
+- Each step has a title, a body following the card text rules, its own `citations`, and `actions`
+  applied in order when it opens: `board` / `chip` (where to look), `load` (the tour's sketch),
+  `run-to-line`, `run-until` (an interrupt), `run-for`, `run`, `pause`, `tab` (and analyser pins).
+  A `wait` makes Next wait for the learner: `press` a button, `turn` a knob, or `send` a line.
+- The checker requires every `run-to-line` to be a line the sketch can stop on (from its line map),
+  and every part, pin, block, register and event to exist; a unit test plays every tour's run actions
+  on the real demos.
+- `related` lists the part groups and blocks whose cards offer "Take the tour".

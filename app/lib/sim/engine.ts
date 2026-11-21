@@ -21,6 +21,8 @@ export class Engine {
   private inputs = new Map<string, boolean | undefined>();
   private registers: TracedRegister[] = [];
   private pauseOn: string[] = [];
+  private lines: [number, number][] = [];
+  private breakpoints: number[] = [];
 
   constructor(
     private readonly post: (message: FromWorker) => void,
@@ -36,6 +38,7 @@ export class Engine {
       case 'load':
         this.flash = message.flash;
         this.registers = message.registers ?? [];
+        this.lines = [];
         this.running = false;
         this.analog.clear();
         this.inputs.clear();
@@ -63,6 +66,32 @@ export class Engine {
           if (tripped) return this.report(tripped);
         }
         this.report();
+        break;
+      case 'lines':
+        this.lines = message.rows;
+        this.uno?.setLines(message.rows);
+        break;
+      case 'breakpoints':
+        this.breakpoints = message.lines;
+        this.uno?.setBreakpoints(message.lines);
+        break;
+      case 'stepLine':
+        if (!this.uno || !this.lines.length) break;
+        this.uno.armLineStep();
+        if (!this.running) {
+          this.running = true;
+          this.last = this.now();
+          this.loop();
+        }
+        break;
+      case 'runToLine':
+        if (!this.uno || !this.lines.length) break;
+        this.uno.armRunTo(message.line);
+        if (!this.running) {
+          this.running = true;
+          this.last = this.now();
+          this.loop();
+        }
         break;
       case 'pauseOn':
         this.pauseOn = message.events;
@@ -92,6 +121,8 @@ export class Engine {
     try {
       this.uno = new Uno(this.flash, { registers: this.registers });
       this.uno.setPauseOn(this.pauseOn);
+      this.uno.setLines(this.lines);
+      this.uno.setBreakpoints(this.breakpoints);
     } catch (e) {
       this.post({ type: 'error', message: (e as Error).message });
       return;

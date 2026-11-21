@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, test } from '@playwright/test';
+
+/**
+ * Loading budget for release 1: what each page transfers (compressed, fonts included) once it has
+ * settled. About 10 % above the sizes at release, so growth gets noticed.
+ */
+const BUDGET_KB: Record<string, number> = {
+  '/': 250,
+  '/mcu/chip/atmega328p': 300,
+  '/mcu': 650,
+};
+
+for (const [path, kb] of Object.entries(BUDGET_KB)) {
+  test(`${path} transfers at most ${kb} KB`, async ({ page, context }) => {
+    await page.addInitScript(() => localStorage.setItem('hardware-explorer:welcomed', 'yes'));
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Network.enable');
+    let bytes = 0;
+    cdp.on('Network.loadingFinished', (e) => {
+      bytes += e.encodedDataLength;
+    });
+    await page.goto(`/#${path}`, { waitUntil: 'load' });
+    await page.waitForTimeout(3000);
+    expect(Math.round(bytes / 1024), `${path} transferred`).toBeLessThanOrEqual(kb);
+  });
+}
+
+test('each demo program is at most 10 KB of flash', () => {
+  const manifest = JSON.parse(readFileSync(resolve('content/sketches/manifest.json'), 'utf8')) as {
+    sketches: { id: string; bytes: number }[];
+  };
+  for (const s of manifest.sketches) expect(s.bytes, s.id).toBeLessThanOrEqual(10 * 1024);
+});

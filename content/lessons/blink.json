@@ -1,0 +1,251 @@
+{
+  "id": "blink",
+  "title": "Blink",
+  "lab": "mcu",
+  "board": "arduino-uno",
+  "sketch": "blink",
+  "order": 1,
+  "status": "draft",
+  "summary": "Follow Blink line by line: how pinMode() and digitalWrite() set bits in DDRB and PORTB, and how delay() counts on Timer0.",
+  "related": {
+    "parts": ["led-l"],
+    "blocks": ["port-b"]
+  },
+  "steps": [
+    {
+      "id": "the-led",
+      "title": "The L LED",
+      "body": "This tour follows the Blink sketch through setup() and one turn of loop(), a line at a time. It starts on the board, with the LED marked L next to pin 13 [1].\n\nThe chip doesn't drive the LED directly: pin 13 goes into the op-amp U5, wired as a buffer, which drives the LED [2].",
+      "citations": [
+        {
+          "doc": "arduino-uno-rev3-pinout",
+          "page": 1,
+          "section": "Pinout",
+          "quote": "LED_BUILTIN"
+        },
+        {
+          "doc": "arduino-uno-rev3-schematic",
+          "page": 1,
+          "section": "U5B, RN2, L",
+          "quote": "L13"
+        }
+      ],
+      "actions": [
+        {
+          "type": "load",
+          "fresh": true
+        },
+        {
+          "type": "board",
+          "part": "led-l",
+          "view": "angled"
+        },
+        {
+          "type": "tab",
+          "tab": "code"
+        }
+      ]
+    },
+    {
+      "id": "pin-13",
+      "title": "Pin 13 is PB5",
+      "body": "Inside the ATmega328P, pin 13 is PB5: bit 5 of port B, on package pin 19 [1].\n\nEvery port pin has three bits: one in DDRB for its direction, one in PORTB for its output level, and one in PINB that reads the pin [2].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 12,
+          "section": "Figure 1-1 Pinout",
+          "quote": "PB5 (SCK/PCINT5)"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "Each port pin consists of three register bits: DDxn, PORTxn, and PINxn"
+        }
+      ],
+      "actions": [
+        {
+          "type": "chip",
+          "pin": 19,
+          "view": "pinout"
+        }
+      ]
+    },
+    {
+      "id": "before-setup",
+      "title": "Before setup()",
+      "body": "Before your sketch runs, Arduino's main() calls init(), then setup() once, then loop() forever [1].\n\ninit() has already started Timer/Counter0, counting the 16 MHz clock divided by 64; millis() and delay() keep time with it [2]. The chip is now stopped at the first line of setup().",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/main.cpp",
+          "lines": [33, 50],
+          "quote": "setup();"
+        },
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring.c",
+          "lines": [255, 266],
+          "quote": "sbi(TCCR0B, CS01);"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 9
+        },
+        {
+          "type": "chip",
+          "register": "tccr0b"
+        }
+      ]
+    },
+    {
+      "id": "pinmode",
+      "title": "pinMode(13, OUTPUT)",
+      "body": "pinMode(LED_PIN, OUTPUT) sets bit 5 of DDRB [1]. The Code tab lists the change: DDB5 went from 0 to 1.\n\nA 1 in a DDR bit makes that pin an output [2].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_digital.c",
+          "lines": [29, 56],
+          "quote": "*reg |= bit;"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If DDxn is written logic one, Pxn is configured as an output pin"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 10
+        },
+        {
+          "type": "chip",
+          "register": "ddrb"
+        }
+      ]
+    },
+    {
+      "id": "high",
+      "title": "digitalWrite(13, HIGH)",
+      "body": "digitalWrite(LED_PIN, HIGH) sets bit 5 of PORTB [1].\n\nWith PB5 an output, a 1 in PORTB drives the pin high, and the L LED lights [2].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_digital.c",
+          "lines": [138, 162],
+          "quote": "*out |= bit;"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If PORTxn is written logic one when the pin is configured as an output pin, the port pin is driven high"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 14
+        },
+        {
+          "type": "chip",
+          "register": "portb"
+        }
+      ]
+    },
+    {
+      "id": "delay",
+      "title": "delay(1000)",
+      "body": "delay(1000) just waits: it keeps reading micros() until 1000 milliseconds have gone by [1].\n\nmicros() counts Timer/Counter0. Every 256 of its ticks the counter overflows, about 976 times a second, and the overflow routine adds to millis() [2, 3]. The Events tab shows those TIMER0_OVF routines.",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring.c",
+          "lines": [106, 114],
+          "quote": "micros() - start"
+        },
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring.c",
+          "lines": [25, 27],
+          "quote": "timer0 ticks every 64 clock cycles"
+        },
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring.c",
+          "lines": [45, 62],
+          "quote": "timer0_overflow_count++;"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 15
+        },
+        {
+          "type": "tab",
+          "tab": "events"
+        }
+      ]
+    },
+    {
+      "id": "low",
+      "title": "digitalWrite(13, LOW)",
+      "body": "digitalWrite(LED_PIN, LOW) clears bit 5 of PORTB [1].\n\nA 0 in PORTB drives the output pin low, so the LED goes out [2].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_digital.c",
+          "lines": [156, 157],
+          "quote": "*out &= ~bit;"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If PORTxn is written logic zero when the pin is configured as an output pin, the port pin is driven low"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 16
+        },
+        {
+          "type": "chip",
+          "register": "portb"
+        }
+      ]
+    },
+    {
+      "id": "again",
+      "title": "Round again",
+      "body": "The second delay waits another second, loop() ends, and main() calls it again: back at line 13 [1].\n\nThe logic analyser now shows what one turn of loop() does to the pin: high for a second, then low for a second [1].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/main.cpp",
+          "lines": [45, 48],
+          "quote": "loop();"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 13
+        },
+        {
+          "type": "tab",
+          "tab": "analyser",
+          "watch": ["D13"]
+        }
+      ]
+    }
+  ]
+}

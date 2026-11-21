@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { isPortPin } from '../../lib/chipPins';
 import type { ChipBlock, ChipIndex, ChipPin } from '../../lib/chips';
 import type { BlockState } from '../../lib/sim/trace';
-import type { PinFrame } from '../../lib/sim/uno';
+import type { PinFrame } from '../../lib/sim/constants';
 import { levelText } from './levels';
 
 type Props = {

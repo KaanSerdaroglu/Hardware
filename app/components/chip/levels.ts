@@ -1,4 +1,4 @@
-import type { PinFrame } from '../../lib/sim/uno';
+import type { PinFrame } from '../../lib/sim/constants';
 
 /** The short level label shown next to a chip pin while a sketch runs. Inputs show nothing. */
 export function levelText(pin: PinFrame | undefined, short = false) {

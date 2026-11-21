@@ -20,6 +20,8 @@ export type Sketch = SketchMeta & {
   source: string;
   /** URL of the compiled program, or undefined until `npm run build:sketches` has run. */
   hexUrl: string | undefined;
+  /** Line table from the build: [byte address, line]. */
+  lines: [number, number][];
 };
 
 const folder = (path: string) => path.split('/').at(-2)!;
@@ -33,6 +35,7 @@ export const sketches: Sketch[] = Object.entries(metas)
       ...meta,
       source,
       hexUrl: build ? `${import.meta.env.BASE_URL}${build.hex}` : undefined,
+      lines: build?.lines ?? [],
     };
   })
   .sort((a, b) => a.order - b.order);

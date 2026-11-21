@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import type { BoardModel } from '../../lib/board';
 import { useSimLink } from '../../lib/sim/params';
 import { WatchButton } from '../sim/WatchButton';
+import { ASK_ENABLED } from '../../lib/features';
+import { loadSuggestions, toursForBlock } from '../../lib/tours';
 import {
   accessLabel,
   addressesOf,
@@ -217,14 +219,24 @@ export function BlockPanel({
         <CardBody body={block.body} citations={block.citations} onOpenCitation={onOpenCitation} />
       )}
 
-      <p className="ask-about">
-        <Link
-          className="button-secondary"
-          to={`/ask?q=${encodeURIComponent(askAboutBlock(index.chip, block))}`}
-        >
-          Ask about this block
-        </Link>
-      </p>
+      {ASK_ENABLED && (
+        <p className="ask-about">
+          <Link
+            className="button-secondary"
+            to={`/ask?q=${encodeURIComponent(askAboutBlock(index.chip, block))}`}
+          >
+            Ask about this block
+          </Link>
+        </p>
+      )}
+      {loadSuggestions() &&
+        toursForBlock(block.id).map((t) => (
+          <p key={t.id} className="take-tour">
+            <Link className="button-secondary" to={`/mcu?tour=${t.id}&step=1`}>
+              Take the {t.title} tour
+            </Link>
+          </p>
+        ))}
 
       <button type="button" className="text-button" onClick={onClear}>
         Clear selection

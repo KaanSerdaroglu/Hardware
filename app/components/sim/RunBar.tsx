@@ -43,7 +43,7 @@ export function RunBar() {
       const ch = part.type === 'potentiometer' ? analogChannel(part.pin) : undefined;
       return ch === undefined ? [] : [[ch, 2.5] as [number, number]];
     });
-    void sim.loadDemo(sketch.id, sketch.hexUrl, watched, analog);
+    void sim.loadDemo(sketch.id, sketch.hexUrl, watched, analog, sketch.lines);
   }, [wanted, sim, status.source, status.loading]);
 
   const selected =

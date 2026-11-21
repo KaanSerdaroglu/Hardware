@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Manual only: the repository is private, and GitHub Pages for a private repository needs a paid
+# plan. Run it from the Actions tab if the repository becomes public or gets one.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

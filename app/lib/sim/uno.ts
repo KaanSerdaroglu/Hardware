@@ -28,66 +28,31 @@ import {
 } from 'avr8js';
 import { vectorByAddress, vectorByName } from './vectors';
 
-/** The Uno's clock: the 16 MHz resonator. */
-export const CLOCK_HZ = 16_000_000;
-
-export type PortName = 'B' | 'C' | 'D';
-/** Port pins that exist on the ATmega328P in its 28-pin package. */
-export const PORT_PINS: Record<PortName, number> = { B: 8, C: 7, D: 8 };
-
-/** What one pin did during a frame. */
-export type PinFrame = {
-  /** Chip pin name, e.g. "PB5". */
-  name: string;
-  mode: 'output' | 'input' | 'pullup';
-  /** Level at the end of the frame. */
-  high: boolean;
-  /** Share of the frame the pin spent high, 0..1. */
-  duty: number;
-  /** Switching fast enough to count as PWM rather than an on/off level. */
-  pwm: boolean;
-  /** How many times the pin changed during the frame. */
-  changes: number;
-};
-
-/**
- * A pin's waveform during one frame, for the logic analyser: its level at the start and the clock
- * cycle of every change. A pin that changed more than EDGE_LIMIT times keeps only its duty cycle.
- */
-export type PinEdges = { start: boolean; times: number[]; band?: number };
-
-/** A register the tracer reads every frame: data address and width. */
-export type TracedRegister = { address: number; size: 8 | 16 };
-
-export type UnoFrame = {
-  /** Simulated time since reset, in milliseconds. */
-  timeMs: number;
-  cycles: number;
-  pins: PinFrame[];
-  /** Text the sketch sent over serial since the last frame. */
-  serialOut: string;
-  /** On-board LEDs, brightness 0..1. */
-  leds: { L: number; TX: number; RX: number; ON: number };
-  /** Frame start, in clock cycles. */
-  startCycles: number;
-  /** Values of the traced registers at the end of the frame, in the order they were given. */
-  regs: number[];
-  /** Interrupt flags raised during the frame, by vector name ("TIMER0_OVF"), enabled or not. */
-  flags: Record<string, number>;
-  /** Interrupt routines the CPU entered during the frame, by vector name. */
-  entered: Record<string, number>;
-  /** Pins that changed during the frame, by chip pin name. */
-  edges: Record<string, PinEdges>;
-  /** The event that stopped the chip, when "pause on" caught one. */
-  pausedOn: string | null;
-};
+export {
+  CLOCK_HZ,
+  EDGE_LIMIT,
+  PORT_PINS,
+  type PinEdges,
+  type PinFrame,
+  type PortName,
+  type TracedRegister,
+  type UnoFrame,
+} from './constants';
+import {
+  CLOCK_HZ,
+  EDGE_LIMIT,
+  PORT_PINS,
+  type PinEdges,
+  type PinFrame,
+  type PortName,
+  type TracedRegister,
+  type UnoFrame,
+} from './constants';
 
 /** How long TX and RX stay lit after a byte, like the USB chip's activity blink (simulated time). */
 const ACTIVITY_MS = 15;
 /** A pin that toggles at least this often within one frame is shown as PWM. */
 const PWM_TOGGLES = 4;
-/** Most pin changes kept per pin per frame for the logic analyser. */
-export const EDGE_LIMIT = 2000;
 
 type Tracker = {
   high: boolean;
@@ -123,6 +88,16 @@ export class Uno {
   /** Events that stop the chip ("pause on"), by vector name. */
   private pauseOn = new Set<string>();
   private tripped: string | null = null;
+  /** The sketch's line table: word address → line, and the sorted addresses. */
+  private lineAt = new Map<number, number>();
+  private rowAddrs: number[] = [];
+  private lastLine: number | null = null;
+  /** True once the CPU has run code outside the sketch since it last reached a line. */
+  private away = false;
+  private lineStep: true | null = null;
+  private breakpoints = new Set<number>();
+  /** A one-off stop: the next time the sketch reaches this line. */
+  private runTo: number | null = null;
 
   constructor(flash: Uint8Array, options: { registers?: TracedRegister[] } = {}) {
     this.registers = options.registers ?? [];
@@ -211,6 +186,66 @@ export class Uno {
       const vector = vectorByAddress.get(cpu.pc);
       if (vector) this.entered[vector.name] = (this.entered[vector.name] ?? 0) + 1;
     }
+    if (this.rowAddrs.length) this.trackLine(cpu.pc);
+  }
+
+  /**
+   * Follows the program through the sketch's lines. A line counts as reached when the CPU lands
+   * on one of its line-table addresses after another line, or after running other code (a call
+   * into the Arduino core, an interrupt, or the next turn of loop()).
+   */
+  private trackLine(pc: number) {
+    const line = this.lineAt.get(pc);
+    if (line === undefined) {
+      if (!this.inSketch(pc)) this.away = true;
+      return;
+    }
+    const arrived = line !== this.lastLine || this.away;
+    this.away = false;
+    if (!arrived) return;
+    this.lastLine = line;
+    if (this.lineStep || this.runTo === line) {
+      this.lineStep = null;
+      this.runTo = null;
+      this.tripped ??= `line:${line}`;
+    } else if (this.breakpoints.has(line)) this.tripped ??= `line:${line}`;
+  }
+
+  /** True while the CPU is inside the sketch's own code (between its line-table rows). */
+  private inSketch(pc: number) {
+    const rows = this.rowAddrs;
+    if (pc < rows[0]! || pc > rows[rows.length - 1]! + 32) return false;
+    let lo = 0;
+    let hi = rows.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (rows[mid]! <= pc) lo = mid;
+      else hi = mid - 1;
+    }
+    const next = rows[lo + 1];
+    // A big gap between two rows is another function in between, not the sketch.
+    return next === undefined || next - rows[lo]! < 128;
+  }
+
+  /** Loads the sketch's line table: [byte address, line] pairs from the build. */
+  setLines(rows: [number, number][]) {
+    this.lineAt = new Map(rows.map(([addr, line]) => [addr >> 1, line]));
+    this.rowAddrs = [...this.lineAt.keys()].sort((a, b) => a - b);
+  }
+
+  /** Runs on until the sketch reaches its next line (see trackLine). */
+  armLineStep() {
+    this.lineStep = true;
+    this.away = false;
+  }
+
+  /** Runs on until the sketch next reaches `line`. */
+  armRunTo(line: number) {
+    this.runTo = line;
+  }
+
+  setBreakpoints(lines: number[]) {
+    this.breakpoints = new Set(lines);
   }
 
   private takeTrip() {
@@ -326,6 +361,7 @@ export class Uno {
       entered: this.entered,
       edges,
       pausedOn,
+      line: this.lastLine,
     };
     this.serialOut = '';
     this.frameStart = now;

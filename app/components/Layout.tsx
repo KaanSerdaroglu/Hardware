@@ -1,5 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
+import { ASK_ENABLED } from '../lib/features';
 import { SimProvider } from './sim/SimProvider';
+import { TourProvider } from './tour/TourProvider';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? 'nav-link active' : 'nav-link';
@@ -7,7 +9,15 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 export function Layout() {
   return (
     <div className="app">
-      <a className="skip-link" href="#main">
+      {/* The app routes on the URL's hash, so the link moves focus instead of changing the hash. */}
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
         Skip to content
       </a>
       <header className="app-header">
@@ -22,14 +32,21 @@ export function Layout() {
           <NavLink to="/logic" className={navClass}>
             Logic lab
           </NavLink>
-          <NavLink to="/ask" className={navClass}>
-            Ask
+          <NavLink to="/tours" className={navClass}>
+            Tours
           </NavLink>
+          {ASK_ENABLED && (
+            <NavLink to="/ask" className={navClass}>
+              Ask
+            </NavLink>
+          )}
         </nav>
       </header>
-      <main id="main" className="app-main">
+      <main id="main" className="app-main" tabIndex={-1}>
         <SimProvider>
-          <Outlet />
+          <TourProvider>
+            <Outlet />
+          </TourProvider>
         </SimProvider>
       </main>
     </div>

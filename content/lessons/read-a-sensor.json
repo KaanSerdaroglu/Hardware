@@ -1,0 +1,192 @@
+{
+  "id": "read-a-sensor",
+  "title": "Read a sensor",
+  "lab": "mcu",
+  "board": "arduino-uno",
+  "sketch": "analog-read",
+  "order": 3,
+  "status": "draft",
+  "summary": "Follow AnalogRead line by line: how analogRead() picks a channel in ADMUX, starts a conversion, and gets a number from 0 to 1023.",
+  "related": {
+    "blocks": ["adc"]
+  },
+  "steps": [
+    {
+      "id": "the-knob",
+      "title": "A knob on A0",
+      "body": "This tour follows AnalogRead through one turn of loop(). The potentiometer in the parts tray sets a voltage on pin A0 [1].\n\nA0 is PC0, which is also input channel 0 of the analog-to-digital converter [2].",
+      "citations": [
+        {
+          "doc": "arduino-uno-rev3-pinout",
+          "page": 1,
+          "section": "Pinout",
+          "quote": "A0"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 96,
+          "section": "14.3.2 Alternate Functions of Port C",
+          "quote": "PC0 can also be used as ADC input Channel 0"
+        }
+      ],
+      "actions": [
+        {
+          "type": "load",
+          "fresh": true
+        },
+        {
+          "type": "board",
+          "pin": "AD.1",
+          "view": "angled"
+        },
+        {
+          "type": "tab",
+          "tab": "code"
+        }
+      ]
+    },
+    {
+      "id": "ready",
+      "title": "The converter is ready",
+      "body": "Before setup(), init() set the ADC's clock to the system clock divided by 128 and switched the ADC on [1].\n\nAt 16 MHz that is 125 kHz, inside the 50 to 200 kHz the converter needs for full 10-bit resolution [2].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring.c",
+          "lines": [356, 381],
+          "quote": "sbi(ADCSRA, ADEN);"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 249,
+          "section": "24.4 Prescaling and Conversion Timing",
+          "quote": "requires an input clock frequency between 50kHz and"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 13
+        },
+        {
+          "type": "chip",
+          "register": "adcsra"
+        }
+      ]
+    },
+    {
+      "id": "convert",
+      "title": "analogRead(A0)",
+      "body": "analogRead() writes ADMUX: the reference in the top two bits (AVCC by default) and the channel, 0, in the low bits [1].\n\nThen it sets ADSC to start a conversion and waits until the ADC clears it again [2, 3].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_analog.c",
+          "lines": [62, 69],
+          "quote": "ADMUX = (analog_reference << 6) | (pin & 0x07);"
+        },
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_analog.c",
+          "lines": [77, 85],
+          "quote": "while (bit_is_set(ADCSRA, ADSC));"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 258,
+          "section": "24.9.2 ADCSRA",
+          "quote": "ADSC will read as one as long as a conversion is in progress"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 14
+        },
+        {
+          "type": "chip",
+          "register": "admux"
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "title": "The result",
+      "body": "The result is Vin × 1024 / Vref, from 0 to 1023; with the knob in the middle, about 512 [1].\n\nIt sits in ADCL and ADCH. Reading ADCL first keeps both bytes from the same conversion [2].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 256,
+          "section": "24.7 ADC Conversion Result",
+          "quote": "VIN 1024 VREF"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 260,
+          "section": "24.9.3 ADCL and ADCH",
+          "quote": "When ADCL is read, the ADC Data Register is not updated until ADCH is read"
+        }
+      ],
+      "actions": [
+        {
+          "type": "chip",
+          "register": "adc"
+        }
+      ]
+    },
+    {
+      "id": "print",
+      "title": "Printing the value",
+      "body": "Serial.print() turns the number into text and hands it to write(), which puts each character into the USART's data register, UDR0 [1].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/HardwareSerial.cpp",
+          "lines": [225, 242],
+          "quote": "*_udr = c;"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 20
+        },
+        {
+          "type": "tab",
+          "tab": "serial"
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "title": "Turn the knob",
+      "body": "The sketch now reads A0 four times a second. Turn the potentiometer and the readings follow: 0 at one end, 1023 at the other [1].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 246,
+          "section": "24.2 Overview",
+          "quote": "The minimum value represents GND and the maximum value represents the voltage on the AREF pin minus 1 LSB"
+        }
+      ],
+      "actions": [
+        {
+          "type": "board",
+          "pin": "AD.1"
+        },
+        {
+          "type": "run"
+        },
+        {
+          "type": "tab",
+          "tab": "serial"
+        }
+      ],
+      "wait": {
+        "kind": "turn",
+        "pin": "A0",
+        "prompt": "Turn the knob in the parts tray, at the bottom left of the board."
+      }
+    }
+  ]
+}

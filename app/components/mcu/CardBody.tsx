@@ -1,7 +1,7 @@
 import { Fragment, useId, type ReactNode } from 'react';
 import { keepUnits, paragraphsOf, piecesOf } from '../../lib/citations';
-import { externalUrl, getDatasheet, isHosted } from '../../lib/datasheets';
-import type { Citation } from '../../schemas';
+import { codeUrl, externalUrl, getCodeSource, getDatasheet, isHosted } from '../../lib/datasheets';
+import { isCodeCitation, type AnyCitation, type Citation } from '../../schemas';
 
 type OpenCitation = (citation: Citation) => void;
 
@@ -16,12 +16,28 @@ export function CiteLink({
   onOpenCitation,
   children,
 }: {
-  citation: Citation | undefined;
+  citation: AnyCitation | undefined;
   n: number;
   marker: boolean;
   onOpenCitation: OpenCitation;
   children: ReactNode;
 }) {
+  if (citation && isCodeCitation(citation)) {
+    const source = getCodeSource(citation.source);
+    if (!source) return null;
+    const title = `${source.title} ${source.version}, ${citation.file}, lines ${citation.lines[0]}–${citation.lines[1]}`;
+    return (
+      <a
+        className={marker ? 'cite-marker' : 'source-link'}
+        href={codeUrl(source, citation)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={marker ? `Source ${n}: ${title} (opens the code in a new tab)` : undefined}
+      >
+        {children}
+      </a>
+    );
+  }
   const doc = citation && getDatasheet(citation.doc);
   if (!citation || !doc) return null;
   const title = `${doc.title}, page ${citation.page}`;
@@ -54,7 +70,7 @@ export function Sources({
   onOpenCitation,
   title = 'Sources',
 }: {
-  citations: Citation[];
+  citations: AnyCitation[];
   onOpenCitation: OpenCitation;
   title?: string;
 }) {
@@ -64,6 +80,23 @@ export function Sources({
       <h3 id={id}>{title}</h3>
       <ol>
         {citations.map((c, i) => {
+          if (isCodeCitation(c)) {
+            const source = getCodeSource(c.source);
+            if (!source) return null;
+            return (
+              <li key={i}>
+                <span className="source-number">{i + 1}</span>
+                <span className="source-text">
+                  <CiteLink citation={c} n={i + 1} marker={false} onOpenCitation={onOpenCitation}>
+                    {source.title} {source.version}, <span className="mono">{c.file}</span>, lines{' '}
+                    {c.lines[0]}–{c.lines[1]}
+                  </CiteLink>
+                  {c.quote && <q className="source-quote mono">{c.quote}</q>}
+                  <span className="source-note">Opens the code on GitHub in a new tab</span>
+                </span>
+              </li>
+            );
+          }
           const doc = getDatasheet(c.doc);
           if (!doc) return null;
           return (
@@ -89,7 +122,7 @@ export function Sources({
 
 type Props = {
   body: string;
-  citations: Citation[];
+  citations: AnyCitation[];
   onOpenCitation: OpenCitation;
 };
 

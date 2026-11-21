@@ -1,0 +1,205 @@
+{
+  "id": "fade",
+  "title": "Fade",
+  "lab": "mcu",
+  "board": "arduino-uno",
+  "sketch": "fade",
+  "order": 2,
+  "status": "draft",
+  "summary": "Follow Fade line by line: how analogWrite() turns Timer/Counter0 into a PWM signal on pin 6, and how OCR0A sets the brightness.",
+  "related": {
+    "blocks": ["timer0"]
+  },
+  "steps": [
+    {
+      "id": "the-led",
+      "title": "An LED on pin 6",
+      "body": "This tour follows Fade through setup() and one turn of loop(). Its LED, in the parts tray, is wired to pin 6 [1].\n\nPin 6 is PD6, which is also OC0A: the output of Timer/Counter0's compare unit A [2].",
+      "citations": [
+        {
+          "doc": "arduino-uno-rev3-pinout",
+          "page": 1,
+          "section": "Pinout",
+          "quote": "~D6"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 97,
+          "section": "Table 14-9 Port D Pins Alternate Functions",
+          "quote": "PD6 AIN0 (Analog Comparator Positive Input) OC0A (Timer/Counter0 Output Compare Match A Output)"
+        }
+      ],
+      "actions": [
+        {
+          "type": "load",
+          "fresh": true
+        },
+        {
+          "type": "board",
+          "pin": "IOL.7",
+          "view": "angled"
+        },
+        {
+          "type": "tab",
+          "tab": "code"
+        }
+      ]
+    },
+    {
+      "id": "timer0",
+      "title": "Timer0 is already counting",
+      "body": "Arduino's init() set Timer/Counter0 to fast PWM, with its clock divided by 64 [1, 2].\n\nIn fast PWM the counter runs from 0 up to 255 and starts again [3]. At 16 MHz that is 16,000,000 / 64 / 256, about 976 cycles a second.",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring.c",
+          "lines": [247, 252],
+          "quote": "sbi(TCCR0A, WGM01);"
+        },
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring.c",
+          "lines": [255, 266],
+          "quote": "sbi(TCCR0B, CS01);"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 108,
+          "section": "15.7.3 Fast PWM Mode",
+          "quote": "The counter counts from BOTTOM to TOP then restarts from BOTTOM"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 13
+        },
+        {
+          "type": "chip",
+          "register": "tccr0a"
+        }
+      ]
+    },
+    {
+      "id": "pinmode",
+      "title": "pinMode(6, OUTPUT)",
+      "body": "pinMode(LED_PIN, OUTPUT) sets bit 6 of DDRD [1].\n\nThe timer's output only reaches the pin while that direction bit is 1 [2].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_digital.c",
+          "lines": [29, 56],
+          "quote": "*reg |= bit;"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 113,
+          "section": "15.9.1 TCCR0A",
+          "quote": "the Data Direction Register (DDR) bit corresponding to the OC0A pin must be set in order to enable the output driver"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 14
+        },
+        {
+          "type": "chip",
+          "register": "ddrd"
+        }
+      ]
+    },
+    {
+      "id": "analogwrite",
+      "title": "analogWrite(6, brightness)",
+      "body": "For values from 1 to 254, analogWrite() connects OC0A to the pin by setting COM0A1, and writes the value into OCR0A [1]. For 0 and 255 it uses digitalWrite() instead [2].\n\nIn fast PWM the timer sets the pin at 0 and clears it when TCNT0 reaches OCR0A, so OCR0A decides how long the pin stays high in each cycle [3]. The chip has run on for a moment, so the brightness is part-way up.",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_analog.c",
+          "lines": [125, 129],
+          "quote": "OCR0A = val; // set pwm duty"
+        },
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_analog.c",
+          "lines": [103, 110],
+          "quote": "if (val == 0)"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 108,
+          "section": "15.7.3 Fast PWM Mode",
+          "quote": "the Output Compare (OC0x) is cleared on the compare match between TCNT0 and OCR0x, and set at BOTTOM"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-for",
+          "ms": 600
+        },
+        {
+          "type": "run-to-line",
+          "line": 18
+        },
+        {
+          "type": "chip",
+          "register": "ocr0a"
+        }
+      ]
+    },
+    {
+      "id": "arithmetic",
+      "title": "Changing the brightness",
+      "body": "Lines 18 to 21 are plain arithmetic, done in the CPU's registers: no peripheral takes part, so the Code tab lists no register of the chip changing [1].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 23,
+          "section": "7.6 Instruction Execution Timing",
+          "quote": "In a single clock cycle an ALU operation using two register operands is executed"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 22
+        },
+        {
+          "type": "chip",
+          "block": "cpu"
+        }
+      ]
+    },
+    {
+      "id": "delay",
+      "title": "delay(30)",
+      "body": "delay(30) waits 30 ms, counting the overflows of the same Timer/Counter0 that makes the PWM [1].\n\nThen loop() starts again, with the next brightness [2]. In the logic analyser, PD6 switches at about 976 Hz, and its share of time high grows by 5 parts in 256 each turn.",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring.c",
+          "lines": [45, 62],
+          "quote": "timer0_overflow_count++;"
+        },
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/main.cpp",
+          "lines": [45, 48],
+          "quote": "loop();"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-to-line",
+          "line": 17
+        },
+        {
+          "type": "tab",
+          "tab": "analyser",
+          "watch": ["D6"]
+        }
+      ]
+    }
+  ]
+}

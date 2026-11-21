@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { SimProvider } from '../../app/components/sim/SimProvider';
 import { fakeSession } from './fake-sim';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { McuLabPage } from '../../app/routes/McuLabPage';
 
 // WebGL is not available in jsdom; the 3D scene is covered by the browser tests. The stand-in
@@ -41,6 +41,9 @@ const renderLab = (path = '/mcu') =>
   );
 
 describe('Microcontroller lab', () => {
+  // These tests are about a returning visitor; the welcome card has its own test below.
+  beforeEach(() => localStorage.setItem('hardware-explorer:welcomed', 'yes'));
+
   it('lists every part group by section', () => {
     renderLab();
     const list = screen.getByRole('complementary', { name: 'Parts on the board' });
@@ -152,5 +155,18 @@ describe('Microcontroller lab', () => {
   it('does not offer a chip explorer for parts without one', () => {
     renderLab('/mcu?part=atmega16u2');
     expect(screen.queryByRole('link', { name: 'Look inside the chip' })).not.toBeInTheDocument();
+  });
+  it('welcomes a first visit, and "Explore on my own" turns tour suggestions off', () => {
+    localStorage.clear();
+    renderLab();
+    expect(screen.getByRole('heading', { name: 'Welcome to the lab' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Start with the Blink tour' })).toHaveAttribute(
+      'href',
+      '/mcu?tour=blink&step=1',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Explore on my own' }));
+    expect(screen.getByRole('heading', { name: 'Pick a part' })).toBeInTheDocument();
+    expect(localStorage.getItem('hardware-explorer:tour-suggestions')).toBe('off');
+    expect(localStorage.getItem('hardware-explorer:welcomed')).toBe('yes');
   });
 });

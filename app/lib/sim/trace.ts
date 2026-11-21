@@ -1,5 +1,5 @@
 import type { Chip, ChipRegister } from '../chips';
-import { CLOCK_HZ, type PinEdges, type TracedRegister, type UnoFrame } from './uno';
+import { CLOCK_HZ, type PinEdges, type TracedRegister, type UnoFrame } from './constants';
 import { vectorByName } from './vectors';
 
 export type BlockState = 'off' | 'on' | 'active';
@@ -19,6 +19,21 @@ export type ChangeEntry = {
 
 /** One frame of a pin's waveform, kept for the logic analyser. */
 export type WaveSlice = PinEdges & { from: number; to: number; changes: number };
+
+/** What changed between two stops of the chip: the "What this line did" box. */
+export type StopReport = {
+  elapsedMs: number;
+  registers: {
+    id: string;
+    name: string;
+    from: string;
+    to: string;
+    /** Changed fields, e.g. { name: "DDB5", from: "0", to: "1" }. */
+    fields: { name: string; from: string; to: string }[];
+  }[];
+  pins: { name: string; from: string; to: string }[];
+  events: { name: string; count: number }[];
+};
 
 /** How much chip time the logic analyser keeps. */
 export const HISTORY_MS = 5000;
@@ -78,6 +93,11 @@ export class Trace {
   }[] = [];
   private waves = new Map<string, WaveSlice[]>();
   private lastPin = new Map<string, string>();
+  /** State at the last stop, to report what changed since. */
+  private stopValues = new Map<string, number>();
+  private stopPins = new Map<string, string>();
+  private stopEvents = new Map<string, number>();
+  private stopMs = 0;
   version = 0;
 
   constructor(chip: Chip) {
@@ -95,7 +115,50 @@ export class Trace {
     this.waves = new Map();
     this.lastPin = new Map();
     this.timeMs = 0;
+    this.stopValues = new Map();
+    this.stopPins = new Map();
+    this.stopEvents = new Map();
+    this.stopMs = 0;
     this.version++;
+  }
+
+  /** Takes the current state as the baseline for the next stop report. */
+  markStop() {
+    this.stopValues = new Map(this.values);
+    this.stopPins = new Map(this.lastPin);
+    this.stopEvents = new Map();
+    this.stopMs = this.timeMs;
+  }
+
+  /** What changed since the last `markStop()`. */
+  stopReport(): StopReport {
+    const registers: StopReport['registers'] = [];
+    for (const reg of this.registers) {
+      const now = this.values.get(reg.id);
+      const then = this.stopValues.get(reg.id) ?? 0;
+      if (now === undefined || now === then) continue;
+      const fields = reg.bits.flatMap((f) => {
+        const w = f.width ?? 1;
+        const mask = ((1 << w) - 1) << f.bit;
+        if (!((now ^ then) & mask) || f.reserved) return [];
+        const fmt = (v: number) => (((v & mask) >> f.bit) >>> 0).toString(2).padStart(w, '0');
+        return [{ name: f.name ?? '', from: fmt(then), to: fmt(now) }];
+      });
+      registers.push({
+        id: reg.id,
+        name: reg.name,
+        from: hex(then, reg.size),
+        to: hex(now, reg.size),
+        fields,
+      });
+    }
+    const pins = [...this.lastPin]
+      .filter(([name, now]) => this.stopPins.has(name) && this.stopPins.get(name) !== now)
+      .map(([name, to]) => ({ name, from: this.stopPins.get(name)!, to }));
+    const events = [...this.stopEvents]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+    return { elapsedMs: this.timeMs - this.stopMs, registers, pins, events };
   }
 
   push(frame: UnoFrame, running: boolean) {
@@ -149,6 +212,9 @@ export class Trace {
       while (slices.length && slices[0]!.to < oldest) slices.shift();
       this.waves.set(pin.name, slices);
     }
+
+    for (const [n, c] of Object.entries(frame.entered))
+      this.stopEvents.set(n, (this.stopEvents.get(n) ?? 0) + c);
 
     // Event rates over the last second of chip time.
     this.rateFrames.push({ timeMs: t, spanMs, flags: frame.flags, entered: frame.entered });

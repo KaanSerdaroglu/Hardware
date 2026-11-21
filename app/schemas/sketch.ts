@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CitationSchema, IdSchema } from './common';
+import { AnyCitationSchema, IdSchema } from './common';
 
 /** An external part a demo needs, shown in the parts tray next to the board. */
 export const SketchPartSchema = z.object({
@@ -22,7 +22,7 @@ export const SketchMetaSchema = z.object({
   /** Board pins the logic analyser starts with, e.g. ["D13"]. */
   watch: z.array(z.string().regex(/^(D\d{1,2}|A[0-5])$/)).max(8),
   /** Pages behind the hardware the sketch uses. */
-  citations: z.array(CitationSchema).min(1),
+  citations: z.array(AnyCitationSchema).min(1),
 });
 
 /** Written by `npm run build:sketches`: what was compiled, with what, and the result's hash. */
@@ -35,10 +35,14 @@ export const SketchBuildSchema = z.object({
   sourceSha256: z.string().regex(/^[0-9a-f]{64}$/),
   /** Flash bytes used. */
   bytes: z.number().int().positive(),
+  /** Line table of the sketch's .ino: [byte address, line], sorted by address. */
+  lines: z.array(z.tuple([z.number().int().nonnegative(), z.number().int().positive()])),
 });
 
 export const SketchManifestSchema = z.object({
   fqbn: z.string().min(1),
+  /** Extra compiler flags, e.g. "-Og -fno-lto" for line-by-line stepping. */
+  flags: z.string(),
   arduinoCli: z.string().min(1),
   core: z.string().min(1),
   sketches: z.array(SketchBuildSchema),

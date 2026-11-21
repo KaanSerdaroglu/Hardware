@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useSimLink } from '../../lib/sim/params';
+import { loadSuggestions, toursForPart } from '../../lib/tours';
 import { CATEGORY_LABEL, type BoardModel } from '../../lib/board';
 import { getPartCard } from '../../lib/partCards';
 import type { Citation } from '../../schemas';
@@ -107,6 +108,15 @@ export function PartCardPanel({ board, selectedId, onSelectPin, onOpenCitation, 
           </section>
         );
       })}
+
+      {loadSuggestions() &&
+        toursForPart(group.id).map((t) => (
+          <p key={t.id} className="take-tour">
+            <Link className="button-secondary" to={`/mcu?tour=${t.id}&step=1`}>
+              Take the {t.title} tour
+            </Link>
+          </p>
+        ))}
 
       {card ? (
         <CardBody body={card.body} citations={card.citations} onOpenCitation={onOpenCitation} />

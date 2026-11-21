@@ -11,6 +11,10 @@ import { RunBar } from '../components/sim/RunBar';
 import { SimStrip } from '../components/sim/SimStrip';
 import { useSim } from '../components/sim/simContext';
 import { useBoardLive } from '../components/sim/useBoardLive';
+import { TourPanel } from '../components/tour/TourPanel';
+import { useTour } from '../components/tour/tourContext';
+import { WelcomeCard } from '../components/tour/WelcomeCard';
+import { loadSuggestions, loadWelcomed } from '../lib/tours';
 import type { Citation } from '../schemas';
 
 // PDF.js is large, so the viewer loads the first time a source is opened.
@@ -41,6 +45,8 @@ export function McuLabPage() {
   const sim = useSim();
   const live = useBoardLive();
   const simLink = useSimLink();
+  const tour = useTour();
+  const [welcome, setWelcome] = useState(() => loadSuggestions() && !loadWelcomed());
 
   const chipOfGroup = useCallback(
     (groupId: string | null | undefined) =>
@@ -135,7 +141,11 @@ export function McuLabPage() {
         <SimStrip onOpenCitation={setCitation} />
       </div>
       <aside className="workbench-card" aria-label="Selected part" aria-live="polite">
-        {selectedPin ? (
+        {tour ? (
+          <TourPanel onOpenCitation={setCitation} />
+        ) : welcome && !selectedPin && !selectedId ? (
+          <WelcomeCard onExplore={() => setWelcome(false)} />
+        ) : selectedPin ? (
           <PinCardPanel
             board={board}
             pinId={selectedPin}

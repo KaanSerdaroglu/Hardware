@@ -1,0 +1,41 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+/** Every main view, in the states a learner sees most: empty, selected, running, in a tour. */
+const PAGES = [
+  '/',
+  '/tours',
+  '/logic',
+  '/mcu',
+  '/mcu?part=atmega328p',
+  '/mcu?pin=IOH.6&sketch=blink',
+  '/mcu?sketch=fade',
+  '/mcu/chip/atmega328p?block=timer0',
+  '/mcu/chip/atmega328p?register=tccr0b&sketch=blink',
+  '/mcu/chip/atmega328p?view=pinout&pin=19',
+  '/mcu?tour=blink&step=4',
+];
+
+for (const path of PAGES) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`${path} (${scheme}) has no WCAG 2.1 A/AA violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.addInitScript(() => localStorage.setItem('hardware-explorer:welcomed', 'yes'));
+      await page.goto(`/#${path}`);
+      await page.waitForTimeout(1500);
+      const { violations, passes } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      const report = violations.map(
+        (v) =>
+          `${v.id} (${v.impact}): ${v.help}\n${v.nodes
+            .slice(0, 5)
+            .map((n) => `  ${n.target.join(' ')}: ${n.failureSummary?.split('\n')[1] ?? ''}`)
+            .join('\n')}`,
+      );
+      // A clean result only counts if axe actually checked the page.
+      expect(passes.length).toBeGreaterThan(10);
+      expect(report, report.join('\n\n')).toEqual([]);
+    });
+  }
+}

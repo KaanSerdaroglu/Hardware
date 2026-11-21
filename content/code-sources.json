@@ -1,0 +1,10 @@
+[
+  {
+    "id": "arduino-avr-core",
+    "title": "Arduino AVR core",
+    "version": "1.8.8",
+    "url": "https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/",
+    "local": "tools/.cache/arduino/data/packages/arduino/hardware/avr/1.8.8/",
+    "license": "LGPL-2.1-or-later (the core files cited here); see the repository"
+  }
+]
