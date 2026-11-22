@@ -57,6 +57,18 @@ export const MAX_WATCHED = 8;
 
 const SERIAL_LIMIT = 20_000;
 
+/** What differs between boards on the page's side: where programs go, and a boot ROM if any. */
+export interface SessionBoard {
+  id: 'uno' | 'pico';
+  flashBytes: number;
+  /** Address of the first byte of flash (0 on the Uno, 0x10000000 on the Pico). */
+  flashBase: number;
+  /** The boot ROM, fetched once, for boards that have one. */
+  rom?: () => Promise<Uint8Array>;
+}
+
+export const UNO_SESSION: SessionBoard = { id: 'uno', flashBytes: 32 * 1024, flashBase: 0 };
+
 type Listener = () => void;
 
 /**
@@ -99,7 +111,16 @@ export class SimSession {
     private readonly createWorker: () => Worker,
     /** The tracer, when the session knows the chip's registers. */
     readonly trace: Trace | null = null,
+    readonly board: SessionBoard = UNO_SESSION,
   ) {}
+
+  private rom: Uint8Array | null = null;
+  private romSent = false;
+
+  /** Fetches the board's boot ROM once, before its first program loads. */
+  private async ensureRom() {
+    if (this.board.rom && !this.rom) this.rom = await this.board.rom();
+  }
 
   getStatus = () => this.status;
 
@@ -165,7 +186,7 @@ export class SimSession {
   ) {
     let flash: Uint8Array;
     try {
-      flash = parseHex(hexText);
+      flash = parseHex(hexText, this.board.flashBytes, this.board.flashBase);
     } catch (e) {
       const message =
         e instanceof HexError ? `That file is not a valid program: ${e.message}` : String(e);
@@ -190,7 +211,13 @@ export class SimSession {
       lastStop: null,
       editing: false,
     });
-    this.send({ type: 'load', flash, registers: this.trace?.traced }, [flash.buffer]);
+    // The ROM goes with the first program; the worker keeps it for later ones.
+    const rom = this.rom && !this.romSent ? this.rom.slice() : undefined;
+    this.romSent ||= !!rom;
+    this.send(
+      { type: 'load', flash, registers: this.trace?.traced, rom },
+      rom ? [flash.buffer, rom.buffer] : [flash.buffer],
+    );
     this.send({ type: 'lines', rows: lines });
     this.send({ type: 'breakpoints', lines: [] });
     if (this.status.pauseOn) this.send({ type: 'pauseOn', events: [this.status.pauseOn] });
@@ -213,6 +240,7 @@ export class SimSession {
   ) {
     this.set({ loading: true, error: null });
     try {
+      await this.ensureRom();
       const res = await fetch(url);
       if (!res.ok) throw new Error(`could not load ${url} (${res.status})`);
       this.start({ kind: 'demo', id }, await res.text(), watched, lines, autorun);
@@ -241,6 +269,12 @@ export class SimSession {
 
   async loadFile(file: File) {
     this.set({ loading: true, error: null });
+    try {
+      await this.ensureRom();
+    } catch (e) {
+      this.set({ loading: false, error: (e as Error).message });
+      return;
+    }
     this.start({ kind: 'file', name: file.name }, await file.text());
   }
 

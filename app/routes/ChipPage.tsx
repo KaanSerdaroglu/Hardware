@@ -15,7 +15,7 @@ import { TourPanel } from '../components/tour/TourPanel';
 import { useTour } from '../components/tour/tourContext';
 import { SimStrip } from '../components/sim/SimStrip';
 import { useSimPins, useSimStatus, useSimTrace } from '../components/sim/simContext';
-import { unoBoard } from '../lib/board';
+import { useLab } from '../lib/lab';
 import { keepSim, useSimLink } from '../lib/sim/params';
 import {
   arduinoLabels,
@@ -41,7 +41,8 @@ export function ChipPage() {
   const { chipId = '' } = useParams();
   const chip = getChip(chipId);
   const index = useMemo(() => (chip ? indexChip(chip) : undefined), [chip]);
-  const board = unoBoard;
+  const lab = useLab();
+  const board = lab.board;
   const part = useMemo(() => (chip ? chipPart(board, chip.id) : undefined), [board, chip]);
   const [params, setParams] = useSearchParams();
   const [hovered, setHovered] = useState<string | null>(null);
@@ -109,7 +110,7 @@ export function ChipPage() {
 
   if (!chip || !index) return <NotFoundPage />;
 
-  const backTo = simLink(part ? `/mcu?part=${encodeURIComponent(part.group.id)}` : '/mcu');
+  const backTo = simLink(part ? `${lab.base}?part=${encodeURIComponent(part.group.id)}` : lab.base);
   const schematic = part?.card.citations.find((c) => c.doc !== chip.datasheet);
   const wiringSources: Citation[] =
     schematic && part

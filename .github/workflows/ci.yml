@@ -29,5 +29,16 @@ jobs:
       - run: npm run build:sketches -- --check
       # So must the in-browser compiler's precompiled core, libraries and headers.
       - run: npm run build:compiler-sysroot -- --check
+      # The Pico's boot ROM, demos and 3D board must match fresh builds from their pinned sources.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            tools/.cache/pico/downloads
+            tools/.cache/pico/arm
+            tools/.cache/pico/cmake
+          key: pico-${{ hashFiles('tools/pico/setup-pico.sh') }}
+      - run: npm run setup:pico
+      - run: npm run build:pico-sketches -- --check
+      - run: npm run build:pico-board -- --check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

@@ -46,7 +46,7 @@ Playwright. Licences: MIT for code, CC BY-SA 4.0 for `content/`.
 | 8     | Logic lab core: Verilog editor, Yosys, DigitalJS circuit, waveforms | **Done, awaiting owner review**         |
 | 9     | Build-the-peripheral lessons, release 2                             | **Done, awaiting owner review and tag** |
 | 10    | In-browser compiling (avr-gcc built to WebAssembly)                 | **Done, awaiting owner review**         |
-| 11    | Pico + FPGA view, release 3                                         | Planned                                 |
+| 11    | Pico (11a); FPGA view, installable app, release 3 (11b)             | **11a done, awaiting owner review**     |
 
 ## Decisions already made
 
@@ -251,6 +251,52 @@ comparator block; review status per block; a pinout view; no Arduino-core text y
 
 **For the owner to look at:** both reading levels against the datasheet (flip a block's `status`
 to `checked` when done); the pinout and diagram on the Mac in light and dark.
+
+## Phase 11a: what was done (22 Nov 2026)
+
+Agreed in the grilling session: the original Raspberry Pi Pico (RP2040; rp2040js has no RP2350,
+the Pi 5 can't run in a browser); Phase 11 split into 11a (the Pico) and 11b (FPGA view on an
+iCE40 HX1K, installable app, release 3). Boot ROM without its RP2040-only float files (owner's
+choice, with every resulting difference recorded in `docs/simulation-differences.md`, a file to
+keep up to date from now on).
+
+- **Sources and builds** (`tools/pico/`, README there): `setup:pico` fetches the Arm toolchain,
+  CMake, pico-sdk, the boot ROM source and the STEP model, each hash-checked.
+  `build:pico-sketches` builds the boot ROM (two documented changes: the float stub and one
+  `.type` line) and five demos (`content/pico/sketches/`: Blink, Fade, Hello, Temperature, PIO
+  blink), `-Og -gdwarf-4`, compiler floating point, our ELF readers instead of picotool.
+  `build:pico-board` turns the STEP model into `public/models/raspberry-pi-pico.glb` and
+  `content/boards/raspberry-pi-pico/board.json`. All three `--check` in CI.
+- **Simulator** (`app/lib/pico/`): `Pico` drives rp2040js with a simulation clock, jumps over
+  sleeps, steps PIO itself in simulated time (rp2040js ignores clock dividers), starts at boot
+  stage 2, reports the float stub's breakpoint, names pins by chip (GPIO25). Its own worker; the
+  engine, session, tracer and logic analyser now take the board as a parameter. The engine caps
+  each slice at one frame of wall time, so a busy 125 MHz RP2040 runs slower than real time
+  instead of blocking.
+- **Labs** (`app/lib/lab.ts`): the Uno (`/mcu`) and the Pico (`/pico`, `/pico/chip/rp2040`)
+  share every component through a lab kit: board, chip, demos, pin labels, what it supports (the
+  Pico has no editor and no Events tab). One simulator session per board. A board switch in the
+  lab, both boards on the home page. Tours name their board and can load another demo mid-tour.
+- **3D board:** parts with package `STEP` are drawn from the model; the board itself too (green
+  solder mask); `PICO-PINS` are castellated pads with per-pin hit boxes. Boards name their live
+  LEDs in `parts.json` (`leds`).
+- **Content** (all `status: draft`, quotes verified): 4 Raspberry Pi documents in the registry
+  (datasheets link-only for size, schematic hosted); 13 part cards and 36 pin cards; `rp2040.json`
+  with 17 blocks, 18 registers (32-bit, checked against the datasheet's bit tables by a new
+  `checkWideBitTable`), 57 pins; demo metadata; the "Blink to PIO" tour (8 steps, three demos).
+  The chip diagram spreads crowded pin groups along the edge, and each chip names its bus.
+- **Tests:** unit 187 (new: seven Pico simulator tests on the real demos and ROM; tours run on
+  their own board); e2e 96 (new: Pico Blink, Hello with echo, part and pin cards, chip explorer
+  with axe, the whole tour, the board switch, a 700 KB budget for `/pico`). Local Playwright runs
+  use 4 workers: more starved the machine (the compiler, Yosys and two simulators at once).
+
+**Left for the owner (11a):**
+
+1. Review the Pico cards, chip texts and tour (all `status: draft`).
+2. Look at the Pico board in the browser: colours of the model's parts are ours (the STEP model
+   has none).
+3. Note: rp2040js bundles a Node-only `eval('require')` fallback for its clock helper; it never
+   runs in a browser (it needs `performance` to be missing), but the build prints a warning.
 
 ## Phase 10: what was done (22 Nov 2026)
 

@@ -1,0 +1,15 @@
+{
+  "id": "temperature",
+  "title": "Temperature",
+  "summary": "Reads the RP2040's own temperature sensor with the ADC and prints it every second.",
+  "order": 4,
+  "watch": ["GP0"],
+  "citations": [
+    {
+      "doc": "rp2040",
+      "page": 534,
+      "section": "4.9. ADC and Temperature Sensor",
+      "quote": "One input is dedicated to the internal temperature sensor"
+    }
+  ]
+}

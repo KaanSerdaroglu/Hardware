@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { LivePin, LiveSource } from '../board/three/live-context';
-import { headerPinsOf } from '../../lib/sim/unoPins';
+import { useLab } from '../../lib/lab';
 import { useSim, useSimStatus } from './simContext';
 
 /**
@@ -9,6 +9,7 @@ import { useSim, useSimStatus } from './simContext';
  */
 export function useBoardLive(): LiveSource | null {
   const sim = useSim();
+  const { headerPinsOf } = useLab();
   const { source } = useSimStatus();
   const live = useMemo<LiveSource>(() => {
     const state = { byHeader: new Map<string, LivePin>() };
@@ -27,6 +28,6 @@ export function useBoardLive(): LiveSource | null {
       pin: (id) => state.byHeader.get(id),
       leds: () => sim.frame?.leds ?? null,
     };
-  }, [sim]);
+  }, [sim, headerPinsOf]);
   return source ? live : null;
 }

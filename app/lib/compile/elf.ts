@@ -180,7 +180,8 @@ const cstring = (b: Uint8Array, at: number): [string, number] => {
 };
 
 /**
- * [byte address, line] for every row of the DWARF line table (versions 2 to 4) that belongs to
+ * [byte address, line] for every row of the DWARF line table (versions 2 to 4; other units are
+ * skipped) that belongs to
  * the file called `file` (its name without folders). When several rows share an address, the
  * last one wins, as the demos' build script reads objdump's listing.
  */
@@ -196,7 +197,12 @@ export function lineTable(bytes: Uint8Array, file: string): [number, number][] {
     const length = v.getUint32(unit, true);
     const end = unit + 4 + length;
     const version = v.getUint16(unit + 4, true);
-    if (version < 2 || version > 4) throw new ElfError(`DWARF line table version ${version}`);
+    // Units in other versions (DWARF 5 from prebuilt libraries) can't hold the program's own
+    // file, which is compiled for DWARF 2 to 4: skip them.
+    if (version < 2 || version > 4) {
+      unit = end;
+      continue;
+    }
     const headerLength = v.getUint32(unit + 6, true);
     let p = unit + 10;
     const program = p + headerLength;

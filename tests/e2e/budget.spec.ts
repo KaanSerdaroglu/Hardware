@@ -10,6 +10,8 @@ const BUDGET_KB: Record<string, number> = {
   '/': 250,
   '/mcu/chip/atmega328p': 300,
   '/mcu': 650,
+  // The Pico's 3D board comes from Raspberry Pi's model (public/models/raspberry-pi-pico.glb).
+  '/pico': 700,
   // Yosys (about 16 MB) loads in its worker after the page, so it is not counted here.
   '/logic?module=counter': 650,
   '/logic?lesson=pwm': 650,

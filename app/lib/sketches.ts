@@ -67,8 +67,9 @@ export function wiredDemo(
     | { kind: 'file' }
     | { kind: 'sketch'; basedOn: string | null }
     | null,
+  byId: Map<string, Sketch> = sketchById,
 ): Sketch | undefined {
-  if (source?.kind === 'demo') return sketchById.get(source.id);
-  if (source?.kind === 'sketch' && source.basedOn) return sketchById.get(source.basedOn);
+  if (source?.kind === 'demo') return byId.get(source.id);
+  if (source?.kind === 'sketch' && source.basedOn) return byId.get(source.basedOn);
   return undefined;
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { loadMySketch, saveMySketch } from '../../lib/compile/mySketch';
-import { sketchById, type Sketch } from '../../lib/sketches';
+import { useLab } from '../../lib/lab';
+import type { Sketch } from '../../lib/sketches';
 import type { Citation } from '../../schemas';
 import { Segmented } from '../Segmented';
 import { CodeView } from './CodeView';
@@ -25,7 +26,8 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
   const [open, setOpen] = useState(true);
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLPreElement>(null);
-  const sketch = status.source?.kind === 'demo' ? sketchById.get(status.source.id) : undefined;
+  const lab = useLab();
+  const sketch = status.source?.kind === 'demo' ? lab.sketchById.get(status.source.id) : undefined;
   // The demo whose copy would replace a different sketch of the learner's, awaiting a choice.
   const [replacing, setReplacing] = useState<Sketch | null>(null);
 
@@ -72,7 +74,7 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
           options={[
             { value: 'serial', label: 'Serial monitor' },
             { value: 'code', label: 'Code' },
-            { value: 'events', label: 'Events' },
+            ...(lab.hasEvents ? [{ value: 'events' as const, label: 'Events' }] : []),
             { value: 'analyser', label: 'Logic analyser' },
           ]}
           value={tab}
@@ -94,7 +96,9 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
       {open && tab === 'serial' && (
         <div className="sim-serial">
           <pre ref={log} className="sim-serial-log" aria-label="Serial output" tabIndex={0}>
-            {status.serial || <span className="muted">Nothing received yet (9600 baud).</span>}
+            {status.serial || (
+              <span className="muted">Nothing received yet ({lab.baud} baud).</span>
+            )}
           </pre>
           <form className="sim-serial-send" onSubmit={send}>
             <label className="visually-hidden" htmlFor="serial-send">
@@ -149,7 +153,11 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
         !status.editing &&
         !replacing &&
         (sketch ? (
-          <CodeView sketch={sketch} onEdit={edit} onOpenCitation={onOpenCitation} />
+          <CodeView
+            sketch={sketch}
+            onEdit={lab.canCompile ? edit : undefined}
+            onOpenCitation={onOpenCitation}
+          />
         ) : status.source.kind === 'sketch' ? (
           <CodeView
             sketch={{
@@ -173,7 +181,7 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
             </button>
           </div>
         ))}
-      {open && tab === 'events' && <EventsPanel onOpenCitation={onOpenCitation} />}
+      {open && tab === 'events' && lab.hasEvents && <EventsPanel onOpenCitation={onOpenCitation} />}
       {open && tab === 'analyser' && <LogicAnalyser />}
     </section>
   );

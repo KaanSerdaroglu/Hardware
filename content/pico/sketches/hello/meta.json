@@ -1,0 +1,21 @@
+{
+  "id": "hello",
+  "title": "Hello",
+  "summary": "Prints a line over UART0 every second and echoes back what you type in the serial monitor.",
+  "order": 3,
+  "watch": ["GP0", "GP1"],
+  "citations": [
+    {
+      "doc": "rp2040",
+      "page": 406,
+      "section": "4.2. UART",
+      "quote": "RP2040 has 2 identical instances of a UART peripheral"
+    },
+    {
+      "doc": "rp2040",
+      "page": 14,
+      "section": "Table 2. GPIO Bank 0 Functions",
+      "quote": "0 SPI0 RX UART0 TX I2C0 SDA PWM0 A SIO PIO0 PIO1 USB OVCUR DET"
+    }
+  ]
+}

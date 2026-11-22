@@ -5,7 +5,8 @@ export type Speed = 1 | 0.1 | 0.01 | 'max';
 
 /** Messages from the page to the simulator worker. */
 export type ToWorker =
-  | { type: 'load'; flash: Uint8Array; registers?: TracedRegister[] }
+  /** A program to run; `rom` is the board's boot ROM, when it has one (the Pico). */
+  | { type: 'load'; flash: Uint8Array; registers?: TracedRegister[]; rom?: Uint8Array }
   | { type: 'run' }
   | { type: 'pause' }
   | { type: 'reset' }

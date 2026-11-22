@@ -40,9 +40,9 @@ export const SettingsTableSchema = z
 export const BitSchema = z
   .object({
     /** Lowest bit of the field. */
-    bit: z.number().int().min(0).max(15),
+    bit: z.number().int().min(0).max(31),
     /** Number of bits in the field; 1 for a single bit. */
-    width: z.number().int().min(1).max(16).default(1),
+    width: z.number().int().min(1).max(32).default(1),
     /** Name as printed in the datasheet, e.g. "CS02" or "TCNT0[7:0]". Omitted for reserved bits. */
     name: z.string().min(1).optional(),
     reserved: z.boolean().optional(),
@@ -67,9 +67,12 @@ export const RegisterSchema = z.object({
   name: z.string().min(1),
   /** The datasheet's full name, e.g. "Timer/Counter Control Register A". */
   title: z.string().min(1),
-  /** Data-space address as a hex string, e.g. "0x44"; the low byte for 16-bit registers. */
+  /**
+   * Address as a hex string: the data-space address on the AVR, e.g. "0x44" (the low byte for
+   * 16-bit registers); the bus address on the RP2040, e.g. "0xD0000010".
+   */
   address: z.string().regex(/^0x[0-9A-F]+$/, 'use upper-case hex like 0x2B'),
-  size: z.union([z.literal(8), z.literal(16)]),
+  size: z.union([z.literal(8), z.literal(16), z.literal(32)]),
   block: IdSchema,
   description: z.string().min(1),
   /** The In depth reading level: a fuller, more technical description. */
@@ -83,8 +86,11 @@ export const RegisterSchema = z.object({
 });
 
 export const PinSchema = z.object({
-  /** Name in the datasheet's pinout: a port pin such as "PB5", or a supply pin such as "AVCC". */
-  name: z.string().regex(/^[A-Z][A-Z0-9]*$/),
+  /**
+   * Name in the datasheet's pinout or the board's schematic: a port pin such as "PB5" or
+   * "GPIO25", or a supply pin such as "AVCC" or "USB_VDD".
+   */
+  name: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
   /** Package pin number. */
   number: z.number().int().positive(),
   /** Other functions of the pin, from the datasheet's pinout, e.g. ["SCK", "PCINT5"]. */
@@ -129,6 +135,8 @@ export const ChipModelSchema = z
     datasheet: IdSchema,
     /** The pinout drawing the pin names and functions come from. */
     pinout: CitationSchema,
+    /** The label of the bus line across the block diagram, e.g. "8-bit data bus". */
+    bus: z.string().min(1).optional(),
     blocks: z.array(BlockSchema).min(1),
     registers: z.array(RegisterSchema),
     pins: z.array(PinSchema),

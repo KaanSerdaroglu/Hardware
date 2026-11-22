@@ -1,3 +1,4 @@
+import { tourHref } from '../lib/lab';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Segmented } from '../components/Segmented';
@@ -19,7 +20,7 @@ export function ToursPage() {
         {tours.map((t) => (
           <li key={t.id}>
             <h2>
-              <Link to={`/mcu?tour=${t.id}&step=1`}>{t.title}</Link>
+              <Link to={tourHref(t)}>{t.title}</Link>
             </h2>
             <p>{t.summary}</p>
             <p className="muted">

@@ -1,0 +1,21 @@
+{
+  "id": "blink",
+  "title": "Blink",
+  "summary": "The LED on GP25 turns on for half a second, then off for half a second, driven by the SIO.",
+  "order": 1,
+  "watch": ["GP25"],
+  "citations": [
+    {
+      "doc": "rp2040",
+      "page": 30,
+      "section": "2.3.1.2. GPIO Control",
+      "quote": "Output registers, GPIO_OUT and GPIO_HI_OUT, are used to set the output level of the GPIO (1/0 for high/low)"
+    },
+    {
+      "doc": "raspberry-pi-pico",
+      "page": 8,
+      "section": "2.1. Raspberry Pi Pico pinout",
+      "quote": "GPIO25 OP Connected to user LED"
+    }
+  ]
+}

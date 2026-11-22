@@ -40,7 +40,7 @@ export const HISTORY_MS = 5000;
 const RATE_WINDOW_MS = 1000;
 const MAX_CHANGES = 100;
 
-const hex = (v: number, size: 8 | 16) =>
+const hex = (v: number, size: 8 | 16 | 32) =>
   `0x${v
     .toString(16)
     .toUpperCase()
@@ -48,7 +48,9 @@ const hex = (v: number, size: 8 | 16) =>
 const bit = (v: number, n: number) => (v >> n) & 1;
 
 /** What makes each block count as switched on, from its registers (PRR bits switch blocks off). */
-const ON_RULES: Record<string, (r: (id: string) => number, running: boolean) => boolean> = {
+type OnRule = (r: (id: string) => number, running: boolean) => boolean;
+
+const ATMEGA_ON_RULES: Record<string, OnRule> = {
   cpu: (_, running) => running,
   flash: (_, running) => running,
   clock: (_, running) => running,
@@ -66,6 +68,30 @@ const ON_RULES: Record<string, (r: (id: string) => number, running: boolean) => 
   'port-b': (r) => r('ddrb') !== 0 || r('portb') !== 0,
   'port-c': (r) => r('ddrc') !== 0 || r('portc') !== 0,
   'port-d': (r) => r('ddrd') !== 0 || r('portd') !== 0,
+};
+
+/**
+ * What the tracer needs to know about a chip beyond its registers: its clock, what makes each
+ * block count as on, and which blocks a frame's events make active.
+ */
+export interface TraceProfile {
+  clockHz: number;
+  onRules: Record<string, OnRule>;
+  /** Blocks to light as active for what happened in a frame (beyond interrupt vectors). */
+  active(frame: UnoFrame, changed: Map<string, number>): string[];
+}
+
+/** The ATmega328P on the Uno. */
+export const ATMEGA328P_PROFILE: TraceProfile = {
+  clockHz: CLOCK_HZ,
+  onRules: ATMEGA_ON_RULES,
+  active(frame, changed) {
+    const out: string[] = [];
+    for (const pin of frame.pins) if (pin.changes) out.push(`port-${pin.name[1]!.toLowerCase()}`);
+    if (frame.serialOut) out.push('usart0');
+    if (['eecr', 'eedr', 'eear'].some((id) => changed.has(id))) out.push('eeprom');
+    return out;
+  },
 };
 
 /**
@@ -100,9 +126,16 @@ export class Trace {
   private stopMs = 0;
   version = 0;
 
-  constructor(chip: Chip) {
+  constructor(
+    chip: Chip,
+    readonly profile: TraceProfile = ATMEGA328P_PROFILE,
+  ) {
     this.registers = chip.registers;
     this.traced = chip.registers.map((r) => ({ address: parseInt(r.address, 16), size: r.size }));
+  }
+
+  get clockHz() {
+    return this.profile.clockHz;
   }
 
   reset() {
@@ -139,9 +172,10 @@ export class Trace {
       if (now === undefined || now === then) continue;
       const fields = reg.bits.flatMap((f) => {
         const w = f.width ?? 1;
-        const mask = ((1 << w) - 1) << f.bit;
+        // Unsigned, so a 32-bit field (or bit 31) masks correctly.
+        const mask = (w >= 32 ? 0xffffffff : ((1 << w) - 1) << f.bit) >>> 0;
         if (!((now ^ then) & mask) || f.reserved) return [];
-        const fmt = (v: number) => (((v & mask) >> f.bit) >>> 0).toString(2).padStart(w, '0');
+        const fmt = (v: number) => ((v & mask) >>> f.bit).toString(2).padStart(w, '0');
         return [{ name: f.name ?? '', from: fmt(then), to: fmt(now) }];
       });
       registers.push({
@@ -165,7 +199,7 @@ export class Trace {
     // A frame from before the last reset means the chip started again.
     if (frame.timeMs < this.timeMs) this.reset();
     const t = frame.timeMs;
-    const spanMs = ((frame.cycles - frame.startCycles) / CLOCK_HZ) * 1000;
+    const spanMs = ((frame.cycles - frame.startCycles) / this.clockHz) * 1000;
     this.timeMs = t;
 
     // Registers: values, changed bits, and folded change entries.
@@ -208,7 +242,7 @@ export class Trace {
         band: e?.band,
         changes: pin.changes,
       });
-      const oldest = frame.cycles - (HISTORY_MS / 1000) * CLOCK_HZ;
+      const oldest = frame.cycles - (HISTORY_MS / 1000) * this.clockHz;
       while (slices.length && slices[0]!.to < oldest) slices.shift();
       this.waves.set(pin.name, slices);
     }
@@ -224,7 +258,7 @@ export class Trace {
     // Blocks.
     const r = (id: string) => this.values.get(id) ?? 0;
     const blocks = new Map<string, BlockState>();
-    for (const [id, rule] of Object.entries(ON_RULES))
+    for (const [id, rule] of Object.entries(this.profile.onRules))
       blocks.set(id, rule(r, running) ? 'on' : 'off');
     const activate = (id: string) => blocks.set(id, 'active');
     for (const name of [...Object.keys(frame.flags), ...Object.keys(frame.entered)]) {
@@ -236,9 +270,7 @@ export class Trace {
       activate('interrupts');
       this.lastVector = enteredNames.at(-1)!;
     }
-    for (const pin of frame.pins) if (pin.changes) activate(`port-${pin.name[1]!.toLowerCase()}`);
-    if (frame.serialOut) activate('usart0');
-    if (['eecr', 'eedr', 'eear'].some((id) => changed.has(id))) activate('eeprom');
+    for (const id of this.profile.active(frame, changed)) activate(id);
     this.blocks = blocks;
     this.version++;
   }
@@ -299,6 +331,8 @@ export function waveStats(
   slices: WaveSlice[],
   from: number,
   to: number,
+  /** The chip's clock, to turn cycles into hertz. */
+  clockHz: number = CLOCK_HZ,
 ): { hz: number | null; duty: number } {
   let high = 0;
   let rises = 0;
@@ -336,7 +370,7 @@ export function waveStats(
   const duty = total ? high / total : 0;
   let hz: number | null = null;
   if (!banded && firstRise >= 0 && lastRise > firstRise && rises >= 2)
-    hz = ((rises - 1) * CLOCK_HZ) / (lastRise - firstRise);
-  else if (rises >= 2 && total) hz = (rises * CLOCK_HZ) / total;
+    hz = ((rises - 1) * clockHz) / (lastRise - firstRise);
+  else if (rises >= 2 && total) hz = (rises * clockHz) / total;
   return { hz, duty };
 }

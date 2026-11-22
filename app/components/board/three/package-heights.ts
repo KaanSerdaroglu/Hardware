@@ -14,6 +14,8 @@ export const PACKAGE_HEIGHT: Record<string, number> = {
   SMB: 2.1,
   SOT223: 1.6,
   L1812: 1.0,
+  // The Pico's pins are pads in the board's surface.
+  'PICO-PINS': 0.05,
 };
 
 export const heightOf = (pkg: string) => PACKAGE_HEIGHT[pkg] ?? 0.9;

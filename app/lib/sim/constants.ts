@@ -14,7 +14,7 @@ export const PORT_PINS: Record<PortName, number> = { B: 8, C: 7, D: 8 };
 export type PinFrame = {
   /** Chip pin name, e.g. "PB5". */
   name: string;
-  mode: 'output' | 'input' | 'pullup';
+  mode: 'output' | 'input' | 'pullup' | 'pulldown';
   /** Level at the end of the frame. */
   high: boolean;
   /** Share of the frame the pin spent high, 0..1. */
@@ -32,7 +32,7 @@ export type PinFrame = {
 export type PinEdges = { start: boolean; times: number[]; band?: number };
 
 /** A register the tracer reads every frame: data address and width. */
-export type TracedRegister = { address: number; size: 8 | 16 };
+export type TracedRegister = { address: number; size: 8 | 16 | 32 };
 
 export type UnoFrame = {
   /** Simulated time since reset, in milliseconds. */
@@ -41,8 +41,8 @@ export type UnoFrame = {
   pins: PinFrame[];
   /** Text the sketch sent over serial since the last frame. */
   serialOut: string;
-  /** On-board LEDs, brightness 0..1. */
-  leds: { L: number; TX: number; RX: number; ON: number };
+  /** On-board LEDs by name, brightness 0..1: the Uno's L, TX, RX and ON; the Pico's LED. */
+  leds: Record<string, number>;
   /** Frame start, in clock cycles. */
   startCycles: number;
   /** Values of the traced registers at the end of the frame, in the order they were given. */

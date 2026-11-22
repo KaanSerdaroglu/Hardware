@@ -74,13 +74,13 @@ test.describe('guided tours', () => {
     await page.goto('/#/tours');
     await expect(page.getByRole('heading', { name: 'Guided tours' })).toBeVisible();
     const lists = page.locator('.tour-list');
-    await expect(lists.nth(0).getByRole('listitem')).toHaveCount(4);
+    await expect(lists.nth(0).getByRole('listitem')).toHaveCount(5);
     await expect(lists.nth(1).getByRole('listitem')).toHaveCount(3);
     await page.getByRole('button', { name: 'Off' }).click();
     await page.goto('/#/mcu/chip/atmega328p?block=timer0');
     await expect(page.getByRole('link', { name: 'Take the Fade tour' })).toHaveCount(0);
     await page.goto('/#/tours');
-    await page.getByRole('link', { name: 'Blink' }).click();
+    await page.getByRole('link', { name: 'Blink', exact: true }).click();
     await expect(panel(page)).toContainText('The L LED');
     await page.getByRole('button', { name: 'Exit the tour' }).click();
     await expect(page.locator('.tour-panel')).toHaveCount(0);

@@ -12,3 +12,6 @@ content/sketches/manifest.json
 
 # Written by tools/compiler/build.sh and npm run build:compiler-sysroot
 public/compiler
+
+# Written by npm run build:pico-sketches
+content/pico/sketches/manifest.json

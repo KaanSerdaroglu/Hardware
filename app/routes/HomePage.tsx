@@ -12,9 +12,14 @@ export function HomePage() {
             Pick any part of a real Arduino Uno, open its chip, and watch the blocks inside work
             while real code runs. Every explanation points to the datasheet page it came from.
           </p>
-          <Link to="/mcu" className="button-primary">
-            Explore the Arduino Uno
-          </Link>
+          <p className="home-boards">
+            <Link to="/mcu" className="button-primary">
+              Explore the Arduino Uno
+            </Link>
+            <Link to="/pico" className="button-secondary">
+              Explore the Raspberry Pi Pico
+            </Link>
+          </p>
         </div>
         <figure className="home-figure">
           <BoardDrawing
@@ -29,12 +34,20 @@ export function HomePage() {
           <p>
             The Arduino Uno and its ATmega328P, from the whole board down to single register bits.
           </p>
-          <span className="status">Release 1, with four guided tours</span>
+          <span className="status">Four guided tours, and your own sketches</span>
+        </Link>
+        <Link to="/pico" className="home-lab">
+          <h2>Raspberry Pi Pico</h2>
+          <p>
+            The RP2040 inside: two processors, the PIO state machines, and real programs running on
+            them.
+          </p>
+          <span className="status">New in release 3, with a guided tour</span>
         </Link>
         <Link to="/logic" className="home-lab">
           <h2>Logic lab</h2>
           <p>Write Verilog, see the gates it becomes, and simulate them with waveforms.</p>
-          <span className="status">Being built now, for release 2</span>
+          <span className="status">Release 2, with three build-the-peripheral lessons</span>
         </Link>
       </section>
       <p className="home-footer muted">

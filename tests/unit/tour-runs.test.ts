@@ -3,23 +3,35 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseHex } from '../../app/lib/sim/hex';
 import { CLOCK_HZ, Uno } from '../../app/lib/sim/uno';
-import { TourSchema, type SketchManifest, type Tour } from '../../app/schemas';
+import { FLASH_BASE, FLASH_BYTES, Pico, PICO_CLOCK_HZ } from '../../app/lib/pico/pico';
+import {
+  TourSchema,
+  type PicoSketchManifest,
+  type SketchManifest,
+  type Tour,
+} from '../../app/schemas';
 
 const root = resolve(__dirname, '../..');
 const manifest = JSON.parse(
   readFileSync(resolve(root, 'content/sketches/manifest.json'), 'utf8'),
 ) as SketchManifest;
+const picoManifest = JSON.parse(
+  readFileSync(resolve(root, 'content/pico/sketches/manifest.json'), 'utf8'),
+) as PicoSketchManifest;
+const bootrom = new Uint8Array(readFileSync(resolve(root, 'public/sketches/pico/bootrom.bin')));
 const tours: Tour[] = readdirSync(resolve(root, 'content/lessons'))
   .filter((f) => f.endsWith('.json'))
   .map((f) =>
     TourSchema.parse(JSON.parse(readFileSync(resolve(root, 'content/lessons', f), 'utf8'))),
   );
 
-/** Runs until the Uno trips on its armed stop, failing after `limitMs` of chip time. */
-function runUntilTrip(uno: Uno, limitMs: number) {
-  const end = uno.timeMs + limitMs;
-  while (uno.timeMs < end) {
-    const tripped = uno.run(CLOCK_HZ / 100);
+type Board = Uno | Pico;
+
+/** Runs until the board trips on its armed stop, failing after `limitMs` of chip time. */
+function runUntilTrip(board: Board, hz: number, limitMs: number) {
+  const end = board.timeMs + limitMs;
+  while (board.timeMs < end) {
+    const tripped = board.run(hz / 100);
     if (tripped) return tripped;
   }
   return null;
@@ -27,36 +39,47 @@ function runUntilTrip(uno: Uno, limitMs: number) {
 
 describe('every tour step can do what it asks of the chip', () => {
   it.each(tours.map((t) => [t.id, t] as const))('%s', (_, tour) => {
-    let uno: Uno | null = null;
-    const build = manifest.sketches.find((s) => s.id === tour.sketch)!;
+    const pico = tour.board === 'raspberry-pi-pico';
+    const hz = pico ? PICO_CLOCK_HZ : CLOCK_HZ;
+    let board: Board | null = null;
     for (const step of tour.steps) {
       for (const a of step.actions) {
         const at = `${tour.id} step "${step.id}"`;
-        if (a.type === 'load' && (a.fresh || !uno)) {
-          uno = new Uno(parseHex(readFileSync(resolve(root, 'public', build.hex), 'utf8')));
-          uno.setLines(build.lines);
-          uno.setAnalog(0, 2.5);
+        if (a.type === 'load' && (a.fresh || !board)) {
+          const id = a.sketch ?? tour.sketch;
+          if (pico) {
+            const build = picoManifest.sketches.find((x) => x.id === id)!;
+            const hex = readFileSync(resolve(root, 'public', build.hex), 'utf8');
+            board = new Pico(parseHex(hex, FLASH_BYTES, FLASH_BASE), bootrom);
+            board.setLines(build.lines);
+          } else {
+            const build = manifest.sketches.find((x) => x.id === id)!;
+            board = new Uno(parseHex(readFileSync(resolve(root, 'public', build.hex), 'utf8')));
+            board.setLines(build.lines);
+            board.setAnalog(0, 2.5);
+          }
         }
-        if (!uno) continue;
+        if (!board) continue;
         if (a.type === 'run-to-line') {
-          uno.armRunTo(a.line);
-          expect(runUntilTrip(uno, 5000), at).toBe(`line:${a.line}`);
+          board.armRunTo(a.line);
+          expect(runUntilTrip(board, hz, 5000), at).toBe(`line:${a.line}`);
         }
         if (a.type === 'run-until') {
-          uno.setPauseOn([a.event]);
-          expect(runUntilTrip(uno, 5000), at).toBe(a.event);
-          uno.setPauseOn([]);
+          board.setPauseOn([a.event]);
+          expect(runUntilTrip(board, hz, 5000), at).toBe(a.event);
+          board.setPauseOn([]);
         }
-        if (a.type === 'run-for') uno.run((CLOCK_HZ / 1000) * a.ms);
+        if (a.type === 'run-for') board.run((hz / 1000) * a.ms);
       }
     }
   });
 
-  it('has the four release 1 tours', () => {
+  it('has the four release 1 tours and the Pico tour', () => {
     expect(tours.map((t) => t.id).sort()).toEqual([
       'blink',
       'fade',
       'hello-serial',
+      'pico-blink-to-pio',
       'read-a-sensor',
     ]);
   });

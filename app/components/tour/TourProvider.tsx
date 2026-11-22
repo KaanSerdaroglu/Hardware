@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useLocation, useNavigate } from 'react-router';
 import type { SimSession, SimStatus } from '../../lib/sim/session';
 import { analogChannel, chipPinOf } from '../../lib/sim/unoPins';
-import { demoStart, sketchById } from '../../lib/sketches';
+import { labOfBoard } from '../../lib/lab';
 import { saveWelcomed, tourById } from '../../lib/tours';
 import type { TourAction, TourStep } from '../../schemas';
 import { useSim } from '../sim/simContext';
@@ -56,6 +56,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     here.current = location;
   }, [location]);
   const currentQuery = () => new URLSearchParams(here.current.search);
+  const lab = labOfBoard(tour?.board);
   const currentPath = () => here.current.pathname || '/mcu';
 
   /** A lab URL that keeps the tour, step and demo. */
@@ -65,7 +66,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
       if (tour) {
         q.set('tour', tour.id);
         q.set('step', String(n));
-        if (tour.sketch && sim.getStatus().source?.kind === 'demo') q.set('sketch', tour.sketch);
+        // The demo that is loaded: a tour can move on from its first one.
+        const source = sim.getStatus().source;
+        if (tour.sketch && source?.kind === 'demo') q.set('sketch', source.id);
       }
       return `${path}?${q.toString()}`;
     },
@@ -84,7 +87,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
               : a.part
                 ? { part: a.part }
                 : {};
-            void navigate(urlFor('/mcu', sel), { replace: true });
+            void navigate(urlFor(lab.base, sel), { replace: true });
             if (a.view) {
               // Let the board appear first, then turn the camera.
               setTimeout(
@@ -100,16 +103,17 @@ export function TourProvider({ children }: { children: ReactNode }) {
             else if (a.block) sel.block = a.block;
             else if (a.pin) sel.pin = String(a.pin);
             if (a.view === 'pinout') sel.view = 'pinout';
-            void navigate(urlFor('/mcu/chip/atmega328p', sel), { replace: true });
+            void navigate(urlFor(`${lab.base}/chip/${lab.chipId}`, sel), { replace: true });
             break;
           }
           case 'load': {
-            const sketch = tour.sketch ? sketchById.get(tour.sketch) : undefined;
+            const id = a.sketch ?? tour.sketch;
+            const sketch = id ? lab.sketchById.get(id) : undefined;
             if (!sketch?.hexUrl) break;
             const current = sim.getStatus().source;
             if (!a.fresh && current?.kind === 'demo' && current.id === sketch.id) break;
             setBusy('Loading the sketch…');
-            const { watched, analog } = demoStart(sketch);
+            const { watched, analog } = lab.demoStart(sketch);
             await sim.loadDemo(sketch.id, sketch.hexUrl, watched, analog, sketch.lines, false);
             // Now the demo is loaded, the URL can name it without the run bar starting it again.
             const q = currentQuery();
@@ -147,12 +151,17 @@ export function TourProvider({ children }: { children: ReactNode }) {
           case 'tab':
             sim.setStripTab(a.tab);
             if (a.watch)
-              sim.setWatched(a.watch.flatMap((l) => (chipPinOf.get(l) ? [chipPinOf.get(l)!] : [])));
+              sim.setWatched(
+                a.watch.flatMap((l) => {
+                  const pin = lab.chipPinOfLabel.get(l);
+                  return pin ? [pin] : [];
+                }),
+              );
             break;
         }
       }
     },
-    [tour, sim, navigate, urlFor],
+    [tour, sim, navigate, urlFor, lab],
   );
 
   // Open a step: cancel whatever the last one was doing, then apply this one's actions.

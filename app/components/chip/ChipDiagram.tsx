@@ -81,8 +81,10 @@ function placePins(index: ChipIndex, dieW: number, dieH: number): PlacedPin[] {
     );
     const r = blockRect(block);
     const horizontal = edge === 'top' || edge === 'bottom';
-    const start = horizontal ? r.x : r.y;
-    const length = horizontal ? r.w : r.h;
+    // Too many pins for the block's own side (the RP2040's 30 GPIOs): spread along the whole edge.
+    const crowded = pins.length * PIN_W > (horizontal ? r.w : r.h);
+    const start = crowded ? PAD : horizontal ? r.x : r.y;
+    const length = crowded ? (horizontal ? dieW : dieH) - 2 * PAD : horizontal ? r.w : r.h;
     pins.forEach((pin, i) => {
       const along = start + (length * (i + 0.5)) / pins.length;
       if (edge === 'bottom') placed.push({ pin, edge, x: along, y: dieH });
@@ -159,7 +161,7 @@ export function ChipDiagram({
         <line x1={PAD} x2={dieW - PAD} y1={busY - 4} y2={busY - 4} />
         <line x1={PAD} x2={dieW - PAD} y1={busY + 4} y2={busY + 4} />
         <text x={dieW / 2} y={busY + 0.5} dominantBaseline="middle" textAnchor="middle">
-          8-bit data bus
+          {chip.bus ?? 'Data bus'}
         </text>
       </g>
 

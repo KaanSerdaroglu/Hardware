@@ -1,0 +1,16 @@
+; A PIO program that blinks a pin on its own, without the processors.
+; It waits for a count from the processor, then holds the pin high and low for that many loops.
+
+.program blink
+    pull block          ; take the delay count from the processor once
+    out y, 32           ; and keep it in Y
+.wrap_target
+    mov x, y
+    set pins, 1         ; pin high
+on:
+    jmp x-- on          ; wait X+1 loops
+    mov x, y
+    set pins, 0         ; pin low
+off:
+    jmp x-- off
+.wrap

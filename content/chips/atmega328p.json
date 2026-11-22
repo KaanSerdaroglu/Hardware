@@ -8,6 +8,7 @@
     "page": 12,
     "section": "Figure 1-1 Pinout"
   },
+  "bus": "8-bit data bus",
   "blocks": [
     {
       "id": "clock",

@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { BoardViewport } from '../components/mcu/BoardViewport';
 import { PartCardPanel } from '../components/mcu/PartCardPanel';
 import { PartList } from '../components/mcu/PartList';
 import { PinCardPanel } from '../components/mcu/PinCardPanel';
-import { connectionsOf, RAIL_THRESHOLD, unoBoard } from '../lib/board';
+import { connectionsOf, RAIL_THRESHOLD } from '../lib/board';
+import { LABS, useLab } from '../lib/lab';
 import { getPartCard } from '../lib/partCards';
 import { keepSim, useSimLink } from '../lib/sim/params';
 import { RunBar } from '../components/sim/RunBar';
@@ -21,7 +22,8 @@ import type { Citation } from '../schemas';
 const DatasheetViewer = lazy(() => import('../components/datasheet/DatasheetViewer'));
 
 export function McuLabPage() {
-  const board = unoBoard;
+  const lab = useLab();
+  const board = lab.board;
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const selectedPin = board.pinById.has(params.get('pin') ?? '') ? params.get('pin') : null;
@@ -62,10 +64,10 @@ export function McuLabPage() {
       const chip = group.id === selectedId ? chipOfGroup(group.id) : undefined;
       // Pressing the board's reset button resets the simulated chip, like the real one.
       if (refdes === 'RESET') sim.reset();
-      if (chip) void navigate(simLink(`/mcu/chip/${chip}`));
+      if (chip) void navigate(simLink(`${lab.base}/chip/${chip}`));
       else select(group.id);
     },
-    [board, select, selectedId, chipOfGroup, navigate, sim, simLink],
+    [board, lab, select, selectedId, chipOfGroup, navigate, sim, simLink],
   );
 
   const partHint = useCallback(
@@ -115,6 +117,13 @@ export function McuLabPage() {
     <div className="workbench">
       <h1 className="visually-hidden">Microcontroller lab: {board.parts.name}</h1>
       <aside className="workbench-list" aria-label="Parts on the board">
+        <nav className="board-switch" aria-label="Board">
+          {LABS.map((l) => (
+            <Link key={l.id} to={l.base} aria-current={l.id === lab.id ? 'page' : undefined}>
+              {l.name}
+            </Link>
+          ))}
+        </nav>
         <PartList
           board={board}
           selectedId={selectedId}

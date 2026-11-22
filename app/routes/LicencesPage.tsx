@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { codeSources } from '../lib/datasheets';
 // Only the board file's attribution, not its geometry.
 import { source as boardSource } from '../../content/boards/arduino-uno/board.json';
+import { source as picoSource } from '../../content/boards/raspberry-pi-pico/board.json';
 
 interface ShippedPackage {
   name: string;
@@ -111,6 +112,25 @@ export function LicencesPage() {
       <ul className="licence-content">
         <li>
           {source.attribution}. Licence: {source.license}.
+        </li>
+        <li>
+          {(picoSource as { attribution: string }).attribution}. Licence:{' '}
+          {(picoSource as { license: string }).license}.
+        </li>
+        <li>
+          The simulated Pico's boot ROM is built from Raspberry Pi's{' '}
+          <a
+            href="https://github.com/raspberrypi/pico-bootrom-rp2040"
+            target="_blank"
+            rel="noreferrer"
+          >
+            pico-bootrom-rp2040
+          </a>{' '}
+          (tag b2), under its{' '}
+          <a href={`${import.meta.env.BASE_URL}sketches/pico/bootrom-LICENSE.txt`}>
+            BSD-3-Clause licence
+          </a>
+          , without its floating-point routines, which are licensed only for use on an RP2040.
         </li>
         {codeSources.map((c) => (
           <li key={c.id}>

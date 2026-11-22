@@ -1,5 +1,28 @@
 import type { FromWorker, Speed, ToWorker } from './protocol';
-import { CLOCK_HZ, Uno, type TracedRegister } from './uno';
+import { CLOCK_HZ, Uno, type TracedRegister, type UnoFrame } from './uno';
+
+/** What the engine needs from a simulated board (the Uno, the Pico). */
+export interface SimBoard {
+  run(cycles: number): string | null;
+  step(): void;
+  setLines(rows: [number, number][]): void;
+  armLineStep(): void;
+  armRunTo(line: number): void;
+  setBreakpoints(lines: number[]): void;
+  setPauseOn(names: string[]): void;
+  sendSerial(text: string): void;
+  setAnalog(channel: number, volts: number): void;
+  setInput(pin: string, level: boolean | undefined): void;
+  frame(pausedOn?: string | null): UnoFrame;
+}
+
+/** Makes a board from a loaded program: its flash, the registers to trace, and a ROM if it has one. */
+export type BoardFactory = (
+  flash: Uint8Array,
+  options: { registers: TracedRegister[]; rom?: Uint8Array },
+) => SimBoard;
+
+const makeUno: BoardFactory = (flash, { registers }) => new Uno(flash, { registers });
 
 /** About one screen frame at 30 frames a second. */
 const FRAME_MS = 33;
@@ -7,12 +30,14 @@ const FRAME_MS = 33;
 const MAX_SLICE_MS = 25;
 
 /**
- * Runs an Uno against the wall clock and reports a frame after each slice. It is separate from
- * the worker wrapper so tests can drive it with a fake clock and timer.
+ * Runs a board (the Uno unless told otherwise) against the wall clock and reports a frame after
+ * each slice. It is separate from the worker wrapper so tests can drive it with a fake clock and
+ * timer.
  */
 export class Engine {
-  private uno: Uno | null = null;
+  private uno: SimBoard | null = null;
   private flash: Uint8Array | null = null;
+  private rom: Uint8Array | undefined;
   private running = false;
   private speed: Speed = 1;
   private last = 0;
@@ -31,12 +56,16 @@ export class Engine {
       fn,
       ms,
     ) => setTimeout(fn, ms),
+    private readonly create: BoardFactory = makeUno,
+    /** The board's clock rate, which turns wall time into cycles to run. */
+    private readonly clockHz: number = CLOCK_HZ,
   ) {}
 
   handle(message: ToWorker) {
     switch (message.type) {
       case 'load':
         this.flash = message.flash;
+        this.rom = message.rom ?? this.rom;
         this.registers = message.registers ?? [];
         this.lines = [];
         this.running = false;
@@ -62,7 +91,7 @@ export class Engine {
         this.running = false;
         if (message.unit === 'instruction') this.uno.step();
         else {
-          const tripped = this.uno.run(CLOCK_HZ / 1000);
+          const tripped = this.uno.run(this.clockHz / 1000);
           if (tripped) return this.report(tripped);
         }
         this.report();
@@ -119,7 +148,7 @@ export class Engine {
   private fresh() {
     if (!this.flash) return;
     try {
-      this.uno = new Uno(this.flash, { registers: this.registers });
+      this.uno = this.create(this.flash, { registers: this.registers, rom: this.rom });
       this.uno.setPauseOn(this.pauseOn);
       this.uno.setLines(this.lines);
       this.uno.setBreakpoints(this.breakpoints);
@@ -138,10 +167,19 @@ export class Engine {
     let tripped: string | null = null;
     try {
       if (this.speed === 'max') {
-        while (!tripped && this.now() - start < MAX_SLICE_MS) tripped = this.uno.run(20_000);
+        while (!tripped && this.now() - start < MAX_SLICE_MS)
+          tripped = this.uno.run(this.clockHz / 800);
       } else {
         const elapsed = Math.min(start - this.last, 100);
-        tripped = this.uno.run(Math.max(1, Math.round((elapsed / 1000) * CLOCK_HZ * this.speed)));
+        let left = Math.max(1, Math.round((elapsed / 1000) * this.clockHz * this.speed));
+        // A chip too fast to simulate in real time (the Pico's 125 MHz, when it isn't asleep)
+        // runs slower than real time instead of holding the worker: at most one slice per frame.
+        const chunk = Math.max(1, Math.round(this.clockHz / 2000));
+        while (!tripped && left > 0 && this.now() - start < MAX_SLICE_MS) {
+          const n = Math.min(left, chunk);
+          tripped = this.uno.run(n);
+          left -= n;
+        }
       }
     } catch (e) {
       this.running = false;

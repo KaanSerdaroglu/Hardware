@@ -1,4 +1,13 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import {
+  forwardRef,
+  Suspense,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { CameraControls, Environment, Grid, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
@@ -6,6 +15,8 @@ import type { BoardModel } from '../../../lib/board';
 import { BoardPart } from './BoardPart';
 import { LiveDriver } from './live';
 import { LiveContext, type LiveSource } from './live-context';
+import { ModelBoard } from './ModelParts';
+import { ModelContext, useModelMeshes } from './model-context';
 import { PcbBase } from './PcbBase';
 import { heightOf } from './package-heights';
 import { DEG, toScene } from './coords';
@@ -42,6 +53,12 @@ const TOP = [0, 100, 0.001] as const;
 
 function boardBox(board: BoardModel) {
   const [w, d] = board.size;
+  // A board drawn from its maker's model (the Pico) has only its USB socket just past the top edge.
+  if (board.geometry.model)
+    return new THREE.Box3(
+      new THREE.Vector3(-w / 2, -board.geometry.thickness, -d / 2 - 1.5),
+      new THREE.Vector3(w / 2, 4, d / 2),
+    );
   // Include the USB connector and power jack, which overhang the left edge.
   return new THREE.Box3(
     new THREE.Vector3(-w / 2 - 7, -board.geometry.thickness, -d / 2),
@@ -195,6 +212,21 @@ const CameraRig = forwardRef<BoardSceneHandle, RigProps>(function CameraRig(
     />
   );
 });
+
+/** Provides a model-drawn board's meshes; boards drawn from CAD data need none. */
+function WithModel({ board, children }: { board: BoardModel; children: ReactNode }) {
+  const model = board.geometry.model;
+  if (!model) return <>{children}</>;
+  return (
+    <Suspense fallback={null}>
+      <LoadedModel url={`${import.meta.env.BASE_URL}${model.file}`}>{children}</LoadedModel>
+    </Suspense>
+  );
+}
+function LoadedModel({ url, children }: { url: string; children: ReactNode }) {
+  const meshes = useModelMeshes(url);
+  return <ModelContext.Provider value={meshes}>{children}</ModelContext.Provider>;
+}
 
 /** Lets browser tests find where a part is drawn on screen. */
 function TestHooks({ board }: { board: BoardModel }) {
@@ -360,23 +392,29 @@ export const BoardScene = forwardRef<BoardSceneHandle, Props>(function BoardScen
           infiniteGrid
         />
 
-        <PcbBase board={board} />
-        {board.geometry.parts.map((part) => (
-          <BoardPart
-            key={part.refdes}
-            board={board}
-            part={part}
-            state={stateOf(part.refdes)}
-            onHover={handleHover}
-            onSelect={onSelect}
-            pins={board.pinsByRefdes.get(part.refdes)}
-            selectedPin={selectedPin?.startsWith(`${part.refdes}.`) ? selectedPin : null}
-            hoveredPin={hoveredPin?.startsWith(`${part.refdes}.`) ? hoveredPin : null}
-            onPinHover={handlePinHover}
-            onPinSelect={onPinSelect}
-            markedPads={marksByRefdes.get(part.refdes)}
-          />
-        ))}
+        <WithModel board={board}>
+          {board.geometry.model ? (
+            <ModelBoard soldermask={board.geometry.model.soldermask} />
+          ) : (
+            <PcbBase board={board} />
+          )}
+          {board.geometry.parts.map((part) => (
+            <BoardPart
+              key={part.refdes}
+              board={board}
+              part={part}
+              state={stateOf(part.refdes)}
+              onHover={handleHover}
+              onSelect={onSelect}
+              pins={board.pinsByRefdes.get(part.refdes)}
+              selectedPin={selectedPin?.startsWith(`${part.refdes}.`) ? selectedPin : null}
+              hoveredPin={hoveredPin?.startsWith(`${part.refdes}.`) ? hoveredPin : null}
+              onPinHover={handlePinHover}
+              onPinSelect={onPinSelect}
+              markedPads={marksByRefdes.get(part.refdes)}
+            />
+          ))}
+        </WithModel>
 
         <CameraRig
           ref={ref}

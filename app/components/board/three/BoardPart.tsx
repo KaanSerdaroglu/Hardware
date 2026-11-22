@@ -6,7 +6,7 @@ import { DEG, toScene } from './coords';
 import { PartBody } from './packages';
 import { heightOf } from './package-heights';
 import { LiveLedGlow, LivePinMark } from './live';
-import { LiveContext, type LiveLeds } from './live-context';
+import { LiveContext } from './live-context';
 import { PART } from './palette';
 import { SELECT_GOLD, VisualContext, type VisualState } from './visual-state';
 
@@ -28,8 +28,10 @@ type Props = {
 
 const isMaleHeader = (pkg: string) => pkg.startsWith('2X');
 
-/** On-board LEDs the simulation lights, by reference designator. */
-const LIVE_LEDS = new Set<string>(['L', 'TX', 'RX', 'ON']);
+/** The Uno's on-board LEDs the simulation lights: refdes and LED name are the same. */
+const UNO_LEDS: Record<string, string> = { L: 'L', TX: 'TX', RX: 'RX', ON: 'ON' };
+/** Pin parts whose pins are the only thing to point at (the Pico's pins cover the whole board). */
+const PINS_ONLY = new Set(['PICO-PINS']);
 
 /** Gold marks drawn over everything, so they stay visible behind taller parts. */
 function GoldPlate({
@@ -96,6 +98,7 @@ export const BoardPart = memo(function BoardPart({
   const padByName = new Map(part.pads.map((p) => [p.name, p]));
   const male = isMaleHeader(part.package);
   const live = useContext(LiveContext);
+  const ledName = (board.parts.leds ?? UNO_LEDS)[part.refdes];
 
   return (
     <VisualContext.Provider value={state}>
@@ -118,9 +121,9 @@ export const BoardPart = memo(function BoardPart({
         }}
       >
         <PartBody part={part} />
-        {live && LIVE_LEDS.has(part.refdes) && (
+        {live && ledName && (
           <LiveLedGlow
-            led={part.refdes as keyof LiveLeds}
+            led={ledName}
             color={/GREEN/i.test(part.value) ? PART.ledGreen : PART.ledYellow}
             x={cx}
             y={cy}
@@ -132,10 +135,12 @@ export const BoardPart = memo(function BoardPart({
         {state === 'selected' && (
           <GoldPlate x={cx} y={cy} z={0.05} w={w + 1.2} d={d + 1.2} opacity={0.5} />
         )}
-        <mesh position={[cx, h / 2, -cy]} userData={{ hitbox: true }}>
-          <boxGeometry args={[Math.max(w, 1.6), h, Math.max(d, 1.6)]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
-        </mesh>
+        {!PINS_ONLY.has(part.package) && (
+          <mesh position={[cx, h / 2, -cy]} userData={{ hitbox: true }}>
+            <boxGeometry args={[Math.max(w, 1.6), h, Math.max(d, 1.6)]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+          </mesh>
+        )}
 
         {pins?.map((pin) => {
           const pad = padByName.get(pin.pad);

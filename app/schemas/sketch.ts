@@ -52,3 +52,27 @@ export type SketchPart = z.infer<typeof SketchPartSchema>;
 export type SketchMeta = z.infer<typeof SketchMetaSchema>;
 export type SketchBuild = z.infer<typeof SketchBuildSchema>;
 export type SketchManifest = z.infer<typeof SketchManifestSchema>;
+
+/** A Raspberry Pi Pico demo: content/pico/sketches/<id>/meta.json. No outside parts yet. */
+export const PicoSketchMetaSchema = z.object({
+  id: IdSchema,
+  title: z.string().min(1),
+  summary: z.string().min(1).max(240),
+  order: z.number().int(),
+  /** GPIO pins the logic analyser starts with, e.g. ["GP25"]. */
+  watch: z.array(z.string().regex(/^GP([0-9]|1[0-9]|2[0-8])$/)).max(8),
+  citations: z.array(AnyCitationSchema).min(1),
+});
+
+/** Written by `npm run build:pico-sketches`: the boot ROM and the demos, with their hashes. */
+export const PicoSketchManifestSchema = z.object({
+  board: z.literal('pico'),
+  toolchain: z.string().min(1),
+  sdk: z.string().min(1),
+  flags: z.string(),
+  bootrom: z.object({ file: z.string().min(1), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
+  sketches: z.array(SketchBuildSchema),
+});
+
+export type PicoSketchMeta = z.infer<typeof PicoSketchMetaSchema>;
+export type PicoSketchManifest = z.infer<typeof PicoSketchManifestSchema>;

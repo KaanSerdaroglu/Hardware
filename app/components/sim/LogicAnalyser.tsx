@@ -1,8 +1,7 @@
 import { useState, type PointerEvent } from 'react';
 import { HISTORY_MS, waveStats, type WaveSlice } from '../../lib/sim/trace';
-import { CLOCK_HZ } from '../../lib/sim/constants';
 import { formatSimTime } from '../../lib/sim/format';
-import { arduinoLabelOf } from '../../lib/sim/unoPins';
+import { useLab } from '../../lib/lab';
 import { Segmented } from '../Segmented';
 import { useSim, useSimStatus, useSimTrace } from './simContext';
 
@@ -108,16 +107,18 @@ export function LogicAnalyser() {
   const sim = useSim();
   const status = useSimStatus();
   const trace = useSimTrace();
+  const { labelOf } = useLab();
   const [windowMs, setWindowMs] = useState('1000');
   const [backMs, setBackMs] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
   if (!trace) return null;
 
   const span = Number(windowMs);
-  const latest = (trace.timeMs / 1000) * CLOCK_HZ;
+  const clockHz = trace.clockHz;
+  const latest = (trace.timeMs / 1000) * clockHz;
   const back = status.running ? 0 : Math.min(backMs, Math.max(0, HISTORY_MS - span));
-  const to = latest - (back / 1000) * CLOCK_HZ;
-  const from = to - (span / 1000) * CLOCK_HZ;
+  const to = latest - (back / 1000) * clockHz;
+  const from = to - (span / 1000) * clockHz;
   const cursorCycle = cursor === null ? null : from + cursor * (to - from);
 
   const move = (e: PointerEvent<HTMLDivElement>) => {
@@ -153,8 +154,8 @@ export function LogicAnalyser() {
         )}
         <span className="muted mono analyser-time">
           {cursorCycle === null
-            ? `${formatSimTime(Math.max(0, (from / CLOCK_HZ) * 1000))} to ${formatSimTime((to / CLOCK_HZ) * 1000)}`
-            : formatSimTime((cursorCycle / CLOCK_HZ) * 1000)}
+            ? `${formatSimTime(Math.max(0, (from / clockHz) * 1000))} to ${formatSimTime((to / clockHz) * 1000)}`
+            : formatSimTime((cursorCycle / clockHz) * 1000)}
         </span>
       </div>
 
@@ -166,9 +167,9 @@ export function LogicAnalyser() {
         <ul className="analyser-rows">
           {status.watched.map((pin) => {
             const slices = trace.wave(pin);
-            const stats = waveStats(slices, Math.max(0, from), to);
+            const stats = waveStats(slices, Math.max(0, from), to, clockHz);
             const level = cursorCycle === null ? undefined : levelAt(slices, cursorCycle);
-            const label = arduinoLabelOf.get(pin);
+            const label = labelOf.get(pin);
             return (
               <li key={pin} className="analyser-row">
                 <span className="analyser-name">

@@ -260,10 +260,15 @@ code,
   height: auto;
 }
 
+.home-boards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
 .home-labs {
   margin-top: var(--space-7);
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   border-top: 1px solid var(--line);
 }
 
@@ -2753,4 +2758,25 @@ code.mono {
 }
 .tours-section-title {
   margin-top: var(--space-7);
+}
+
+/* Which board the microcontroller lab shows */
+
+.board-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4) 0;
+  font-size: var(--step--1);
+}
+.board-switch a {
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+.board-switch a[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-underline-offset: 4px;
 }

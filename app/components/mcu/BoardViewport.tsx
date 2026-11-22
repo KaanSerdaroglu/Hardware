@@ -132,7 +132,7 @@ export function BoardViewport({
 
   const fallback = (
     <div className="viewport-fallback">
-      <BoardDrawing board={board} title="Line drawing of the Arduino Uno" />
+      <BoardDrawing board={board} title={`Line drawing of the ${board.parts.name}`} />
       <p>This browser can't show the 3D board. Use the parts list to explore.</p>
     </div>
   );
@@ -141,7 +141,7 @@ export function BoardViewport({
     <div
       className="viewport"
       role="region"
-      aria-label="3D model of the Arduino Uno. The parts list gives keyboard access to the same parts."
+      aria-label={`3D model of the ${board.parts.name}. The parts list gives keyboard access to the same parts.`}
       style={{ cursor: tip ? 'pointer' : 'grab' }}
     >
       <WebGLFallback fallback={fallback}>

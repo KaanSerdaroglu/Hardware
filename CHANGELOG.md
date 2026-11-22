@@ -10,6 +10,12 @@
   like the demos, keeps the parts of the demo it started from, and can be downloaded as a .hex.
   SPI, Wire, EEPROM and SoftwareSerial can be included. My sketch is kept in the browser. The
   compiler (about 18 MB) loads on the first compile.
+- **The Raspberry Pi Pico** (phase 11a): a second board in the microcontroller lab, drawn from
+  Raspberry Pi's own 3D model, with cards for its parts and all 43 pins. The RP2040 in the chip
+  explorer: 17 blocks, the registers the demos use, and its 56 pins. Five demos (Blink, Fade, Hello,
+  Temperature, PIO blink) run on a simulated RP2040 (rp2040js) with Raspberry Pi's boot ROM, line
+  by line, with the blocks lighting up. A "Blink to PIO" tour. What the simulation leaves out is
+  listed in `docs/simulation-differences.md`.
 - **Works offline** after one visit, including the compiler once it has been used.
 - **Licences page** lists the compiler's parts with their licences and where their source is.
 

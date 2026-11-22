@@ -1,0 +1,15 @@
+{
+  "id": "fade",
+  "title": "Fade",
+  "summary": "The LED on GP25 brightens and dims smoothly: PWM slice 4 switches it on for a varying share of each cycle.",
+  "order": 2,
+  "watch": ["GP25"],
+  "citations": [
+    {
+      "doc": "rp2040",
+      "page": 498,
+      "section": "4.5.1. Overview",
+      "quote": "The fraction of time spent high is known as the duty cycle."
+    }
+  ]
+}

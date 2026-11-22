@@ -1,0 +1,2202 @@
+{
+  "id": "rp2040",
+  "name": "RP2040",
+  "package": "QFN-56, 7 × 7 mm",
+  "datasheet": "rp2040",
+  "pinout": {
+    "doc": "rp2040",
+    "page": 13,
+    "section": "1.4.1. Pin Locations",
+    "quote": "RP2040 Pinout for QFN-56 7×7 mm (reduced ePad size)"
+  },
+  "bus": "AHB-Lite bus fabric",
+  "blocks": [
+    {
+      "id": "cores",
+      "name": "Processors",
+      "kind": "core",
+      "summary": "Two Arm Cortex-M0+ processors, each with its own bus port and interrupt controller.",
+      "body": "The RP2040 has two processors, two Arm Cortex-M0+ cores, each with its own bus port for fetching code and loading and storing data [1].\n\nEach has its own interrupt controller, which 26 interrupts reach [2]. One Serial Wire Debug port, on the SWCLK and SWDIO pins, reaches both [3].\n\npico-sdk programs run on core 0. Core 1 sleeps after start-up until a program wakes it and gives it code to run [4].",
+      "registers": [],
+      "pins": ["SWCLK", "SWDIO"],
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 2
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 27,
+          "section": "2.4. Cortex-M0+",
+          "quote": "Two Cortex-M0+ processors, each with a dedicated 32-bit AHB-Lite bus port, for code fetch, loads and stores."
+        },
+        {
+          "doc": "rp2040",
+          "page": 27,
+          "section": "2.4. Cortex-M0+",
+          "quote": "26 interrupts (plus NMI) are routed to the NVIC and WIC on each processor."
+        },
+        {
+          "doc": "rp2040",
+          "page": 27,
+          "section": "2.4. Cortex-M0+",
+          "quote": "Both processors can be debugged via a single multi-drop Serial Wire Debug bus."
+        },
+        {
+          "doc": "rp2040",
+          "page": 32,
+          "section": "2.3.1.4. Inter-processor FIFOs",
+          "quote": "core 1 remains in a sleep state until it is woken"
+        }
+      ],
+      "inDepth": {
+        "body": "The SIO sits on each processor's single-cycle IOPORT bus, which is how the cores reach the GPIO registers, the inter-core FIFOs and the dividers in one cycle [1].\n\nCore 1 stays in a low-power wait after boot until core 0 hands it a stack pointer, entry point and vector table through the FIFO [2].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 27,
+            "section": "2.4. Cortex-M0+",
+            "quote": "The SIO is connected to the single-cycle IOPORT bus of each processor"
+          },
+          {
+            "doc": "rp2040",
+            "page": 32,
+            "section": "2.3.1.4. Inter-processor FIFOs",
+            "quote": "core 1 remains in a sleep state until it is woken, and provided with its initial stack pointer, entry point and vector table through the FIFO"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "sio",
+      "name": "SIO",
+      "kind": "gpio",
+      "summary": "Single-cycle IO: the processors' fast, direct control of the GPIO pins, plus FIFOs and dividers.",
+      "body": "The single-cycle IO block (SIO) holds the hardware the processors need to reach with no delay [1]. Among it are the GPIO registers: GPIO_OUT sets each pin's level and GPIO_OE makes it an output [2].\n\nA pin only obeys these registers when its function select picks SIO, which gpio_init() does [3].",
+      "registers": ["gpio-in", "gpio-out", "gpio-oe"],
+      "pins": [],
+      "layout": {
+        "x": 4,
+        "y": 0,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 28,
+          "section": "2.3.1. SIO",
+          "quote": "The Single-cycle IO block (SIO) contains several peripherals that require low-latency, deterministic access from the processors."
+        },
+        {
+          "doc": "rp2040",
+          "page": 30,
+          "section": "2.3.1.2. GPIO Control",
+          "quote": "Output registers, GPIO_OUT and GPIO_HI_OUT, are used to set the output level of the GPIO (1/0 for high/low)"
+        },
+        {
+          "doc": "rp2040",
+          "page": 30,
+          "section": "2.3.1.2. GPIO Control",
+          "quote": "the GPIO multiplexer for this pin must first be configured to select the SIO GPIO function"
+        }
+      ],
+      "inDepth": {
+        "body": "Processors reach the SIO with ordinary load and store instructions to the address range from 0xd0000000 [1]. It also gives each core an 8-cycle integer divider [2].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 28,
+            "section": "2.3.1. SIO",
+            "quote": "Processors access their IOPORT with normal load and store instructions, directed to the special IOPORT address segment, 0xd0000000...0xdfffffff."
+          },
+          {
+            "doc": "rp2040",
+            "page": 32,
+            "section": "2.3.1.5. Integer Divider",
+            "quote": "The SIO provides one 8-cycle signed/unsigned divide/modulo module to each of the cores."
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "rom",
+      "name": "Boot ROM",
+      "kind": "memory",
+      "summary": "The 16 kB of fixed code the chip starts from: boot, USB loading, flash routines and helpers.",
+      "body": "The boot ROM is 16 kB of read-only memory at address 0, fixed when the chip is made [1]. It starts the chip, loads programs over USB, programs the flash, and offers helper routines [2].\n\nOne of those helpers is a fast floating-point library [3]. The simulated Pico's ROM leaves it out for licensing reasons, so the demos use the compiler's own floating point instead.",
+      "registers": [],
+      "pins": [],
+      "layout": {
+        "x": 7,
+        "y": 0,
+        "w": 2,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 123,
+          "section": "2.6.1. ROM",
+          "quote": "A 16 kB read-only memory (ROM) is at address 0x00000000."
+        },
+        {
+          "doc": "rp2040",
+          "page": 123,
+          "section": "2.6.1. ROM",
+          "quote": "Flash boot sequence • Flash programming routines • USB mass storage device with UF2 support"
+        },
+        {
+          "doc": "rp2040",
+          "page": 131,
+          "section": "2.8. Bootrom",
+          "quote": "Fast floating point library."
+        }
+      ],
+      "inDepth": {
+        "body": "The ROM's USB boot loader shows up as a drive that takes UF2 files, writing them to flash or RAM [1]. Its source is public, in Raspberry Pi's pico-bootrom-rp2040 repository; version 3 is the B2 chip on current Picos [2].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 131,
+            "section": "2.8. Bootrom",
+            "quote": "USB MSC class-compliant bootloader with UF2 support for downloading code/data to FLASH or RAM."
+          },
+          {
+            "doc": "rp2040",
+            "page": 131,
+            "section": "2.8. Bootrom",
+            "quote": "This includes versions 1, 2 and 3 of the bootrom, which correspond to the B0, B1 and B2 silicon revisions, respectively."
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "sram",
+      "name": "SRAM",
+      "kind": "memory",
+      "summary": "264 kB of RAM for data and code, in six banks the processors and DMA can use at once.",
+      "body": "The RP2040 has 264 kB of RAM [1], starting at address 0x20000000 [2]. It holds the program's variables and stack; code can run from it too.",
+      "registers": [],
+      "pins": [],
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 123,
+          "section": "2.6.2. SRAM",
+          "quote": "There is a total of 264 kB of on-chip SRAM."
+        },
+        {
+          "doc": "rp2040",
+          "page": 123,
+          "section": "2.6.2. SRAM",
+          "quote": "SRAM is mapped to system addresses starting at 0x20000000."
+        }
+      ],
+      "inDepth": {
+        "body": "Physically it is six banks: four of 64 kB and two of 4 kB [1]. Each has its own arbiter, so up to four 32-bit accesses can happen in every clock cycle, one per bus master [2].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 123,
+            "section": "2.6.2. SRAM",
+            "quote": "There are four 16 k x 32-bit banks (64kB each) and two 1 k x 32-bit banks (4kB each)."
+          },
+          {
+            "doc": "rp2040",
+            "page": 123,
+            "section": "2.6.2. SRAM",
+            "quote": "up to four 32-bit SRAM accesses can take place every system clock cycle (one per master)"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "xip",
+      "name": "Flash interface (XIP)",
+      "kind": "memory",
+      "summary": "Runs the program straight from the external flash chip, with a cache.",
+      "body": "The program is in the flash chip outside the RP2040, reached over the QSPI pins [1]. Reads from a 16 MB window starting at 0x10000000 become flash transfers, so the processors run code from flash directly: execute in place [2].\n\nA cache keeps recently used flash contents on the chip to make that fast [3].",
+      "registers": [],
+      "pins": ["QSPI_SD3", "QSPI_SCLK", "QSPI_SD0", "QSPI_SD2", "QSPI_SD1", "QSPI_SS"],
+      "layout": {
+        "x": 7,
+        "y": 1,
+        "w": 5,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 124,
+          "section": "2.6.3. Flash",
+          "quote": "External Flash is accessed via the QSPI interface using the execute-in-place (XIP) hardware."
+        },
+        {
+          "doc": "rp2040",
+          "page": 124,
+          "section": "2.6.3. Flash",
+          "quote": "Bus reads to a 16 MB memory window starting at 0x10000000 are translated into a serial flash transfer"
+        },
+        {
+          "doc": "rp2040",
+          "page": 124,
+          "section": "2.6.3. Flash",
+          "quote": "An internal cache remembers the contents of recently-accessed flash locations"
+        }
+      ],
+      "inDepth": {
+        "body": "The boot ROM and the program's second-stage boot code (the first 256 bytes of flash) set the interface up; after that, software can treat flash as a large read-only memory [1].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 124,
+            "section": "2.6.3. Flash",
+            "quote": "Once correctly configured by RP2040′s bootrom and the flash second stage, the XIP hardware is largely transparent, and software can treat flash as a large read-only memory."
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "dma",
+      "name": "DMA",
+      "kind": "system",
+      "summary": "Copies data between memory and peripherals on its own, freeing the processors.",
+      "body": "The DMA controller moves blocks of data for the processors, leaving them free for other work or to sleep [1]. It can make one read and one write of up to 32 bits every clock cycle [2].",
+      "registers": [],
+      "pins": [],
+      "layout": {
+        "x": 4,
+        "y": 1,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 95,
+          "section": "2.5. DMA",
+          "quote": "This leaves processors free to attend to other tasks, or enter low-power sleep states."
+        },
+        {
+          "doc": "rp2040",
+          "page": 95,
+          "section": "2.5. DMA",
+          "quote": "The DMA can perform one read access and one write access, up to 32 bits in size, every clock cycle."
+        }
+      ],
+      "inDepth": {
+        "body": "It has 12 channels; up to 12 transfers can be under way at once, supervised by software through its registers [1].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 95,
+            "section": "2.5. DMA",
+            "quote": "Up to 12 transfer sequences may be in progress simultaneously, supervised by software via the control and status registers."
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "io-bank0",
+      "name": "GPIO",
+      "kind": "gpio",
+      "summary": "Connects each of the 30 GPIO pins to one block at a time: SIO, PIO, PWM, UART and more.",
+      "body": "The RP2040 has 30 user GPIO pins, GPIO0 to GPIO29, and six more for the flash [1]. Every pin can be a digital input or output; GPIO26 to GPIO29 can also be ADC inputs [2].\n\nEach pin is driven either by the processors directly or by one of the other blocks [3]. Its control register's FUNCSEL picks which; GPIO25 drives the Pico's LED.",
+      "registers": ["gpio25-ctrl"],
+      "pins": [
+        "GPIO0",
+        "GPIO1",
+        "GPIO2",
+        "GPIO3",
+        "GPIO4",
+        "GPIO5",
+        "GPIO6",
+        "GPIO7",
+        "GPIO8",
+        "GPIO9",
+        "GPIO10",
+        "GPIO11",
+        "GPIO12",
+        "GPIO13",
+        "GPIO14",
+        "GPIO15",
+        "GPIO16",
+        "GPIO17",
+        "GPIO18",
+        "GPIO19",
+        "GPIO20",
+        "GPIO21",
+        "GPIO22",
+        "GPIO23",
+        "GPIO24",
+        "GPIO25",
+        "GPIO26",
+        "GPIO27",
+        "GPIO28",
+        "GPIO29"
+      ],
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 231,
+          "section": "2.19.1. Overview",
+          "quote": "RP2040 has 36 multi-functional General Purpose Input / Output (GPIO) pins, divided into two banks."
+        },
+        {
+          "doc": "rp2040",
+          "page": 231,
+          "section": "2.19.1. Overview",
+          "quote": "All GPIOs support digital input and output, but GPIO26 to GPIO29 can also be used as inputs to the chip’s Analogue to Digital Converter (ADC)."
+        },
+        {
+          "doc": "rp2040",
+          "page": 231,
+          "section": "2.19.1. Overview",
+          "quote": "Each GPIO can be controlled directly by software running on the processors, or by a number of other functional blocks."
+        }
+      ],
+      "inDepth": {
+        "body": "The function table gives each pin up to nine choices, such as SPI, UART, I2C, a PWM output, SIO or either PIO [1]. The SIO and PIO inputs are always connected, so software and state machines can read any pin whatever drives it [2].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 14,
+            "section": "1.4.3. GPIO Functions",
+            "quote": "Each individual GPIO pin can be connected to an internal peripheral via the GPIO functions defined below."
+          },
+          {
+            "doc": "rp2040",
+            "page": 15,
+            "section": "Table 3. GPIO bank 0 function descriptions",
+            "quote": "but the input is always connected, so software can check the state of GPIOs at any time"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "pio",
+      "name": "PIO",
+      "kind": "gpio",
+      "summary": "Two blocks of four tiny state machines that run their own programs on the pins.",
+      "body": "The RP2040 has two PIO blocks [1]. Each has four state machines that run programs from a shared instruction memory, all at the same time [2], and they can read and drive any of the 30 GPIO pins [3].\n\nWith them, the chip can make interfaces it has no dedicated hardware for [4]. The PIO blink runs a small loop on one state machine while the processor sleeps.",
+      "registers": ["pio0-ctrl", "pio0-sm0-clkdiv", "pio0-sm0-addr"],
+      "pins": [],
+      "layout": {
+        "x": 3,
+        "y": 2,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 304,
+          "section": "3.1. Overview",
+          "quote": "There are 2 identical PIO blocks in RP2040."
+        },
+        {
+          "doc": "rp2040",
+          "page": 304,
+          "section": "3.1. Overview",
+          "quote": "The four state machines simultaneously execute programs from a shared instruction memory."
+        },
+        {
+          "doc": "rp2040",
+          "page": 304,
+          "section": "3.1. Overview",
+          "quote": "GPIO mapping logic allows each state machine to observe and manipulate up to 30 GPIOs."
+        },
+        {
+          "doc": "rp2040",
+          "page": 304,
+          "section": "3.1. Overview",
+          "quote": "The programmable input/output block (PIO) is a versatile hardware interface."
+        }
+      ],
+      "inDepth": {
+        "body": "PIO can implement interfaces such as I2C, SPI, UART, SDIO and VGA [1]. Each state machine has its own clock divider, set in SMx_CLKDIV, so programs can run slower than the system clock [2].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 304,
+            "section": "3.1. Overview",
+            "quote": "It can support a variety of IO standards, including:"
+          },
+          {
+            "doc": "rp2040",
+            "page": 362,
+            "section": "PIO: SM0_CLKDIV… SM3_CLKDIV",
+            "quote": "Frequency = clock freq / (CLKDIV_INT + CLKDIV_FRAC / 256)"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "pwm",
+      "name": "PWM",
+      "kind": "timer",
+      "summary": "Eight slices that each make two PWM outputs, on any GPIO pin.",
+      "body": "The PWM block makes signals whose average voltage varies smoothly, by switching between high and low with a controlled share of time high: the duty cycle [1]. It has 8 slices of two outputs each, 16 in all [2].\n\nEach slice's 16-bit counter counts up to a wrap value and starts again [3]; an output is high while the count is below its compare value. Fade uses slice 4's output B, which is GPIO25.",
+      "registers": ["pwm-ch4-csr", "pwm-ch4-div", "pwm-ch4-cc", "pwm-ch4-top"],
+      "pins": [],
+      "layout": {
+        "x": 6,
+        "y": 2,
+        "w": 2,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 498,
+          "section": "4.5.1. Overview",
+          "quote": "The fraction of time spent high is known as the duty cycle."
+        },
+        {
+          "doc": "rp2040",
+          "page": 498,
+          "section": "4.5.1. Overview",
+          "quote": "This gives a total of up to 16 controllable PWM outputs."
+        },
+        {
+          "doc": "rp2040",
+          "page": 498,
+          "section": "4.5.1. Overview",
+          "quote": "A 16-bit counter counts from 0 up to some programmed value, and then wraps to zero"
+        }
+      ],
+      "inDepth": {
+        "body": "The counter can also count back down instead of wrapping, for phase-correct PWM, and a slice's B pin can be an input whose frequency or duty cycle the slice measures [1].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 498,
+            "section": "4.5.1. Overview",
+            "quote": "Each slice can drive two PWM output signals, or measure the frequency or duty cycle of an input signal."
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "timer",
+      "name": "Timer",
+      "kind": "timer",
+      "summary": "A 64-bit microsecond counter with four alarms; sleep_ms() waits on one.",
+      "body": "The timer counts microseconds in a 64-bit counter [1], and has four alarms that interrupt the processors when its low 32 bits reach a set time [2]. sleep_ms() sets an alarm and sleeps until it fires, which is why the processor is idle most of the time in Blink.",
+      "registers": ["timer-alarm0", "timer-armed"],
+      "pins": [],
+      "layout": {
+        "x": 8,
+        "y": 2,
+        "w": 2,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 511,
+          "section": "4.6.1. Overview",
+          "quote": "A single 64-bit counter, incrementing once per microsecond"
+        },
+        {
+          "doc": "rp2040",
+          "page": 511,
+          "section": "4.6.1. Overview",
+          "quote": "Four alarms: match on the lower 32 bits of counter, IRQ on match."
+        }
+      ],
+      "inDepth": {
+        "body": "The microsecond tick comes from the watchdog's tick generator, from the reference clock, which is usually the crystal [1].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 511,
+            "section": "4.6.1. Overview",
+            "quote": "The timer uses a one microsecond reference that is generated in the Watchdog"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "adc",
+      "name": "ADC",
+      "kind": "adc",
+      "summary": "A 12-bit analog-to-digital converter with five inputs: four pins and a temperature sensor.",
+      "body": "The ADC turns a voltage into a 12-bit number [1]. Four of its inputs are pins, GPIO26 to GPIO29 [2]; the fifth is a temperature sensor inside the chip [3], which the Temperature demo reads.",
+      "registers": ["adc-cs", "adc-result"],
+      "pins": ["GPIO26", "GPIO27", "GPIO28", "GPIO29"],
+      "layout": {
+        "x": 10,
+        "y": 2,
+        "w": 2,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 534,
+          "section": "4.9. ADC and Temperature Sensor",
+          "quote": "12-bit with 8.7 ENOB"
+        },
+        {
+          "doc": "rp2040",
+          "page": 534,
+          "section": "4.9. ADC and Temperature Sensor",
+          "quote": "Four inputs that are available on package pins shared with GPIO[29:26]"
+        },
+        {
+          "doc": "rp2040",
+          "page": 534,
+          "section": "4.9. ADC and Temperature Sensor",
+          "quote": "One input is dedicated to the internal temperature sensor"
+        }
+      ],
+      "inDepth": {
+        "body": "It is a successive-approximation converter making up to 500 thousand samples a second, from its own 48 MHz clock [1].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 534,
+            "section": "4.9. ADC and Temperature Sensor",
+            "quote": "500 ksps (using an independent 48 MHz clock)"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "uart",
+      "name": "UART",
+      "kind": "serial",
+      "summary": "Two serial ports; UART0 on GPIO0 and GPIO1 is the serial monitor here.",
+      "body": "The RP2040 has two UARTs, serial ports for sending bytes one bit at a time over a single wire each way [1]. Each has a baud rate generator and FIFOs for the bytes waiting to be sent and received [2]. The Hello and Temperature demos print through UART0 on GPIO0 (TX) and GPIO1 (RX), the pins the serial monitor is wired to.",
+      "registers": ["uart0-ibrd", "uart0-fbrd", "uart0-cr"],
+      "pins": [],
+      "layout": {
+        "x": 0,
+        "y": 3,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 406,
+          "section": "4.2. UART",
+          "quote": "RP2040 has 2 identical instances of a UART peripheral"
+        },
+        {
+          "doc": "rp2040",
+          "page": 406,
+          "section": "4.2. UART",
+          "quote": "Separate 32×8 Tx and 32×12 Rx FIFOs"
+        }
+      ],
+      "inDepth": {
+        "body": "It is Arm's PL011 UART [1]. Its baud rate comes from the peripheral clock and the divisors in UARTIBRD and UARTFBRD [2].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 406,
+            "section": "4.2. UART",
+            "quote": "based on the ARM Primecell UART (PL011) (Revision r1p5)"
+          },
+          {
+            "doc": "rp2040",
+            "page": 406,
+            "section": "4.2. UART",
+            "quote": "Programmable baud rate generator, clocked by clk_peri"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "spi",
+      "name": "SPI",
+      "kind": "serial",
+      "summary": "Two SPI controllers, for fast links to chips such as displays and sensors.",
+      "body": "The RP2040 has two SPI controllers [1], each with 8-entry transmit and receive FIFOs [2].",
+      "registers": [],
+      "pins": [],
+      "layout": {
+        "x": 3,
+        "y": 3,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 478,
+          "section": "4.4. SPI",
+          "quote": "RP2040 has two identical SPI controllers"
+        },
+        {
+          "doc": "rp2040",
+          "page": 478,
+          "section": "4.4. SPI",
+          "quote": "8 deep Tx and Rx FIFOs"
+        }
+      ],
+      "inDepth": {
+        "body": "They are Arm's PL022 serial port and can be master or slave, in Motorola SPI, Texas Instruments or Microwire formats [1].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 478,
+            "section": "4.4. SPI",
+            "quote": "Master or Slave modes"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "i2c",
+      "name": "I2C",
+      "kind": "serial",
+      "summary": "Two I2C controllers, for two-wire links to sensors and other chips.",
+      "body": "I2C connects chips over two wires, a clock (SCL) and data (SDA) [1]. The RP2040 has two I2C controllers [2].",
+      "registers": [],
+      "pins": [],
+      "layout": {
+        "x": 6,
+        "y": 3,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 426,
+          "section": "4.3. I2C",
+          "quote": "I2C is a commonly used 2-wire interface that can be used to connect devices for low speed data transfer using clock SCL and data SDA wires."
+        },
+        {
+          "doc": "rp2040",
+          "page": 426,
+          "section": "4.3. I2C",
+          "quote": "RP2040 has two identical instances of an I2C controller."
+        }
+      ],
+      "inDepth": {
+        "body": "Each can be master or slave, in standard, fast or fast-plus mode [1].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 426,
+            "section": "4.3.1. Features",
+            "quote": "Standard mode, Fast mode or Fast mode plus"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "usb",
+      "name": "USB",
+      "kind": "serial",
+      "summary": "A USB controller with its own transceiver, as a device or a host.",
+      "body": "The RP2040 has a USB controller that can be a device or a host [1], with the transceiver built in and wired to the USB_DP and USB_DM pins [2].",
+      "registers": [],
+      "pins": ["USB_DM", "USB_DP"],
+      "layout": {
+        "x": 9,
+        "y": 3,
+        "w": 3,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 375,
+          "section": "4.1.1. Overview",
+          "quote": "RP2040 contains a USB 2.0 controller that can operate as either:"
+        },
+        {
+          "doc": "rp2040",
+          "page": 375,
+          "section": "4.1.1. Overview",
+          "quote": "There is an integrated USB 1.1 PHY which interfaces the USB controller with the DP and DM pins of the chip."
+        }
+      ],
+      "inDepth": {
+        "body": "As a device it runs at Full Speed, 12 Mbps; as a host it talks to Low and Full Speed devices [1]. The simulated Pico doesn't use it: its serial monitor is on UART0.",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 375,
+            "section": "4.1.1. Overview",
+            "quote": "a Full Speed device (12 Mbps)"
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "clocks",
+      "name": "Clocks",
+      "kind": "clock",
+      "summary": "Makes every clock on the chip from the crystal or the internal oscillator.",
+      "body": "The clocks block makes the clocks for the rest of the chip from a choice of sources [1]. A crystal on XIN and XOUT gives precise timing; without one the chip can run from its internal ring oscillator [2]. On the Pico, PLLs multiply the 12 MHz crystal up to the 125 MHz system clock the demos run at.",
+      "registers": [],
+      "pins": ["XIN", "XOUT"],
+      "layout": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 175,
+          "section": "2.15.1. Overview",
+          "quote": "The clocks block provides independent clocks to on-chip and external components."
+        },
+        {
+          "doc": "rp2040",
+          "page": 176,
+          "section": "2.15.1. Overview",
+          "quote": "the chip can be run from the internal Ring Oscillator (ROSC)"
+        }
+      ],
+      "inDepth": {
+        "body": "Clocks can be started and stopped one by one, and some frequencies changed while others keep theirs [1].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 175,
+            "section": "2.15.1. Overview",
+            "quote": "This architecture allows the user flexibility to start and stop clocks independently and to vary some clock frequencies whilst maintaining others at their optimum frequencies."
+          }
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "power",
+      "name": "Power",
+      "kind": "power",
+      "summary": "An on-chip regulator makes the 1.1 V core supply from the 3.3 V supply.",
+      "body": "The RP2040's digital core runs at about 1.1 V, which an on-chip regulator makes from a 1.8 V to 3.3 V supply [1, 2]. The pins run from their own supply, IOVDD, which is 3.3 V on the Pico.",
+      "registers": [],
+      "pins": [
+        "VREG_VIN",
+        "VREG_VOUT",
+        "DVDD",
+        "IOVDD",
+        "USB_VDD",
+        "ADC_AVDD",
+        "GND",
+        "RUN",
+        "TESTEN"
+      ],
+      "layout": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 1
+      },
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 154,
+          "section": "2.10. Core Supply Regulator",
+          "quote": "RP2040 includes an on-chip voltage regulator, allowing the digital core supply (DVDD) to be generated from an external, nominally 1.8 V to 3.3 V, power supply."
+        },
+        {
+          "doc": "rp2040",
+          "page": 154,
+          "section": "2.10. Core Supply Regulator",
+          "quote": "is set to a nominal 1.1 V at initial power-on"
+        }
+      ],
+      "inDepth": {
+        "body": "Software can switch the regulator off or change its output from 0.80 V to 1.30 V in 50 mV steps [1].",
+        "citations": [
+          {
+            "doc": "rp2040",
+            "page": 154,
+            "section": "2.10. Core Supply Regulator",
+            "quote": "The output voltage can be set in the range 0.80 V to 1.30 V in 50 mV steps"
+          }
+        ]
+      },
+      "status": "draft"
+    }
+  ],
+  "registers": [
+    {
+      "id": "gpio-in",
+      "name": "GPIO_IN",
+      "title": "GPIO input value",
+      "address": "0xD0000004",
+      "size": 32,
+      "block": "sio",
+      "description": "The level on each of GPIO0 to GPIO29, one bit per pin, whatever is driving it.",
+      "inDepth": {
+        "description": "Read through the SIO, so a processor sees it in one cycle. The input is always connected, whichever function drives the pin."
+      },
+      "bits": [
+        {
+          "bit": 30,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xx"
+        },
+        {
+          "bit": 0,
+          "width": 30,
+          "name": "GPIO_IN",
+          "description": "Input level of GPIO0 (bit 0) to GPIO29 (bit 29): 1 high, 0 low.",
+          "access": "R",
+          "reset": "000000000000000000000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 48,
+          "section": "SIO: GPIO_IN Register",
+          "quote": "SIO: GPIO_IN Register"
+        }
+      ]
+    },
+    {
+      "id": "gpio-out",
+      "name": "GPIO_OUT",
+      "title": "GPIO output value",
+      "address": "0xD0000010",
+      "size": 32,
+      "block": "sio",
+      "description": "The level each pin drives when the SIO controls it and its output is enabled: 1 high, 0 low.",
+      "inDepth": {
+        "description": "Reading it back gives the last value written, not the level on the pins. pico-sdk writes it through the SET, CLR and XOR aliases, which change only the bits written as 1."
+      },
+      "bits": [
+        {
+          "bit": 30,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xx"
+        },
+        {
+          "bit": 0,
+          "width": 30,
+          "name": "GPIO_OUT",
+          "description": "Output level for GPIO0 (bit 0) to GPIO29 (bit 29): 1 high, 0 low.",
+          "access": "RW",
+          "reset": "000000000000000000000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 48,
+          "section": "SIO: GPIO_OUT Register",
+          "quote": "SIO: GPIO_OUT Register"
+        }
+      ]
+    },
+    {
+      "id": "gpio-oe",
+      "name": "GPIO_OE",
+      "title": "GPIO output enable",
+      "address": "0xD0000020",
+      "size": 32,
+      "block": "sio",
+      "description": "Which pins the SIO drives (1) and which it only reads (0). gpio_set_dir() sets these bits.",
+      "inDepth": {
+        "description": "An output enable of 0 leaves the pin floating as an input, held only by its pull-up or pull-down if one is on."
+      },
+      "bits": [
+        {
+          "bit": 30,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xx"
+        },
+        {
+          "bit": 0,
+          "width": 30,
+          "name": "GPIO_OE",
+          "description": "Output enable for GPIO0 (bit 0) to GPIO29 (bit 29): 1 output, 0 input.",
+          "access": "RW",
+          "reset": "000000000000000000000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 49,
+          "section": "SIO: GPIO_OE Register",
+          "quote": "SIO: GPIO_OE Register"
+        }
+      ]
+    },
+    {
+      "id": "gpio25-ctrl",
+      "name": "GPIO25_CTRL",
+      "title": "GPIO25 control",
+      "address": "0x400140CC",
+      "size": 32,
+      "block": "io-bank0",
+      "description": "Chooses which block drives GPIO25, the LED pin (FUNCSEL), and can override or invert its signals.",
+      "inDepth": {
+        "description": "FUNCSEL 5 is SIO (Blink), 4 is PWM (Fade) and 6 is PIO0 (the PIO blink). 31, after reset, connects nothing. The four OVER fields can force or invert the output, output enable, input and interrupt."
+      },
+      "bits": [
+        {
+          "bit": 30,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xx"
+        },
+        {
+          "bit": 28,
+          "width": 2,
+          "name": "IRQOVER",
+          "description": "Interrupt override: 0 normal, 1 invert, 2 force low, 3 force high.",
+          "access": "RW",
+          "reset": "00"
+        },
+        {
+          "bit": 18,
+          "width": 10,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxx"
+        },
+        {
+          "bit": 16,
+          "width": 2,
+          "name": "INOVER",
+          "description": "Input override: 0 normal, 1 invert, 2 force low, 3 force high.",
+          "access": "RW",
+          "reset": "00"
+        },
+        {
+          "bit": 14,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xx"
+        },
+        {
+          "bit": 12,
+          "width": 2,
+          "name": "OEOVER",
+          "description": "Output enable override: 0 from the selected function, 1 inverted, 2 disable output, 3 enable output.",
+          "access": "RW",
+          "reset": "00"
+        },
+        {
+          "bit": 10,
+          "width": 2,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xx"
+        },
+        {
+          "bit": 8,
+          "width": 2,
+          "name": "OUTOVER",
+          "description": "Output override: 0 from the selected function, 1 inverted, 2 drive low, 3 drive high.",
+          "access": "RW",
+          "reset": "00"
+        },
+        {
+          "bit": 5,
+          "width": 3,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxx"
+        },
+        {
+          "bit": 0,
+          "width": 5,
+          "name": "FUNCSEL",
+          "description": "Function select: which block drives the pin, by its column in the GPIO function table (5 SIO, 4 PWM, 6 PIO0, 31 none).",
+          "access": "RW",
+          "reset": "11111"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 241,
+          "section": "IO_BANK0: GPIO0_CTRL… GPIO29_CTRL",
+          "quote": "IO_BANK0: GPIO0_CTRL… GPIO29_CTRL Registers"
+        }
+      ]
+    },
+    {
+      "id": "pwm-ch4-csr",
+      "name": "CH4_CSR",
+      "title": "PWM slice 4 control and status",
+      "address": "0x40050050",
+      "size": 32,
+      "block": "pwm",
+      "description": "Switches PWM slice 4 on (EN) and sets how it counts. GPIO25 is this slice's output B.",
+      "inDepth": {
+        "description": "PH_CORRECT makes the counter count up and back down, which halves the frequency but centres the pulses. DIVMODE can gate or clock the counter from the B pin, to measure an input."
+      },
+      "bits": [
+        {
+          "bit": 8,
+          "width": 24,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 7,
+          "width": 1,
+          "name": "PH_ADV",
+          "description": "Advance the phase of the counter by one count while it runs. Clears itself.",
+          "access": "W",
+          "reset": "0"
+        },
+        {
+          "bit": 6,
+          "width": 1,
+          "name": "PH_RET",
+          "description": "Retard the phase of the counter by one count while it runs. Clears itself.",
+          "access": "W",
+          "reset": "0"
+        },
+        {
+          "bit": 4,
+          "width": 2,
+          "name": "DIVMODE",
+          "description": "Counting mode: 0 free-running at the divided clock, 1 gated by the B pin, 2 on rising edges of B, 3 on falling edges.",
+          "access": "RW",
+          "reset": "00"
+        },
+        {
+          "bit": 3,
+          "width": 1,
+          "name": "B_INV",
+          "description": "Invert output B.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 2,
+          "width": 1,
+          "name": "A_INV",
+          "description": "Invert output A.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 1,
+          "width": 1,
+          "name": "PH_CORRECT",
+          "description": "1: phase-correct (count up then down). 0: count up and wrap.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 0,
+          "width": 1,
+          "name": "EN",
+          "description": "Enable the slice.",
+          "access": "RW",
+          "reset": "0"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 507,
+          "section": "PWM: CH0_CSR… CH7_CSR",
+          "quote": "PWM: CH0_CSR… CH7_CSR Registers"
+        }
+      ]
+    },
+    {
+      "id": "pwm-ch4-div",
+      "name": "CH4_DIV",
+      "title": "PWM slice 4 clock divider",
+      "address": "0x40050054",
+      "size": 32,
+      "block": "pwm",
+      "description": "Slows the slice's counter down: it counts at the system clock divided by INT + FRAC/16.",
+      "inDepth": {
+        "description": "Fade leaves it at 1, so the counter runs at the full 125 MHz and, wrapping at 255, makes a PWM frequency of about 488 kHz."
+      },
+      "bits": [
+        {
+          "bit": 12,
+          "width": 20,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 4,
+          "width": 8,
+          "name": "INT",
+          "description": "Integer part of the divider.",
+          "access": "RW",
+          "reset": "00000001"
+        },
+        {
+          "bit": 0,
+          "width": 4,
+          "name": "FRAC",
+          "description": "Fractional part of the divider, in sixteenths.",
+          "access": "RW",
+          "reset": "0000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 508,
+          "section": "PWM: CH0_DIV… CH7_DIV",
+          "quote": "PWM: CH0_DIV… CH7_DIV Registers"
+        }
+      ]
+    },
+    {
+      "id": "pwm-ch4-cc",
+      "name": "CH4_CC",
+      "title": "PWM slice 4 compare values",
+      "address": "0x4005005C",
+      "size": 32,
+      "block": "pwm",
+      "description": "Where each output switches: an output is high while the counter is below its compare value.",
+      "inDepth": {
+        "description": "pwm_set_gpio_level() writes B here for GPIO25. Raising it keeps the LED on for longer in each cycle, so it looks brighter."
+      },
+      "bits": [
+        {
+          "bit": 16,
+          "width": 16,
+          "name": "B",
+          "description": "Compare value for output B (GPIO25 on slice 4).",
+          "access": "RW",
+          "reset": "0000000000000000"
+        },
+        {
+          "bit": 0,
+          "width": 16,
+          "name": "A",
+          "description": "Compare value for output A.",
+          "access": "RW",
+          "reset": "0000000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 508,
+          "section": "PWM: CH0_CC… CH7_CC",
+          "quote": "PWM: CH0_CC… CH7_CC Registers"
+        }
+      ]
+    },
+    {
+      "id": "pwm-ch4-top",
+      "name": "CH4_TOP",
+      "title": "PWM slice 4 wrap value",
+      "address": "0x40050060",
+      "size": 32,
+      "block": "pwm",
+      "description": "The count at which the counter wraps back to 0: with the compare value, it sets the duty cycle.",
+      "inDepth": {
+        "description": "Fade sets it to 255, so a compare value of 0 to 255 gives 0 % to 100 % brightness in 256 steps."
+      },
+      "bits": [
+        {
+          "bit": 16,
+          "width": 16,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 0,
+          "width": 16,
+          "name": "CH4_TOP",
+          "description": "Wrap value of the counter.",
+          "access": "RW",
+          "reset": "1111111111111111"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 509,
+          "section": "PWM: CH0_TOP… CH7_TOP",
+          "quote": "PWM: CH0_TOP… CH7_TOP Registers"
+        }
+      ]
+    },
+    {
+      "id": "uart0-ibrd",
+      "name": "UARTIBRD",
+      "title": "UART0 integer baud rate divisor",
+      "address": "0x40034024",
+      "size": 32,
+      "block": "uart",
+      "description": "The whole-number part of the divisor that sets UART0's speed from the peripheral clock.",
+      "inDepth": {
+        "description": "The baud rate is the peripheral clock divided by 16 × (IBRD + FBRD/64). pico-sdk works both parts out from the speed asked for: 115200 baud in the demos."
+      },
+      "bits": [
+        {
+          "bit": 16,
+          "width": 16,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 0,
+          "width": 16,
+          "name": "BAUD_DIVINT",
+          "description": "Integer baud rate divisor.",
+          "access": "RW",
+          "reset": "0000000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 418,
+          "section": "UART: UARTIBRD",
+          "quote": "UART: UARTIBRD Register"
+        }
+      ]
+    },
+    {
+      "id": "uart0-fbrd",
+      "name": "UARTFBRD",
+      "title": "UART0 fractional baud rate divisor",
+      "address": "0x40034028",
+      "size": 32,
+      "block": "uart",
+      "description": "The fractional part of the baud rate divisor, in 64ths.",
+      "inDepth": {
+        "description": "Together with IBRD it lets the UART hit a standard speed closely even though the clock is not a multiple of it."
+      },
+      "bits": [
+        {
+          "bit": 6,
+          "width": 26,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 0,
+          "width": 6,
+          "name": "BAUD_DIVFRAC",
+          "description": "Fractional baud rate divisor.",
+          "access": "RW",
+          "reset": "000000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 419,
+          "section": "UART: UARTFBRD",
+          "quote": "UART: UARTFBRD Register"
+        }
+      ]
+    },
+    {
+      "id": "uart0-cr",
+      "name": "UARTCR",
+      "title": "UART0 control",
+      "address": "0x40034030",
+      "size": 32,
+      "block": "uart",
+      "description": "Switches UART0 on (UARTEN) and its transmitter (TXE) and receiver (RXE).",
+      "inDepth": {
+        "description": "The other bits control hardware flow control (CTS and RTS), modem signals, loopback and the IrDA infrared mode, none of which the demos use."
+      },
+      "bits": [
+        {
+          "bit": 16,
+          "width": 16,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 15,
+          "width": 1,
+          "name": "CTSEN",
+          "description": "CTS hardware flow control: send only while CTS is asserted.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 14,
+          "width": 1,
+          "name": "RTSEN",
+          "description": "RTS hardware flow control: request data only while there is room for it.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 13,
+          "width": 1,
+          "name": "OUT2",
+          "description": "Complement of the Out2 modem status output.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 12,
+          "width": 1,
+          "name": "OUT1",
+          "description": "Complement of the Out1 modem status output.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 11,
+          "width": 1,
+          "name": "RTS",
+          "description": "Request to send (complement of the RTS output).",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 10,
+          "width": 1,
+          "name": "DTR",
+          "description": "Data transmit ready (complement of the DTR output).",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 9,
+          "width": 1,
+          "name": "RXE",
+          "description": "Receive enable.",
+          "access": "RW",
+          "reset": "1"
+        },
+        {
+          "bit": 8,
+          "width": 1,
+          "name": "TXE",
+          "description": "Transmit enable.",
+          "access": "RW",
+          "reset": "1"
+        },
+        {
+          "bit": 7,
+          "width": 1,
+          "name": "LBE",
+          "description": "Loopback: feed what is sent back into the receiver, for testing.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 3,
+          "width": 4,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxx"
+        },
+        {
+          "bit": 2,
+          "width": 1,
+          "name": "SIRLP",
+          "description": "Low-power IrDA encoding.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 1,
+          "width": 1,
+          "name": "SIREN",
+          "description": "IrDA infrared mode.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 0,
+          "width": 1,
+          "name": "UARTEN",
+          "description": "Enable the UART.",
+          "access": "RW",
+          "reset": "0"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 420,
+          "section": "UART: UARTCR",
+          "quote": "UART: UARTCR Register"
+        }
+      ]
+    },
+    {
+      "id": "adc-cs",
+      "name": "CS",
+      "title": "ADC control and status",
+      "address": "0x4004C000",
+      "size": 32,
+      "block": "adc",
+      "description": "Powers the ADC (EN) and the temperature sensor (TS_EN), picks the input (AINSEL) and starts conversions.",
+      "inDepth": {
+        "description": "The Temperature demo sets TS_EN and AINSEL 4, then starts each reading with START_ONCE and waits for READY. RROBIN can step through several inputs on its own."
+      },
+      "bits": [
+        {
+          "bit": 21,
+          "width": 11,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxx"
+        },
+        {
+          "bit": 16,
+          "width": 5,
+          "name": "RROBIN",
+          "description": "Round-robin sampling: one bit per input to cycle through; all 0 to stay on AINSEL.",
+          "access": "RW",
+          "reset": "00000"
+        },
+        {
+          "bit": 15,
+          "width": 1,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "x"
+        },
+        {
+          "bit": 12,
+          "width": 3,
+          "name": "AINSEL",
+          "description": "Which input to convert: 0 to 3 are GPIO26 to GPIO29, 4 is the temperature sensor.",
+          "access": "RW",
+          "reset": "000"
+        },
+        {
+          "bit": 11,
+          "width": 1,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "x"
+        },
+        {
+          "bit": 10,
+          "width": 1,
+          "name": "ERR_STICKY",
+          "description": "Some past conversion had an error. Write 1 to clear.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 9,
+          "width": 1,
+          "name": "ERR",
+          "description": "The latest conversion had an error.",
+          "access": "R",
+          "reset": "0"
+        },
+        {
+          "bit": 8,
+          "width": 1,
+          "name": "READY",
+          "description": "1 when the ADC is ready for a new conversion (the last one has finished).",
+          "access": "R",
+          "reset": "0"
+        },
+        {
+          "bit": 4,
+          "width": 4,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxx"
+        },
+        {
+          "bit": 3,
+          "width": 1,
+          "name": "START_MANY",
+          "description": "Convert continuously while this is 1.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 2,
+          "width": 1,
+          "name": "START_ONCE",
+          "description": "Start one conversion. Clears itself.",
+          "access": "W",
+          "reset": "0"
+        },
+        {
+          "bit": 1,
+          "width": 1,
+          "name": "TS_EN",
+          "description": "Power on the temperature sensor.",
+          "access": "RW",
+          "reset": "0"
+        },
+        {
+          "bit": 0,
+          "width": 1,
+          "name": "EN",
+          "description": "Power on the ADC and enable its clock.",
+          "access": "RW",
+          "reset": "0"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 541,
+          "section": "ADC: CS",
+          "quote": "ADC: CS Register"
+        }
+      ]
+    },
+    {
+      "id": "adc-result",
+      "name": "RESULT",
+      "title": "ADC result",
+      "address": "0x4004C004",
+      "size": 32,
+      "block": "adc",
+      "description": "The latest conversion: 0 to 4095, for 0 V to the ADC reference (3.3 V on the Pico).",
+      "inDepth": {
+        "description": "For the temperature sensor, 0.706 V (about 876) is 27 °C, and the reading falls by about 1.72 mV for every degree warmer."
+      },
+      "bits": [
+        {
+          "bit": 12,
+          "width": 20,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 0,
+          "width": 12,
+          "name": "RESULT",
+          "description": "Result of the most recent conversion.",
+          "access": "R",
+          "reset": "000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 541,
+          "section": "ADC: RESULT",
+          "quote": "ADC: RESULT Register"
+        }
+      ]
+    },
+    {
+      "id": "pio0-ctrl",
+      "name": "CTRL",
+      "title": "PIO0 control",
+      "address": "0x50200000",
+      "size": 32,
+      "block": "pio",
+      "description": "Switches each of PIO0's four state machines on or off (SM_ENABLE), and can restart them.",
+      "inDepth": {
+        "description": "Restarting with SM_RESTART clears a machine's shift counters and stalls; CLKDIV_RESTART lines several machines' clock dividers up so they run in lockstep."
+      },
+      "bits": [
+        {
+          "bit": 12,
+          "width": 20,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 8,
+          "width": 4,
+          "name": "CLKDIV_RESTART",
+          "description": "Restart these state machines' clock dividers. Clears itself.",
+          "access": "W",
+          "reset": "0000"
+        },
+        {
+          "bit": 4,
+          "width": 4,
+          "name": "SM_RESTART",
+          "description": "Clear these state machines' internal state. Clears itself.",
+          "access": "W",
+          "reset": "0000"
+        },
+        {
+          "bit": 0,
+          "width": 4,
+          "name": "SM_ENABLE",
+          "description": "Run state machine 0 to 3 (one bit each).",
+          "access": "RW",
+          "reset": "0000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 357,
+          "section": "PIO: CTRL",
+          "quote": "PIO: CTRL Register"
+        }
+      ]
+    },
+    {
+      "id": "pio0-sm0-clkdiv",
+      "name": "SM0_CLKDIV",
+      "title": "PIO0 state machine 0 clock divider",
+      "address": "0x502000C8",
+      "size": 32,
+      "block": "pio",
+      "description": "How fast state machine 0 runs: the system clock divided by INT + FRAC/256.",
+      "inDepth": {
+        "description": "The PIO blink sets INT to 2000, so its state machine runs at 62.5 kHz instead of 125 MHz."
+      },
+      "bits": [
+        {
+          "bit": 16,
+          "width": 16,
+          "name": "INT",
+          "description": "Integer part of the divider (0 means 65536).",
+          "access": "RW",
+          "reset": "0000000000000001"
+        },
+        {
+          "bit": 8,
+          "width": 8,
+          "name": "FRAC",
+          "description": "Fractional part of the divider, in 256ths.",
+          "access": "RW",
+          "reset": "00000000"
+        },
+        {
+          "bit": 0,
+          "width": 8,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxx"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 362,
+          "section": "PIO: SM0_CLKDIV… SM3_CLKDIV",
+          "quote": "PIO: SM0_CLKDIV… SM3_CLKDIV Registers"
+        }
+      ]
+    },
+    {
+      "id": "pio0-sm0-addr",
+      "name": "SM0_ADDR",
+      "title": "PIO0 state machine 0 program counter",
+      "address": "0x502000D4",
+      "size": 32,
+      "block": "pio",
+      "description": "The address in PIO0's instruction memory that state machine 0 is running.",
+      "inDepth": {
+        "description": "In the PIO blink it moves between the two waiting loops, so you can watch the state machine work while the processor sleeps."
+      },
+      "bits": [
+        {
+          "bit": 5,
+          "width": 27,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 0,
+          "width": 5,
+          "name": "SM0_ADDR",
+          "description": "Current instruction address, 0 to 31.",
+          "access": "R",
+          "reset": "00000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 363,
+          "section": "PIO: SM0_ADDR",
+          "quote": "PIO: SM0_ADDR Register"
+        }
+      ]
+    },
+    {
+      "id": "timer-alarm0",
+      "name": "ALARM0",
+      "title": "Timer alarm 0",
+      "address": "0x40054010",
+      "size": 32,
+      "block": "timer",
+      "description": "The time, in microseconds, at which alarm 0 fires. Writing it arms the alarm.",
+      "inDepth": {
+        "description": "sleep_ms() sets an alarm for the time it should wake, and the processor sleeps until the alarm's interrupt."
+      },
+      "bits": [
+        {
+          "bit": 0,
+          "width": 32,
+          "name": "ALARM0",
+          "description": "Fire alarm 0 when the low 32 bits of the microsecond counter equal this.",
+          "access": "RW",
+          "reset": "00000000000000000000000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 517,
+          "section": "TIMER: ALARM0",
+          "quote": "TIMER: ALARM0 Register"
+        }
+      ]
+    },
+    {
+      "id": "timer-armed",
+      "name": "ARMED",
+      "title": "Timer alarms armed",
+      "address": "0x40054020",
+      "size": 32,
+      "block": "timer",
+      "description": "Which of the four alarms are waiting to fire (one bit each).",
+      "inDepth": {
+        "description": "An alarm disarms itself when it fires; writing 1 to its bit here disarms it early."
+      },
+      "bits": [
+        {
+          "bit": 4,
+          "width": 28,
+          "reserved": true,
+          "description": "Reserved.",
+          "access": "R",
+          "reset": "xxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "bit": 0,
+          "width": 4,
+          "name": "ARMED",
+          "description": "Alarm 0 to 3 armed. Write 1 to disarm.",
+          "access": "RW",
+          "reset": "0000"
+        }
+      ],
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 518,
+          "section": "TIMER: ARMED",
+          "quote": "TIMER: ARMED Register"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "name": "IOVDD",
+      "number": 1,
+      "functions": []
+    },
+    {
+      "name": "GPIO0",
+      "number": 2,
+      "functions": ["SPI0 RX", "UART0 TX", "I2C0 SDA", "PWM0 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO1",
+      "number": 3,
+      "functions": ["SPI0 CSn", "UART0 RX", "I2C0 SCL", "PWM0 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO2",
+      "number": 4,
+      "functions": ["SPI0 SCK", "UART0 CTS", "I2C1 SDA", "PWM1 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO3",
+      "number": 5,
+      "functions": ["SPI0 TX", "UART0 RTS", "I2C1 SCL", "PWM1 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO4",
+      "number": 6,
+      "functions": ["SPI0 RX", "UART1 TX", "I2C0 SDA", "PWM2 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO5",
+      "number": 7,
+      "functions": ["SPI0 CSn", "UART1 RX", "I2C0 SCL", "PWM2 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO6",
+      "number": 8,
+      "functions": ["SPI0 SCK", "UART1 CTS", "I2C1 SDA", "PWM3 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO7",
+      "number": 9,
+      "functions": ["SPI0 TX", "UART1 RTS", "I2C1 SCL", "PWM3 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "IOVDD",
+      "number": 10,
+      "functions": []
+    },
+    {
+      "name": "GPIO8",
+      "number": 11,
+      "functions": ["SPI1 RX", "UART1 TX", "I2C0 SDA", "PWM4 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO9",
+      "number": 12,
+      "functions": ["SPI1 CSn", "UART1 RX", "I2C0 SCL", "PWM4 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO10",
+      "number": 13,
+      "functions": ["SPI1 SCK", "UART1 CTS", "I2C1 SDA", "PWM5 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO11",
+      "number": 14,
+      "functions": ["SPI1 TX", "UART1 RTS", "I2C1 SCL", "PWM5 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO12",
+      "number": 15,
+      "functions": ["SPI1 RX", "UART0 TX", "I2C0 SDA", "PWM6 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO13",
+      "number": 16,
+      "functions": ["SPI1 CSn", "UART0 RX", "I2C0 SCL", "PWM6 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO14",
+      "number": 17,
+      "functions": ["SPI1 SCK", "UART0 CTS", "I2C1 SDA", "PWM7 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO15",
+      "number": 18,
+      "functions": ["SPI1 TX", "UART0 RTS", "I2C1 SCL", "PWM7 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "TESTEN",
+      "number": 19,
+      "functions": []
+    },
+    {
+      "name": "XIN",
+      "number": 20,
+      "functions": []
+    },
+    {
+      "name": "XOUT",
+      "number": 21,
+      "functions": []
+    },
+    {
+      "name": "IOVDD",
+      "number": 22,
+      "functions": []
+    },
+    {
+      "name": "DVDD",
+      "number": 23,
+      "functions": []
+    },
+    {
+      "name": "SWCLK",
+      "number": 24,
+      "functions": []
+    },
+    {
+      "name": "SWDIO",
+      "number": 25,
+      "functions": []
+    },
+    {
+      "name": "RUN",
+      "number": 26,
+      "functions": []
+    },
+    {
+      "name": "GPIO16",
+      "number": 27,
+      "functions": ["SPI0 RX", "UART0 TX", "I2C0 SDA", "PWM0 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO17",
+      "number": 28,
+      "functions": ["SPI0 CSn", "UART0 RX", "I2C0 SCL", "PWM0 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO18",
+      "number": 29,
+      "functions": ["SPI0 SCK", "UART0 CTS", "I2C1 SDA", "PWM1 A", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO19",
+      "number": 30,
+      "functions": ["SPI0 TX", "UART0 RTS", "I2C1 SCL", "PWM1 B", "SIO", "PIO0", "PIO1"]
+    },
+    {
+      "name": "GPIO20",
+      "number": 31,
+      "functions": [
+        "SPI0 RX",
+        "UART1 TX",
+        "I2C0 SDA",
+        "PWM2 A",
+        "SIO",
+        "PIO0",
+        "PIO1",
+        "CLOCK GPIN0"
+      ]
+    },
+    {
+      "name": "GPIO21",
+      "number": 32,
+      "functions": [
+        "SPI0 CSn",
+        "UART1 RX",
+        "I2C0 SCL",
+        "PWM2 B",
+        "SIO",
+        "PIO0",
+        "PIO1",
+        "CLOCK GPOUT0"
+      ]
+    },
+    {
+      "name": "IOVDD",
+      "number": 33,
+      "functions": []
+    },
+    {
+      "name": "GPIO22",
+      "number": 34,
+      "functions": [
+        "SPI0 SCK",
+        "UART1 CTS",
+        "I2C1 SDA",
+        "PWM3 A",
+        "SIO",
+        "PIO0",
+        "PIO1",
+        "CLOCK GPIN1"
+      ]
+    },
+    {
+      "name": "GPIO23",
+      "number": 35,
+      "functions": [
+        "SPI0 TX",
+        "UART1 RTS",
+        "I2C1 SCL",
+        "PWM3 B",
+        "SIO",
+        "PIO0",
+        "PIO1",
+        "CLOCK GPOUT1"
+      ]
+    },
+    {
+      "name": "GPIO24",
+      "number": 36,
+      "functions": [
+        "SPI1 RX",
+        "UART1 TX",
+        "I2C0 SDA",
+        "PWM4 A",
+        "SIO",
+        "PIO0",
+        "PIO1",
+        "CLOCK GPOUT2"
+      ]
+    },
+    {
+      "name": "GPIO25",
+      "number": 37,
+      "functions": [
+        "SPI1 CSn",
+        "UART1 RX",
+        "I2C0 SCL",
+        "PWM4 B",
+        "SIO",
+        "PIO0",
+        "PIO1",
+        "CLOCK GPOUT3"
+      ]
+    },
+    {
+      "name": "GPIO26",
+      "number": 38,
+      "functions": ["SPI1 SCK", "UART1 CTS", "I2C1 SDA", "PWM5 A", "SIO", "PIO0", "PIO1", "ADC0"]
+    },
+    {
+      "name": "GPIO27",
+      "number": 39,
+      "functions": ["SPI1 TX", "UART1 RTS", "I2C1 SCL", "PWM5 B", "SIO", "PIO0", "PIO1", "ADC1"]
+    },
+    {
+      "name": "GPIO28",
+      "number": 40,
+      "functions": ["SPI1 RX", "UART0 TX", "I2C0 SDA", "PWM6 A", "SIO", "PIO0", "PIO1", "ADC2"]
+    },
+    {
+      "name": "GPIO29",
+      "number": 41,
+      "functions": ["SPI1 CSn", "UART0 RX", "I2C0 SCL", "PWM6 B", "SIO", "PIO0", "PIO1", "ADC3"]
+    },
+    {
+      "name": "IOVDD",
+      "number": 42,
+      "functions": []
+    },
+    {
+      "name": "ADC_AVDD",
+      "number": 43,
+      "functions": []
+    },
+    {
+      "name": "VREG_VIN",
+      "number": 44,
+      "functions": []
+    },
+    {
+      "name": "VREG_VOUT",
+      "number": 45,
+      "functions": []
+    },
+    {
+      "name": "USB_DM",
+      "number": 46,
+      "functions": []
+    },
+    {
+      "name": "USB_DP",
+      "number": 47,
+      "functions": []
+    },
+    {
+      "name": "USB_VDD",
+      "number": 48,
+      "functions": []
+    },
+    {
+      "name": "IOVDD",
+      "number": 49,
+      "functions": []
+    },
+    {
+      "name": "DVDD",
+      "number": 50,
+      "functions": []
+    },
+    {
+      "name": "QSPI_SD3",
+      "number": 51,
+      "functions": []
+    },
+    {
+      "name": "QSPI_SCLK",
+      "number": 52,
+      "functions": []
+    },
+    {
+      "name": "QSPI_SD0",
+      "number": 53,
+      "functions": []
+    },
+    {
+      "name": "QSPI_SD2",
+      "number": 54,
+      "functions": []
+    },
+    {
+      "name": "QSPI_SD1",
+      "number": 55,
+      "functions": []
+    },
+    {
+      "name": "QSPI_SS",
+      "number": 56,
+      "functions": []
+    },
+    {
+      "name": "GND",
+      "number": 57,
+      "functions": []
+    }
+  ]
+}

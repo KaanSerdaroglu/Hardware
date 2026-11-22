@@ -1,0 +1,15 @@
+{
+  "id": "pio-blink",
+  "title": "PIO blink",
+  "summary": "A PIO state machine blinks the LED on its own while the processor sleeps.",
+  "order": 5,
+  "watch": ["GP25"],
+  "citations": [
+    {
+      "doc": "rp2040",
+      "page": 304,
+      "section": "3.1. Overview",
+      "quote": "The four state machines simultaneously execute programs from a shared instruction memory."
+    }
+  ]
+}

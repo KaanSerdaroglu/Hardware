@@ -31,6 +31,8 @@ import {
   type DatasheetRegistry,
   type PartCardMeta,
   type Tour,
+  PicoSketchManifestSchema,
+  PicoSketchMetaSchema,
 } from '../../app/schemas';
 import { keep } from '../../app/lib/quoteMatch';
 import { vectorByName } from '../../app/lib/sim/vectors';
@@ -126,6 +128,80 @@ export function checkBitTable(reg: ChipRegister, page: string): string[] {
         problems.push(`bit ${bit} resets to ${ours} here but ${r} in the datasheet`);
     }
   }
+  return problems;
+}
+
+/**
+ * Checks a 32-bit register against its table in an RP2040-style datasheet ("Bits Description Type
+ * Reset", one row per field, most significant first): the same bit ranges, the same names (instance
+ * numbers aside: CH4_TOP matches the table of CH0_TOP… CH7_TOP), access and reset value. The table
+ * is the first one after the register's first citation quote, on its page or the next.
+ */
+export function checkWideBitTable(reg: ChipRegister, text: string): string[] {
+  if (reg.size !== 32) return [];
+  const quote = reg.citations[0]?.quote;
+  const from = quote ? text.indexOf(quote) : -1;
+  if (from < 0) return [`${reg.name}: its first citation's quote must lead to its bit table`];
+  const lines = text.slice(from).split('\n');
+  const head = lines.findIndex((l) => l.trim() === 'Bits Description Type Reset');
+  if (head < 0) return [`${reg.name}: no bit table after "${quote}"`];
+  type Row = { hi: number; lo: number; name: string | null; type: string; reset: string };
+  const rows: Row[] = [];
+  let open: Omit<Row, 'type' | 'reset'> | null = null;
+  const typeReset = /\s(RW|RO|WO|SC|WC|RF|WF|-)\s+(0x[0-9a-fA-F]+|-)$/;
+  for (const raw of lines.slice(head + 1)) {
+    const line = raw.trim();
+    if (/^Table \d+\.|Registers?$|^Offset 0x/.test(line) && !open) break;
+    const m = /^(\d+)(?::(\d+))? (.*)$/.exec(line);
+    const last = rows.at(-1);
+    // Rows are contiguous from bit 31 down, which tells them apart from value lists (0 NORMAL …).
+    if (!open && m && Number(m[1]) === (last ? last.lo - 1 : 31)) {
+      const name = /^Reserved\b/.test(m[3]!)
+        ? 'Reserved'
+        : (/^([A-Z][A-Z0-9_]*)(:|\s|$)/.exec(m[3]!)?.[1] ?? null);
+      open = { hi: Number(m[1]), lo: Number(m[2] ?? m[1]), name };
+    }
+    const t = typeReset.exec(` ${line}`);
+    if (open && t) {
+      rows.push({ ...open, type: t[1]!, reset: t[2]! });
+      open = null;
+      if (rows.at(-1)!.lo === 0) break;
+    }
+  }
+  const problems: string[] = [];
+  const norm = (n: string | null | undefined) => (n ?? '').replace(/\d+/g, '#');
+  const fields = [...reg.bits].sort((a, b) => b.bit - a.bit);
+  if (rows.length !== fields.length)
+    problems.push(
+      `${reg.name}: ${fields.length} fields here, ${rows.length} rows in the datasheet table`,
+    );
+  fields.forEach((f, i) => {
+    const row = rows[i];
+    if (!row) return;
+    const hi = f.bit + f.width - 1;
+    const where = `${reg.name} bits ${hi}:${f.bit}`;
+    if (row.hi !== hi || row.lo !== f.bit)
+      problems.push(`${where}: the table has ${row.hi}:${row.lo}`);
+    if (!!f.reserved !== (row.name === 'Reserved'))
+      problems.push(`${where}: reserved ${!!f.reserved} here, "${row.name ?? ''}" in the table`);
+    else if (!f.reserved && row.name && norm(row.name) !== norm(f.name))
+      problems.push(`${where}: named ${f.name} here, ${row.name} in the table`);
+    const access: Record<string, string[]> = {
+      RW: ['RW'],
+      RO: ['R'],
+      WO: ['W'],
+      SC: ['W', 'RW'],
+      WC: ['RW', 'W'],
+    };
+    if (row.type !== '-' && !(access[row.type] ?? []).includes(f.access))
+      problems.push(`${where}: access ${f.access} here, ${row.type} in the table`);
+    if (
+      row.reset !== '-' &&
+      /^[01]+$/.test(f.reset) &&
+      parseInt(f.reset, 2) !== parseInt(row.reset, 16)
+    )
+      problems.push(`${where}: resets to ${f.reset} here, ${row.reset} in the table`);
+  });
   return problems;
 }
 
@@ -270,9 +346,15 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
           ),
         );
         const text = textOf(r.citations[0]!.doc);
-        if (text)
-          for (const problem of checkBitTable(r, text.pages[r.citations[0]!.page - 1] ?? ''))
+        if (text) {
+          const at = r.citations[0]!.page - 1;
+          for (const problem of checkBitTable(r, text.pages[at] ?? ''))
             errors.push(`${rel(file)}: register ${r.name}: ${problem}`);
+          // Wide tables can run onto the next page.
+          const both = `${text.pages[at] ?? ''}\n${text.pages[at + 1] ?? ''}`;
+          for (const problem of checkWideBitTable(r, both))
+            errors.push(`${rel(file)}: register ${r.name}: ${problem}`);
+        }
       });
       chips.set(chip.id, chip);
     } catch (e) {
@@ -497,12 +579,25 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
       if (basename(file, '.json') !== tour.id)
         errors.push(`${rel(file)}: file name must match id "${tour.id}"`);
       const where = rel(file);
-      const sketchBuild = tour.sketch
-        ? sketchManifest?.sketches.find((x) => x.id === tour.sketch)
-        : undefined;
-      if (tour.sketch && !sketchIds.includes(tour.sketch))
+      // The board's demos: the Uno's in sketches/, the Pico's in pico/sketches/.
+      const pico = tour.board === 'raspberry-pi-pico';
+      const picoManifestPath = join(root, 'pico', 'sketches', 'manifest.json');
+      const builds = pico
+        ? existsSync(picoManifestPath)
+          ? PicoSketchManifestSchema.parse(JSON.parse(readFileSync(picoManifestPath, 'utf8')))
+              .sketches
+          : []
+        : (sketchManifest?.sketches ?? []);
+      const demoIds = pico
+        ? readdirSync(join(root, 'pico', 'sketches')).filter((n) =>
+            statSync(join(root, 'pico', 'sketches', n)).isDirectory(),
+          )
+        : sketchIds;
+      const sourceExt = pico ? 'c' : 'ino';
+      if (tour.sketch && !demoIds.includes(tour.sketch))
         errors.push(`${where}: unknown sketch "${tour.sketch}"`);
-      const stoppable = new Set(sketchBuild?.lines.map(([, line]) => line) ?? []);
+      // The demo the steps run, which a load step can change.
+      let running = tour.sketch;
       const groupIds = new Set([...boards.values()].flatMap((b) => b.groups.map((g) => g.id)));
       const headerPins = new Set(
         [...boards.values()].flatMap((b) =>
@@ -534,13 +629,18 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
             if (a.register && !registerIds.has(a.register))
               errors.push(`${act}: unknown register "${a.register}"`);
           }
-          if (a.type === 'run-to-line' && sketchBuild && !stoppable.has(a.line))
+          if (a.type === 'load' && a.sketch) {
+            if (!demoIds.includes(a.sketch)) errors.push(`${act}: unknown sketch "${a.sketch}"`);
+            running = a.sketch;
+          }
+          const build = builds.find((x) => x.id === running);
+          if (a.type === 'run-to-line' && build && !build.lines.some(([, line]) => line === a.line))
             errors.push(
-              `${act}: line ${a.line} of ${tour.sketch}.ino is not a line the chip stops on`,
+              `${act}: line ${a.line} of ${running}.${sourceExt} is not a line the chip stops on`,
             );
-          if (a.type === 'run-until' && !vectorByName.has(a.event))
+          if (a.type === 'run-until' && (pico || !vectorByName.has(a.event)))
             errors.push(`${act}: unknown interrupt "${a.event}"`);
-          if ((a.type === 'load' || a.type.startsWith('run')) && !tour.sketch)
+          if ((a.type === 'load' || a.type.startsWith('run')) && !running)
             errors.push(`${act}: the tour has no sketch to run`);
           for (const pin of a.type === 'tab' ? (a.watch ?? []) : [])
             if (!boardPinLabels.has(pin)) errors.push(`${act}: no header pin "${pin}"`);
@@ -599,6 +699,48 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
       }
     } catch (e) {
       errors.push(`${where}: ${(e as Error).message}`);
+    }
+  }
+
+  // Raspberry Pi Pico demos: content/pico/sketches/<id>/ with meta.json and <id>.c, and the
+  // manifest npm run build:pico-sketches writes.
+  const picoDir = join(root, 'pico', 'sketches');
+  const picoIds = existsSync(picoDir)
+    ? readdirSync(picoDir).filter((n) => statSync(join(picoDir, n)).isDirectory())
+    : [];
+  if (picoIds.length) {
+    const manifestPath = join(picoDir, 'manifest.json');
+    const manifest = existsSync(manifestPath)
+      ? PicoSketchManifestSchema.safeParse(JSON.parse(readFileSync(manifestPath, 'utf8')))
+      : null;
+    if (!manifest)
+      errors.push('pico/sketches/manifest.json is missing: run npm run build:pico-sketches');
+    else if (!manifest.success)
+      errors.push(...formatIssues('pico/sketches/manifest.json', manifest.error));
+    for (const id of picoIds) {
+      const where = `pico/sketches/${id}`;
+      const metaFile = join(picoDir, id, 'meta.json');
+      const source = join(picoDir, id, `${id}.c`);
+      if (!existsSync(metaFile) || !existsSync(source)) {
+        errors.push(`${where}: needs meta.json and ${id}.c`);
+        continue;
+      }
+      const parsed = PicoSketchMetaSchema.safeParse(JSON.parse(readFileSync(metaFile, 'utf8')));
+      if (!parsed.success) {
+        errors.push(...formatIssues(`${where}/meta.json`, parsed.error));
+        continue;
+      }
+      if (parsed.data.id !== id) errors.push(`${where}/meta.json: id must be "${id}"`);
+      checkAnyCitations(`${where}/meta.json`, '', parsed.data.citations);
+      const built = manifest?.success ? manifest.data.sketches.find((b) => b.id === id) : undefined;
+      if (manifest?.success && !built)
+        errors.push(`${where}: not in the manifest: run npm run build:pico-sketches`);
+      else if (built) {
+        const sha = createHash('sha256').update(readFileSync(source)).digest('hex');
+        if (sha !== built.sourceSha256)
+          errors.push(`${where}: ${id}.c changed since the build: run npm run build:pico-sketches`);
+      }
+      sketchCount++;
     }
   }
 

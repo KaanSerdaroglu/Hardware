@@ -38,6 +38,22 @@ export function App() {
             </Suspense>
           }
         />
+        <Route
+          path="pico/*"
+          element={
+            <Suspense fallback={<p className="page placeholder">Loading the lab…</p>}>
+              <McuLabPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="pico/chip/:chipId"
+          element={
+            <Suspense fallback={<p className="page placeholder">Loading the chip…</p>}>
+              <ChipPage />
+            </Suspense>
+          }
+        />
         <Route path="tours" element={<ToursPage />} />
         <Route
           path="logic/*"

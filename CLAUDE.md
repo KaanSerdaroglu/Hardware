@@ -37,6 +37,9 @@ npm run setup:arduino  # install the pinned arduino-cli + AVR core into tools/.c
 npm run build:sketches # compile content/sketches/* to public/sketches/*.hex (-- --check compares, as CI does)
 npm run build:compiler # build avr-gcc + binutils to WebAssembly in public/compiler/ (~6 min; -- --check compares)
 npm run build:compiler-sysroot # headers, libraries and precompiled core for the in-browser compiler
+npm run setup:pico     # pinned Arm toolchain, CMake, pico-sdk, boot ROM source and STEP model (tools/pico/)
+npm run build:pico-sketches # Pico boot ROM + demos → public/sketches/pico/ (-- --check compares)
+npm run build:pico-board    # Pico 3D board from Raspberry Pi's STEP model (-- --check compares)
 npm run extract:datasheets  # page text of the datasheets → tools/.cache (lets check:content verify quotes)
 npm run ask:evaluate   # Ask (Python, tools/ask/): compare the downloaded models on the 40 test questions
 npm run ask:build -- --model <id> --reranker <id|none>   # write the search index to public/ask/

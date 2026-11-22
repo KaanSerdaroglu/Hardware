@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { BoardModel } from '../../lib/board';
 import { useSimLink } from '../../lib/sim/params';
+import { useLab } from '../../lib/lab';
 import { WatchButton } from '../sim/WatchButton';
 import { ASK_ENABLED } from '../../lib/features';
 import { loadSuggestions, toursForBlock } from '../../lib/tours';
@@ -26,6 +27,7 @@ import {
 import type { BlockState } from '../../lib/sim/trace';
 import type { Citation, SettingsTable } from '../../schemas';
 import { CardBody, CiteLink, Sources } from '../mcu/CardBody';
+import { tourHref } from '../../lib/lab';
 
 type OpenCitation = (citation: Citation) => void;
 
@@ -233,7 +235,7 @@ export function BlockPanel({
       {loadSuggestions() &&
         toursForBlock(block.id).map((t) => (
           <p key={t.id} className="take-tour">
-            <Link className="button-secondary" to={`/mcu?tour=${t.id}&step=1`}>
+            <Link className="button-secondary" to={tourHref(t)}>
               Take the {t.title} tour
             </Link>
           </p>
@@ -505,6 +507,7 @@ export function ChipPinPanel({
   onClear: () => void;
 }) {
   const simLink = useSimLink();
+  const lab = useLab();
   const pin = index.pinByNumber.get(pinNumber);
   if (!pin) return null;
   const blocks = index.blocksByPin.get(pin.name) ?? [];
@@ -551,7 +554,10 @@ export function ChipPinPanel({
           <div className="fact-row" key={h.id}>
             <dt>On the board</dt>
             <dd>
-              <Link className="inline-link" to={simLink(`/mcu?pin=${encodeURIComponent(h.id)}`)}>
+              <Link
+                className="inline-link"
+                to={simLink(`${lab.base}?pin=${encodeURIComponent(h.id)}`)}
+              >
                 <span className="mono">{h.label}</span> on {h.refdes}
               </Link>
             </dd>

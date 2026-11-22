@@ -2,12 +2,13 @@ import { createContext } from 'react';
 
 /** What one header pin is doing in the simulation. */
 export type LivePin = {
-  mode: 'output' | 'input' | 'pullup';
+  mode: 'output' | 'input' | 'pullup' | 'pulldown';
   high: boolean;
   duty: number;
   pwm: boolean;
 };
-export type LiveLeds = { L: number; TX: number; RX: number; ON: number };
+/** On-board LEDs by name (the Uno's L, TX, RX, ON; the Pico's LED), brightness 0..1. */
+export type LiveLeds = Record<string, number>;
 
 /**
  * The running simulation as the 3D board sees it. The scene reads it on every draw, so a new

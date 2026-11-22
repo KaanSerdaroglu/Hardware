@@ -2,6 +2,7 @@ import { chipPinShortName, connectionsOf, RAIL_THRESHOLD, type BoardModel } from
 import { Link } from 'react-router';
 import { getPartCard } from '../../lib/partCards';
 import { useSimLink } from '../../lib/sim/params';
+import { useLab } from '../../lib/lab';
 import { chipPinOfHeader } from '../../lib/sim/unoPins';
 import { WatchButton } from '../sim/WatchButton';
 import { getPinCard } from '../../lib/pinCards';
@@ -26,6 +27,7 @@ export function PinCardPanel({
   onClear,
 }: Props) {
   const simLink = useSimLink();
+  const lab = useLab();
   const pin = board.pinById.get(pinId);
   if (!pin) return null;
   const card = getPinCard(board.parts.board, pinId);
@@ -87,7 +89,7 @@ export function PinCardPanel({
                   <Link
                     className="inline-link"
                     to={simLink(
-                      `/mcu/chip/${chipOf(c.group?.id)}?pin=${encodeURIComponent(c.pad)}`,
+                      `${lab.base}/chip/${chipOf(c.group?.id)}?pin=${encodeURIComponent(c.pad)}`,
                     )}
                   >
                     inside the chip

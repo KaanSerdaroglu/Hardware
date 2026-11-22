@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { AnyCitationSchema, ContentStatusSchema, IdSchema } from './common';
 
-const BoardPinLabel = z.string().regex(/^(D\d{1,2}|A[0-5])$/);
+/** A pin as printed on its board: the Uno's D13 or A0, the Pico's GP25. */
+const BoardPinLabel = z.string().regex(/^(D\d{1,2}|A[0-5]|GP\d{1,2})$/);
 
 /**
  * What a tour step does to the app when it opens, in order: where to look, and what the
@@ -26,8 +27,15 @@ export const TourActionSchema = z.discriminatedUnion('type', [
     pin: z.number().int().positive().optional(),
     view: z.enum(['blocks', 'pinout']).optional(),
   }),
-  /** Load the tour's demo, stopped at its first instruction (unless it is already running). */
-  z.object({ type: z.literal('load'), fresh: z.boolean().default(false) }),
+  /**
+   * Load a demo, stopped at its first instruction (unless it is already running): the tour's own,
+   * or `sketch`, for a tour that moves on to another demo. Later steps run that demo.
+   */
+  z.object({
+    type: z.literal('load'),
+    fresh: z.boolean().default(false),
+    sketch: IdSchema.optional(),
+  }),
   /** Run until the sketch reaches this line of its source. */
   z.object({ type: z.literal('run-to-line'), line: z.number().int().positive() }),
   /** Run until this interrupt flag is next raised (a vector name, e.g. "TIMER0_OVF"). */

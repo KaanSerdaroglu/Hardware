@@ -44,5 +44,53 @@
     "sha256": "2d0513421f5bb82a5bcef015228d5412f0d9b4ada0c1356b7ded734e4c931e21",
     "license": "link-only",
     "licenseNote": "Copyright Microchip Technology. Not hosted with the app; links to the copy Arduino publishes, and quotes only short excerpts."
+  },
+  {
+    "id": "raspberry-pi-pico",
+    "title": "Raspberry Pi Pico datasheet",
+    "manufacturer": "Raspberry Pi",
+    "parts": ["Raspberry Pi Pico"],
+    "url": "https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf",
+    "revision": "d9d02bdfeecd",
+    "pages": 31,
+    "sha256": "bc6c12c43cba947c61e76331fc6c0a9f979545ff50699b8934adcbc39d4410eb",
+    "license": "link-only",
+    "licenseNote": "© Raspberry Pi Ltd, Creative Commons Attribution-NoDerivatives 4.0 (stated in the colophon). Not hosted with the app (18 MB); links to Raspberry Pi's copy and quotes short excerpts."
+  },
+  {
+    "id": "rp2040",
+    "title": "RP2040 datasheet",
+    "manufacturer": "Raspberry Pi",
+    "parts": ["RP2040"],
+    "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+    "revision": "4c5ccacb2c2f",
+    "pages": 615,
+    "sha256": "a4c31537d6052d2b83a12c0d550b1e0a172ca12a342d3dee40d8d03416028b4d",
+    "license": "link-only",
+    "licenseNote": "© Raspberry Pi Ltd, Creative Commons Attribution-NoDerivatives 4.0 (stated in the colophon). Not hosted with the app; links to Raspberry Pi's copy and quotes short excerpts."
+  },
+  {
+    "id": "raspberry-pi-pico-pinout",
+    "title": "Raspberry Pi Pico pinout",
+    "manufacturer": "Raspberry Pi",
+    "parts": ["Raspberry Pi Pico"],
+    "url": "https://datasheets.raspberrypi.com/pico/Pico-R3-A4-Pinout.pdf",
+    "pages": 1,
+    "sha256": "e3166af0b2ec19aeb7c961a94ecc3766d88ddb247576d45e1e37f444d7e4c0ce",
+    "license": "link-only",
+    "licenseNote": "© Raspberry Pi Ltd. The drawing states no licence, so the app links to Raspberry Pi's copy."
+  },
+  {
+    "id": "raspberry-pi-pico-schematic",
+    "title": "Raspberry Pi Pico schematic",
+    "manufacturer": "Raspberry Pi",
+    "parts": ["Raspberry Pi Pico"],
+    "url": "https://datasheets.raspberrypi.com/pico/RPi-Pico-R3-PUBLIC-20200119.zip",
+    "file": "datasheets/raspberry-pi-pico-schematic.pdf",
+    "revision": "Friday, January 15, 2021",
+    "pages": 1,
+    "sha256": "e953cefe8fea17870a45cd1937706e19b9689b2d75a1d3432783cf017b002300",
+    "license": "redistributable",
+    "licenseNote": "From Raspberry Pi's Pico design files, which their LICENSE.txt makes available “openly, with no limitations”: anyone may use, copy, modify and distribute them."
   }
 ]

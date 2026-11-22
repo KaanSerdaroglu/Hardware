@@ -1,0 +1,199 @@
+{
+  "id": "pico-blink-to-pio",
+  "title": "Blink to PIO",
+  "lab": "mcu",
+  "board": "raspberry-pi-pico",
+  "sketch": "blink",
+  "order": 10,
+  "status": "draft",
+  "summary": "Blink the Pico's LED three ways: from the processor through the SIO, with a PWM slice, and with a PIO state machine that runs while the processor sleeps.",
+  "related": {
+    "parts": ["rp2040", "pico-led"],
+    "blocks": ["sio", "pio"]
+  },
+  "steps": [
+    {
+      "id": "the-board",
+      "title": "The Pico and its RP2040",
+      "body": "This tour blinks the Pico's LED three different ways, each time with another part of the chip doing the work. Everything happens in the RP2040, the chip in the middle of the board [1].\n\nIts program sits in the flash chip beside it, and runs straight from there [2].",
+      "citations": [
+        {
+          "doc": "raspberry-pi-pico",
+          "page": 4,
+          "section": "1. About Raspberry Pi Pico",
+          "quote": "Raspberry Pi Pico is a microcontroller board based on the Raspberry Pi RP2040 microcontroller chip."
+        },
+        {
+          "doc": "raspberry-pi-pico",
+          "page": 4,
+          "section": "1. About Raspberry Pi Pico",
+          "quote": "External Quad-SPI Flash with eXecute In Place (XIP)"
+        }
+      ],
+      "actions": [
+        { "type": "load", "fresh": true },
+        { "type": "board", "part": "rp2040", "view": "angled" }
+      ]
+    },
+    {
+      "id": "the-led",
+      "title": "The LED on GP25",
+      "body": "The green LED is wired to the RP2040's GPIO25 [1]. That pin isn't one of the 40 on the edges, so the LED is always there for a program to use [2].",
+      "citations": [
+        {
+          "doc": "raspberry-pi-pico",
+          "page": 8,
+          "section": "2.1. Raspberry Pi Pico pinout",
+          "quote": "GPIO25 OP Connected to user LED"
+        },
+        {
+          "doc": "raspberry-pi-pico",
+          "page": 20,
+          "section": "4.2. General purpose I/O",
+          "quote": "The Pico exposes 26 of the 30 possible RP2040 GPIO pins"
+        }
+      ],
+      "actions": [
+        { "type": "board", "part": "pico-led" },
+        { "type": "tab", "tab": "code" }
+      ]
+    },
+    {
+      "id": "sio",
+      "title": "The processor drives the pin",
+      "body": "Blink's first lines give GPIO25 to the SIO, the processors' own single-cycle IO block, and make it an output [1]. To drive a pin from software, its function select must pick SIO first [2]. The chip has now run to line 14, which is about to switch the LED on.",
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 28,
+          "section": "2.3.1. SIO",
+          "quote": "The Single-cycle IO block (SIO) contains several peripherals that require low-latency, deterministic access from the processors."
+        },
+        {
+          "doc": "rp2040",
+          "page": 30,
+          "section": "2.3.1.2. GPIO Control",
+          "quote": "the GPIO multiplexer for this pin must first be configured to select the SIO GPIO function"
+        }
+      ],
+      "actions": [
+        { "type": "chip", "block": "sio" },
+        { "type": "run-to-line", "line": 14 }
+      ]
+    },
+    {
+      "id": "gpio-out",
+      "title": "One bit per pin",
+      "body": "gpio_put() sets bit 25 of GPIO_OUT: 1 for high, 0 for low [1]. The chip has run on to line 16, so bit 25 has just changed, and the LED with it.\n\nThen sleep_ms() parks the processor until a timer alarm fires half a second later [2].",
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 48,
+          "section": "SIO: GPIO_OUT Register",
+          "quote": "Set output level (1/0 -> high/low) for GPIO0...29."
+        },
+        {
+          "doc": "rp2040",
+          "page": 511,
+          "section": "4.6.1. Overview",
+          "quote": "Four alarms: match on the lower 32 bits of counter, IRQ on match."
+        }
+      ],
+      "actions": [
+        { "type": "chip", "register": "gpio-out" },
+        { "type": "run-to-line", "line": 16 }
+      ]
+    },
+    {
+      "id": "two-cores",
+      "title": "Two processors",
+      "body": "The RP2040 has two Cortex-M0+ processors [1]. Blink runs on the first; the second sleeps after start-up until a program wakes it [2].",
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 27,
+          "section": "2.4. Cortex-M0+",
+          "quote": "Two Cortex-M0+ processors, each with a dedicated 32-bit AHB-Lite bus port, for code fetch, loads and stores."
+        },
+        {
+          "doc": "rp2040",
+          "page": 32,
+          "section": "2.3.1.4. Inter-processor FIFOs",
+          "quote": "core 1 remains in a sleep state until it is woken"
+        }
+      ],
+      "actions": [{ "type": "chip", "block": "cores" }]
+    },
+    {
+      "id": "pwm",
+      "title": "A PWM slice dims the LED",
+      "body": "Fade gives GPIO25 to the PWM block instead: slice 4 switches the pin high for a share of every cycle, the duty cycle [1]. A longer share looks brighter, and the program only changes that share every 30 ms [2]. Watch CH4_CC change as the LED brightens and dims.",
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 498,
+          "section": "4.5.1. Overview",
+          "quote": "The fraction of time spent high is known as the duty cycle."
+        },
+        {
+          "doc": "rp2040",
+          "page": 498,
+          "section": "4.5.1. Overview",
+          "quote": "This may be used to approximate an analog output"
+        }
+      ],
+      "actions": [
+        { "type": "load", "fresh": true, "sketch": "fade" },
+        { "type": "chip", "block": "pwm" },
+        { "type": "run-for", "ms": 1500 }
+      ]
+    },
+    {
+      "id": "pio",
+      "title": "A state machine blinks it alone",
+      "body": "The PIO blink hands the pin to PIO0, which runs tiny programs of its own [1]. Its state machine counts out each half of the blink by itself, while the processor sleeps for good [2].",
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 304,
+          "section": "3.1. Overview",
+          "quote": "The four state machines simultaneously execute programs from a shared instruction memory."
+        },
+        {
+          "doc": "rp2040",
+          "page": 304,
+          "section": "3.1. Overview",
+          "quote": "GPIO mapping logic allows each state machine to observe and manipulate up to 30 GPIOs."
+        }
+      ],
+      "actions": [
+        { "type": "load", "fresh": true, "sketch": "pio-blink" },
+        { "type": "chip", "block": "pio" },
+        { "type": "run-for", "ms": 1200 }
+      ]
+    },
+    {
+      "id": "pio-registers",
+      "title": "Inside the state machine",
+      "body": "SM0_ADDR shows which instruction state machine 0 is on: it moves between the two waiting loops as the LED goes on and off [1].\n\nSM0_CLKDIV slows the state machine to 1/2000 of the system clock, so a short loop can wait half a second [2]. Change the divider and the same program blinks at another speed.",
+      "citations": [
+        {
+          "doc": "rp2040",
+          "page": 363,
+          "section": "PIO: SM0_ADDR Register",
+          "quote": "Current instruction address of state machine 0"
+        },
+        {
+          "doc": "rp2040",
+          "page": 362,
+          "section": "PIO: SM0_CLKDIV… SM3_CLKDIV",
+          "quote": "Frequency = clock freq / (CLKDIV_INT + CLKDIV_FRAC / 256)"
+        }
+      ],
+      "actions": [
+        { "type": "chip", "register": "pio0-sm0-addr" },
+        { "type": "run-for", "ms": 600 }
+      ]
+    }
+  ]
+}

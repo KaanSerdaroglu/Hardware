@@ -1,0 +1,143 @@
+{
+  "board": "raspberry-pi-pico",
+  "name": "Raspberry Pi Pico Rev3",
+  "groups": [
+    {
+      "id": "rp2040",
+      "name": "RP2040 microcontroller",
+      "category": "microcontroller",
+      "refdes": ["U1"],
+      "mpn": "RP2040"
+    },
+    {
+      "id": "pico-flash",
+      "name": "2 MB flash memory",
+      "category": "other",
+      "refdes": ["U3"],
+      "mpn": "W25Q16JVUXIQ"
+    },
+    {
+      "id": "pico-regulator",
+      "name": "3.3 V buck-boost regulator",
+      "category": "power",
+      "refdes": ["U2"],
+      "mpn": "RT6150B-33GQW"
+    },
+    {
+      "id": "pico-inductor",
+      "name": "Regulator inductor",
+      "category": "power",
+      "refdes": ["L1"],
+      "value": "2.2 µH"
+    },
+    {
+      "id": "pico-capacitors",
+      "name": "Regulator capacitors",
+      "category": "power",
+      "refdes": ["C1", "C2"],
+      "value": "47 µF"
+    },
+    {
+      "id": "pico-diode",
+      "name": "VBUS diode",
+      "category": "power",
+      "refdes": ["D1"],
+      "mpn": "MBR120VLSFT1G"
+    },
+    {
+      "id": "pico-fet",
+      "name": "ADC3 isolation transistor",
+      "category": "power",
+      "refdes": ["Q1"],
+      "mpn": "DMG1012T"
+    },
+    {
+      "id": "pico-crystal",
+      "name": "12 MHz crystal",
+      "category": "clock",
+      "refdes": ["X1"],
+      "value": "12 MHz"
+    },
+    {
+      "id": "pico-led",
+      "name": "LED on GP25",
+      "category": "indicator",
+      "refdes": ["D2"],
+      "mpn": "QSME-C194"
+    },
+    {
+      "id": "pico-bootsel",
+      "name": "BOOTSEL button",
+      "category": "mechanical",
+      "refdes": ["SW1"],
+      "mpn": "TP-1221U-K9K5325"
+    },
+    {
+      "id": "pico-usb",
+      "name": "Micro-USB socket",
+      "category": "connector",
+      "refdes": ["J1"],
+      "mpn": "690-005-298-486"
+    },
+    {
+      "id": "pico-pins",
+      "name": "40 pins",
+      "category": "connector",
+      "refdes": ["J0"]
+    },
+    {
+      "id": "pico-debug-pins",
+      "name": "Debug pins",
+      "category": "connector",
+      "refdes": ["J2"]
+    }
+  ],
+  "headers": {
+    "J0": [
+      "GP0",
+      "GP1",
+      "GND",
+      "GP2",
+      "GP3",
+      "GP4",
+      "GP5",
+      "GND",
+      "GP6",
+      "GP7",
+      "GP8",
+      "GP9",
+      "GND",
+      "GP10",
+      "GP11",
+      "GP12",
+      "GP13",
+      "GND",
+      "GP14",
+      "GP15",
+      "GP16",
+      "GP17",
+      "GND",
+      "GP18",
+      "GP19",
+      "GP20",
+      "GP21",
+      "GND",
+      "GP22",
+      "RUN",
+      "GP26",
+      "GP27",
+      "AGND",
+      "GP28",
+      "ADC_VREF",
+      "3V3(OUT)",
+      "3V3_EN",
+      "GND",
+      "VSYS",
+      "VBUS"
+    ],
+    "J2": ["SWCLK", "GND", "SWDIO"]
+  },
+  "leds": {
+    "D2": "LED"
+  }
+}

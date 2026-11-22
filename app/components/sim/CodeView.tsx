@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { formatSimTime } from '../../lib/sim/format';
+import { useLab } from '../../lib/lab';
 import { useSimLink } from '../../lib/sim/params';
 import { vectorByName } from '../../lib/sim/vectors';
 import type { AnyCitation, Citation } from '../../schemas';
@@ -33,12 +34,15 @@ export function CodeView({
   onOpenCitation,
 }: {
   sketch: ShownProgram;
-  onEdit: () => void;
+  /** Opens the editor; absent on boards that can't compile in the browser. */
+  onEdit?: () => void;
   onOpenCitation: (c: Citation) => void;
 }) {
   const sim = useSim();
   const status = useSimStatus();
   const simLink = useSimLink();
+  const lab = useLab();
+  const chipPath = `${lab.base}/chip/${lab.chipId}`;
   const current = useRef<HTMLLIElement>(null);
   const stoppable = new Set(sketch.lines.map(([, line]) => line));
   const lines = sketch.source.replace(/\n$/, '').split('\n');
@@ -60,9 +64,11 @@ export function CodeView({
         >
           Step line
         </button>
-        <button type="button" className="button-secondary" onClick={onEdit}>
-          Edit
-        </button>
+        {onEdit && (
+          <button type="button" className="button-secondary" onClick={onEdit}>
+            Edit
+          </button>
+        )}
         {sketch.hex && (
           <a
             className="inline-link"
@@ -89,10 +95,7 @@ export function CodeView({
             <ul>
               {stop.registers.map((r) => (
                 <li key={r.id}>
-                  <Link
-                    className="inline-link mono"
-                    to={simLink(`/mcu/chip/atmega328p?register=${r.id}`)}
-                  >
+                  <Link className="inline-link mono" to={simLink(`${chipPath}?register=${r.id}`)}>
                     {r.name}
                   </Link>{' '}
                   <span className="mono">
@@ -125,7 +128,7 @@ export function CodeView({
                     {v ? (
                       <Link
                         className="inline-link mono"
-                        to={simLink(`/mcu/chip/atmega328p?block=${v.block}`)}
+                        to={simLink(`${chipPath}?block=${v.block}`)}
                       >
                         {e.name}
                       </Link>

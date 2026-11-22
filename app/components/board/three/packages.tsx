@@ -3,6 +3,7 @@ import { Text } from '@react-three/drei';
 import silkFontUrl from '@fontsource/atkinson-hyperlegible-mono/files/atkinson-hyperlegible-mono-latin-600-normal.woff?url';
 import type { BoardPartGeometry, Pad } from '../../../schemas';
 import { Box, Cyl, Mat } from './PartVisual';
+import { CastellatedPads, ModelPartBody } from './ModelParts';
 import { PART } from './palette';
 
 type Builder = (part: BoardPartGeometry) => ReactNode;
@@ -353,6 +354,9 @@ const BUILDERS: Record<string, Builder> = {
   'POWERSUPPLY_DC-21MM': barrelJack,
   PN61729: usbB,
   SJ: () => null,
+  // Drawn from the board maker's own 3D model (the Pico).
+  STEP: (p) => <ModelPartBody part={p} />,
+  'PICO-PINS': (p) => <CastellatedPads part={p} />,
 };
 
 export function PartBody({ part }: { part: BoardPartGeometry }) {

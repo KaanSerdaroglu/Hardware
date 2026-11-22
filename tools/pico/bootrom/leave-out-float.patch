@@ -1,0 +1,22 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -44,8 +44,7 @@
+         bootrom/usb_boot_device.c
+         bootrom/virtual_disk.c
+         bootrom/async_task.c
+-        bootrom/mufplib.S
+-        bootrom/mufplib-double.S
++        bootrom/no-float.S
+         usb_device_tiny/runtime.c
+         usb_device_tiny/usb_device.c
+         usb_device_tiny/usb_msc.c
+--- a/bootrom/bootrom_rt0.S
++++ b/bootrom/bootrom_rt0.S
+@@ -526,6 +526,7 @@
+ 
+ // we clear USB SRAM (aka .bss and stack), and switch stack
+ .global async_task_worker_thunk
++.type async_task_worker_thunk, %function
+ .thumb_func
+ async_task_worker_thunk:
+     // set stack

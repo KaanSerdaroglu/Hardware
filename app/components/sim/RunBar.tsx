@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import type { Speed } from '../../lib/sim/protocol';
 import { formatSimTime } from '../../lib/sim/format';
 import { loadMySketch, subscribeMySketch } from '../../lib/compile/mySketch';
-import { demoStart, sketchById, sketches } from '../../lib/sketches';
+import { useLab } from '../../lib/lab';
 import { Segmented } from '../Segmented';
 import { useSim, useSimStatus } from './simContext';
 
@@ -24,6 +24,7 @@ const MINE_OPTION = '__mine__';
  */
 export function RunBar() {
   const sim = useSim();
+  const { sketches, sketchById, demoStart, canCompile, fileAccept } = useLab();
   const status = useSimStatus();
   const [params, setParams] = useSearchParams();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -47,7 +48,7 @@ export function RunBar() {
     if (current?.kind === 'demo' && current.id === sketch.id) return;
     const { watched, analog } = demoStart(sketch);
     void sim.loadDemo(sketch.id, sketch.hexUrl, watched, analog, sketch.lines);
-  }, [wanted, sim, status.source, status.loading]);
+  }, [wanted, sim, status.source, status.loading, sketchById, demoStart]);
 
   const source = status.source;
   const selected =
@@ -107,7 +108,9 @@ export function RunBar() {
               {s.title}
             </option>
           ))}
-          {(mine || source?.kind === 'sketch') && <option value={MINE_OPTION}>My sketch</option>}
+          {canCompile && (mine || source?.kind === 'sketch') && (
+            <option value={MINE_OPTION}>My sketch</option>
+          )}
           <option value={FILE_OPTION}>
             {status.source?.kind === 'file' ? status.source.name : 'Your own .hex file…'}
           </option>
@@ -116,7 +119,7 @@ export function RunBar() {
       <input
         ref={fileInput}
         type="file"
-        accept=".hex,text/plain"
+        accept={fileAccept}
         className="visually-hidden"
         tabIndex={-1}
         aria-hidden="true"

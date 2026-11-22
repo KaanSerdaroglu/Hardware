@@ -74,6 +74,18 @@ export const BoardGeometrySchema = z.object({
   nets: z.array(z.object({ name: z.string(), pads: z.array(z.string()).min(2) })),
   /** Pin names from the schematic for the chips, keyed by refdes then pad. */
   pinNames: z.record(z.string(), z.record(z.string(), z.string())),
+  /**
+   * A 3D model made from the maker's own model (the Pico), drawn instead of the board drawn from
+   * its outline: a glTF file under public/ with one node per part, named by refdes, plus "BOARD".
+   * Parts with package "STEP" are drawn from it.
+   */
+  model: z
+    .object({
+      file: z.string().min(1),
+      /** Colour of the board's solder mask. */
+      soldermask: z.string().regex(/^#[0-9a-f]{6}$/),
+    })
+    .optional(),
 });
 
 /** Hand-written: how the board's parts are grouped and named. One group = one part card. */
@@ -95,6 +107,8 @@ export const BoardPartsSchema = z.object({
    * board's silkscreen. Headers listed here get individually clickable pins.
    */
   headers: z.record(z.string(), z.array(z.string().min(1))).default({}),
+  /** On-board LEDs the simulation lights: refdes → the LED's name in a frame ("D2" → "LED"). */
+  leds: z.record(z.string(), z.string().min(1)).optional(),
 });
 
 export type Pad = z.infer<typeof PadSchema>;

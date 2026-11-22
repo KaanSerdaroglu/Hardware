@@ -5,8 +5,11 @@
 
 export class HexError extends Error {}
 
-/** Loads an Intel HEX program into a flash image of `flashBytes` bytes. */
-export function parseHex(text: string, flashBytes = 32 * 1024): Uint8Array {
+/**
+ * Loads an Intel HEX program into a flash image of `flashBytes` bytes that starts at address
+ * `base` (0 on the Uno; 0x10000000 on the Pico, where flash appears in the address space).
+ */
+export function parseHex(text: string, flashBytes = 32 * 1024, base0 = 0): Uint8Array {
   const flash = new Uint8Array(flashBytes);
   let base = 0;
   let sawEnd = false;
@@ -28,7 +31,8 @@ export function parseHex(text: string, flashBytes = 32 * 1024): Uint8Array {
     const data = bytes.slice(4, 4 + count);
     switch (type) {
       case 0x00: {
-        const at = base + ((hi << 8) | lo);
+        const at = base + ((hi << 8) | lo) - base0;
+        if (at < 0) throw new HexError(`line ${i + 1}: data below the start of flash`);
         if (at + count > flash.length)
           throw new HexError(
             `line ${i + 1}: program does not fit in ${flash.length} bytes of flash`,
