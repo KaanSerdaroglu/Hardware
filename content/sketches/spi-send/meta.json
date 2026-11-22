@@ -1,0 +1,22 @@
+{
+  "id": "spi-send",
+  "title": "SPI send",
+  "order": 6,
+  "summary": "Every 50 ms the SPI block sends the two bytes of \"Hi\", one bit per clock, while pin 10 (SS) is low.",
+  "parts": [],
+  "citations": [
+    {
+      "doc": "atmega328p",
+      "page": 170,
+      "section": "19.2 Overview",
+      "quote": "writing a byte to the SPI Data Register starts the SPI clock generator, and the hardware shifts the eight bits into the Slave"
+    },
+    {
+      "doc": "atmega328p",
+      "page": 170,
+      "section": "19.2 Overview",
+      "quote": "When configured as a Master, the SPI interface has no automatic control of the SS line."
+    }
+  ],
+  "watch": ["D10"]
+}

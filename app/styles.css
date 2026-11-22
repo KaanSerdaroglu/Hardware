@@ -1623,7 +1623,8 @@ button.button-primary {
   padding: var(--space-4) 0;
   border-top: 1px solid var(--line);
 }
-.tour-list h2 {
+.tour-list h2,
+.tour-list h3 {
   margin: 0 0 var(--space-1);
   font-size: var(--step-2);
 }
@@ -2615,4 +2616,87 @@ code.mono {
 .home-footer {
   margin-top: var(--space-7);
   font-size: var(--step--1);
+}
+
+/* Logic lab lessons */
+
+.lesson-tick {
+  color: var(--logic-high);
+  font-weight: 700;
+}
+.lesson-progress {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--line);
+  background: var(--paper);
+  font-size: var(--step--1);
+}
+.lesson-progress.done {
+  border-left-color: var(--logic-high);
+  font-weight: 600;
+}
+.lesson-step {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.lesson-step h3 {
+  margin-top: 0;
+}
+.lesson-step > .muted {
+  margin: 0 0 var(--space-1);
+  font-size: var(--step--1);
+}
+.lesson-nav {
+  margin-top: var(--space-2);
+}
+.lesson-hints {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+}
+.lesson-hints li {
+  margin-bottom: var(--space-2);
+}
+.lesson-confirm p {
+  margin: 0 0 var(--space-2);
+}
+.logic-compare-verdict {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+}
+.logic-compare-verdict.pass {
+  color: var(--logic-high);
+}
+.logic-compare-verdict.fail {
+  color: var(--error);
+}
+.logic-compare-verdict ul {
+  font-weight: 400;
+  color: var(--ink);
+}
+.logic-compare-context {
+  margin: 0 0 var(--space-2);
+  font-size: var(--step--1);
+}
+.logic-compare-chip {
+  border-bottom-width: 2px;
+}
+.logic-compare-chip .wave-line {
+  stroke: var(--ink-muted);
+}
+.wave-mark {
+  fill: var(--error-wash);
+}
+.logic-compare-list table {
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+.logic-compare-list th,
+.logic-compare-list td {
+  padding: 2px var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.tours-section-title {
+  margin-top: var(--space-7);
 }

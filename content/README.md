@@ -17,6 +17,7 @@ and fails if any claim lacks a citation or cites a page that does not exist.
 | `lessons/<id>.json` | Guided tours: steps with cited text and actions (where to look, what the chip runs) | JSON, `TourSchema` |
 | `code-sources.json` | Source text that can be cited by file and lines (Arduino's AVR core 1.8.8, the Yosys manual 0.70) | JSON, `CodeSourceSchema` |
 | `logic/starters/<id>.json` + `<id>.v` | Logic-lab starter modules: the Verilog, and its cited explanation, "Try this" and related chip blocks | JSON, `LogicStarterSchema` |
+| `logic/lessons/<id>/` | A build-the-peripheral lesson: `lesson.json` (steps, hints, the block and demo it is compared with), `skeleton.v`, `solution.v` | JSON, `LogicLessonSchema` |
 | `logic/messages.json` | Plain-English explanations of common Verilog mistakes, one per id the lab can show | JSON, `LogicMessagesSchema` |
 
 Rules:
@@ -96,3 +97,7 @@ Logic lab (`logic/`):
   chip model), so the lab can link to them without loading the chip.
 - `messages.json` must hold exactly the ids in `MESSAGE_IDS` (`app/lib/logic/diagnose.ts`).
 - Every starter's behaviour is checked by `tests/unit/logic-starters.test.ts` with the real Yosys.
+- Lessons: each step's `body` follows the card text rules; `hints` are instructions and cite
+  nothing. The ports in `skeleton.v` must stay as `LESSON_PORTS` in
+  `app/lib/logic/lessons/compare.ts` lists them. `tests/unit/logic-lessons.test.ts` requires the
+  solution to match the real block and the skeleton not to.

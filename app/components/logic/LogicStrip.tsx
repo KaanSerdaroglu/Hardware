@@ -6,7 +6,7 @@ import type { Citation } from '../../schemas';
 import { CardBody } from '../mcu/CardBody';
 import { Segmented } from '../Segmented';
 
-export type LogicTab = 'io' | 'waves' | 'messages';
+export type LogicTab = 'io' | 'waves' | 'messages' | 'compare';
 
 const binary = (v: Value, bits: number) =>
   v === null ? 'x'.repeat(bits) : v.toString(2).padStart(bits, '0');
@@ -163,7 +163,10 @@ export function LogicStrip({
   diagnostics,
   onGoToLine,
   onOpenCitation,
+  compare,
 }: {
+  /** A lesson's comparison with the real block; the tab shows only in lessons. */
+  compare?: ReactNode;
   tab: LogicTab;
   onTab: (t: LogicTab) => void;
   ports: Port[];
@@ -187,7 +190,8 @@ export function LogicStrip({
           options={[
             { value: 'io', label: 'Inputs and outputs' },
             { value: 'waves', label: 'Waveforms' },
-            { value: 'messages', label: errors ? `Messages (${errors})` : 'Messages' },
+            { value: 'messages' as LogicTab, label: errors ? `Messages (${errors})` : 'Messages' },
+            ...(compare ? [{ value: 'compare' as LogicTab, label: 'Compare' }] : []),
           ]}
           value={tab}
           onChange={(t) => {
@@ -213,6 +217,7 @@ export function LogicStrip({
               <p className="muted">Build a module to set its inputs here.</p>
             ))}
           {tab === 'waves' && waves}
+          {tab === 'compare' && compare}
           {tab === 'messages' && (
             <Messages
               diagnostics={diagnostics}

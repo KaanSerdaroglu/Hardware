@@ -20,7 +20,7 @@ each ends with tests passing, then **stop and report**.
 | 6     | Live tracer: blocks light up as code runs                              | **Done, awaiting owner review**         |
 | 7     | Guided tours, release 1                                                | **Done, awaiting owner review and tag** |
 | 8     | Logic lab core: Verilog editor, Yosys, DigitalJS circuit, waveforms    | **Done, awaiting owner review**         |
-| 9     | Build-the-peripheral lessons, release 2                                | Planned                                 |
+| 9     | Build-the-peripheral lessons, release 2                                | **Done, awaiting owner review and tag** |
 | 10–11 | In-browser compiling (avr-gcc-wasm), Pico + FPGA view, release 3       | Planned                                 |
 
 Phase details ("Build" and "Done when") are in the brief's **Build plan** section.
@@ -143,6 +143,40 @@ comparator block; review status per block; a pinout view; no Arduino-core text y
 
 **For the owner to look at:** both reading levels against the datasheet (flip a block's `status`
 to `checked` when done); the pinout and diagram on the Mac in light and dark.
+
+## Phase 9: what was done (22 Nov 2026)
+
+Agreed in the grilling session: three lessons (counter, PWM, shift register) compared with the
+real blocks in avr8js; Compare records a window and clocks the learner's module through the same
+ticks; a new SPI send demo; the SPI waveform drawn from the byte and settings (avr8js does not
+drive SCK/MOSI), labelled as drawn; steps, hints and a solution; done when the window(s) match;
+links both ways; release 2 = the `v2.0.0` tag the owner creates.
+
+- **Chip side** (`app/lib/logic/lessons/chip.ts`): Timer0 sampled once per timer tick from
+  avr8js's own counter (`debugTCNT`) and the overflow flags it raises (`Uno.flagTotals`, a new
+  running total); PWM windows start at a wrap with OC0A connected and OCR0A steady (Fade's 0 and
+  255 are plain writes, skipped); SPI bytes come from a hook on `onByte` (`Uno.spiSent`: value,
+  cycle, SPCR/SPSR), drawn per Figure 19-3 for mode 0, MSB first, with the clock rate from SPCR.
+- **Learner side** (`compare.ts`): fixed ports per lesson (`LESSON_PORTS`), reset for the first
+  tick, then one clock tick per chip tick; windows of 512, 768 and 16 (+1) ticks. The browser runs
+  this on a headless copy of the circuit (`runner.ts`, loaded on Compare: about 17 KB), with one
+  simulated chip per lesson on the page's main thread (not the board's simulator worker), which
+  keeps running between compares (Fade moves 40 ms on).
+- **Content:** `content/logic/lessons/<id>/` with `lesson.json`, `skeleton.v`, `solution.v`
+  (`LogicLessonSchema`; the checker verifies the block name, demo, files and every citation).
+  Texts were generated with a scratchpad script that located every quote; all `status: draft`.
+  `content/sketches/spi-send/` is the new demo (1266 bytes). Chip cards say "Lesson: …" where a
+  lesson rebuilds the block (instead of the starter link).
+- **Tests:** unit 164 (new: each solution matches the real block over two windows, with two
+  different duty values or bytes; each skeleton builds and does not match); e2e 82 (new: each
+  lesson end to end, wrong ports named, keyboard, tours page, axe on a lesson with a comparison,
+  budget for `/logic?lesson=pwm`: 566 KB).
+
+**Left for the owner (release 2):**
+
+1. Review the lesson texts, hints, starter texts and messages (all `status: draft`).
+2. Try a lesson in Safari, and a short VoiceOver pass of the logic lab.
+3. Tag `v2.0.0` (release text: `docs/release-notes/v2.0.0.md`).
 
 ## Phase 8: what was done (22 Nov 2026)
 

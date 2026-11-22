@@ -18,6 +18,18 @@ import {
   starters,
 } from '../lib/logic/content';
 import { YosysClient } from '../lib/logic/yosysClient';
+import { LessonPanel } from '../components/logic/LessonPanel';
+import { CompareView } from '../components/logic/CompareView';
+import {
+  isDone,
+  lessonById,
+  lessonDocId,
+  lessons,
+  loadPasses,
+  savePass,
+} from '../lib/logic/lessons/content';
+import type { CompareOutcome } from '../lib/logic/lessons/runner';
+import { sketchById } from '../lib/sketches';
 import type { Citation } from '../schemas';
 
 // DigitalJS (with its layout engine) loads with the first circuit; PDF.js with the first source.
@@ -46,9 +58,15 @@ const formatSeconds = (ms: number) => `${(ms / 1000).toFixed(ms < 1000 ? 2 : 1)}
 export function LogicLabPage() {
   const [params] = useSearchParams();
   const asked = params.get('module') ?? '';
-  const id = asked === MINE_ID || starterById.has(asked) ? asked : (starters[0]?.id ?? MINE_ID);
-  const starter = starterById.get(id);
-  const title = starter?.title ?? 'My module';
+  const lesson = lessonById.get(params.get('lesson') ?? '');
+  const id = lesson
+    ? lessonDocId(lesson.id)
+    : asked === MINE_ID || starterById.has(asked)
+      ? asked
+      : (starters[0]?.id ?? MINE_ID);
+  const starter = lesson ? undefined : starterById.get(id);
+  const title = lesson?.title ?? starter?.title ?? 'My module';
+  const fileName = lesson ? `${lesson.id}.v` : (starter?.file ?? 'mine.v');
 
   const { yosys, builds } = getLab();
   const yosysState = useSyncExternalStore(yosys.subscribe, yosys.getState);
@@ -113,6 +131,46 @@ export function LogicLabPage() {
   const changedSinceBuild = build.kind === 'done' && build.source !== source;
   const problems = diagnostics.filter((d) => d.severity !== 'note');
 
+  // Lessons: comparing with the real block, and the windows that matched so far.
+  const [compares, setCompares] = useState<
+    Record<
+      string,
+      { busy: boolean; outcome: CompareOutcome | null; error: string | null; n: number }
+    >
+  >({});
+  const cmp = compares[id] ?? { busy: false, outcome: null, error: null, n: 0 };
+  const [passes, setPasses] = useState<Record<string, number[]>>({});
+  const lessonPasses = lesson ? (passes[lesson.id] ?? loadPasses(lesson.id)) : [];
+  const canCompare = !!lesson && !!circuit && !changedSinceBuild && !cmp.busy;
+  const compare = async () => {
+    if (!lesson || !circuit) return;
+    const hexUrl = sketchById.get(lesson.sketch)?.hexUrl;
+    const at = id;
+    const set = (c: Partial<typeof cmp>) =>
+      setCompares((all) => ({ ...all, [at]: { ...(all[at] ?? cmp), ...c } }));
+    set({ busy: true, error: null });
+    setTab('compare');
+    try {
+      if (!hexUrl) throw new Error(`the ${lesson.sketch} demo has not been built`);
+      const { compareLesson } = await import('../lib/logic/lessons/runner');
+      const outcome = await compareLesson(
+        lesson.id,
+        lesson.kind,
+        hexUrl,
+        circuit.json,
+        circuit.ports,
+      );
+      if (outcome.kind === 'compared' && outcome.comparison.match) {
+        const w = outcome.comparison.chip;
+        const saved = savePass(lesson.id, w.duty ?? w.byte ?? 0);
+        setPasses((all) => ({ ...all, [lesson.id]: saved }));
+      }
+      set({ busy: false, outcome, n: cmp.n + 1 });
+    } catch (e) {
+      set({ busy: false, error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
   const status =
     yosysState.kind === 'loading'
       ? `Preparing the synthesiser${yosysState.total ? `: ${Math.round((100 * yosysState.done) / yosysState.total)} %` : '…'}. It loads once, then the browser keeps it.`
@@ -128,6 +186,30 @@ export function LogicLabPage() {
     <div className="logic-lab">
       <h1 className="visually-hidden">Logic lab: {title}</h1>
       <aside className="logic-side" aria-label="Modules">
+        <nav aria-labelledby="logic-lessons-title">
+          <h2 id="logic-lessons-title">Lessons</h2>
+          <ul className="logic-module-list">
+            {lessons.map((l) => {
+              const done = isDone(l, passes[l.id] ?? loadPasses(l.id));
+              return (
+                <li key={l.id}>
+                  <Link
+                    to={`/logic?lesson=${l.id}`}
+                    aria-current={lesson?.id === l.id ? 'page' : undefined}
+                  >
+                    {l.title}
+                    {done && (
+                      <span className="lesson-tick">
+                        <span aria-hidden="true"> ✓</span>
+                        <span className="visually-hidden"> (done)</span>
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
         <nav aria-labelledby="logic-modules-title">
           <h2 id="logic-modules-title">Modules</h2>
           <ul className="logic-module-list">
@@ -148,42 +230,52 @@ export function LogicLabPage() {
             </li>
           </ul>
         </nav>
-        <section className="logic-card" aria-labelledby="logic-card-title">
-          <h2 id="logic-card-title">{title}</h2>
-          {starter ? (
-            <>
-              <p className="part-summary">{starter.summary}</p>
-              <CardBody
-                body={starter.body}
-                citations={starter.citations}
-                onOpenCitation={setCitation}
-              />
-              <h3>Try this</h3>
-              <p>
-                <CodeText text={starter.tryThis} />
-              </p>
-              {starter.related.blocks.map((b) => (
-                <p key={b.id}>
-                  <Link className="inline-link" to={`/mcu/chip/${b.chip}?block=${b.id}`}>
-                    {b.name} in the chip explorer
-                  </Link>
+        {lesson ? (
+          <LessonPanel
+            key={lesson.id}
+            lesson={lesson}
+            passes={lessonPasses}
+            onShowSolution={() => setSource(lesson.solution)}
+            onOpenCitation={setCitation}
+          />
+        ) : (
+          <section className="logic-card" aria-labelledby="logic-card-title">
+            <h2 id="logic-card-title">{title}</h2>
+            {starter ? (
+              <>
+                <p className="part-summary">{starter.summary}</p>
+                <CardBody
+                  body={starter.body}
+                  citations={starter.citations}
+                  onOpenCitation={setCitation}
+                />
+                <h3>Try this</h3>
+                <p>
+                  <CodeText text={starter.tryThis} />
                 </p>
-              ))}
-            </>
-          ) : (
-            <p>
-              Write any module here. Its inputs become switches and number boxes, its outputs lamps
-              and numbers; an input called <code className="mono">clk</code> is driven by the clock.
-              It is saved in this browser.
-            </p>
-          )}
-        </section>
+                {starter.related.blocks.map((b) => (
+                  <p key={b.id}>
+                    <Link className="inline-link" to={`/mcu/chip/${b.chip}?block=${b.id}`}>
+                      {b.name} in the chip explorer
+                    </Link>
+                  </p>
+                ))}
+              </>
+            ) : (
+              <p>
+                Write any module here. Its inputs become switches and number boxes, its outputs
+                lamps and numbers; an input called <code className="mono">clk</code> is driven by
+                the clock. It is saved in this browser.
+              </p>
+            )}
+          </section>
+        )}
       </aside>
 
       <section className="logic-code" aria-labelledby="logic-code-title">
         <div className="logic-code-bar">
           <h2 id="logic-code-title">
-            Verilog <span className="muted mono">{starter?.file ?? 'mine.v'}</span>
+            Verilog <span className="muted mono">{fileName}</span>
           </h2>
           <div className="logic-code-actions run-buttons">
             {edited && (
@@ -193,7 +285,11 @@ export function LogicLabPage() {
                   setSource(originalOf(id));
                 }}
               >
-                {id === MINE_ID ? 'Start again' : 'Reset to original'}
+                {id === MINE_ID
+                  ? 'Start again'
+                  : lesson
+                    ? 'Back to the skeleton'
+                    : 'Reset to original'}
               </button>
             )}
             <button
@@ -224,6 +320,19 @@ export function LogicLabPage() {
       <section className="logic-stage" aria-labelledby="logic-stage-title">
         <div className="logic-stage-bar">
           <h2 id="logic-stage-title">Circuit</h2>
+          {lesson && (
+            <span className="run-buttons">
+              <button
+                type="button"
+                className="run-primary"
+                disabled={!canCompare}
+                onClick={() => void compare()}
+                title={changedSinceBuild ? 'Build your changes first' : undefined}
+              >
+                Compare with the chip
+              </button>
+            </span>
+          )}
           {clocked && (
             <div className="logic-clock" role="group" aria-label="Clock">
               <span className="muted">Clock</span>
@@ -281,6 +390,17 @@ export function LogicLabPage() {
           diagnostics={diagnostics}
           onGoToLine={(line) => editor.current && revealLine(editor.current, line)}
           onOpenCitation={setCitation}
+          compare={
+            lesson ? (
+              <CompareView
+                key={cmp.n}
+                kind={lesson.kind}
+                outcome={cmp.outcome}
+                busy={cmp.busy}
+                error={cmp.error}
+              />
+            ) : undefined
+          }
         />
       </section>
 

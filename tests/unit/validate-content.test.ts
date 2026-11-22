@@ -19,6 +19,7 @@ describe('validateContent', () => {
       askQuestions: 0,
       sketches: 0,
       logicStarters: 0,
+      logicLessons: 0,
     });
   });
 

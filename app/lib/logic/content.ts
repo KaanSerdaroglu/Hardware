@@ -1,5 +1,6 @@
 import type { LogicMessage, LogicStarter } from '../../schemas';
 import type { MessageId } from './diagnose';
+import { lessonById } from './lessons/content';
 
 // Bundled at build time and validated by `npm run check:content`, like the other content.
 const metas = import.meta.glob('../../../content/logic/starters/*.json', {
@@ -60,5 +61,10 @@ export function saveEdit(id: string, source: string | null) {
   }
 }
 
+/** The text a module starts from: its starter, a lesson's skeleton, or the blank module. */
 export const originalOf = (id: string) =>
-  id === MINE_ID ? MINE_TEMPLATE : (starterById.get(id)?.source ?? '');
+  id === MINE_ID
+    ? MINE_TEMPLATE
+    : id.startsWith('lesson:')
+      ? (lessonById.get(id.slice('lesson:'.length))?.skeleton ?? '')
+      : (starterById.get(id)?.source ?? '');

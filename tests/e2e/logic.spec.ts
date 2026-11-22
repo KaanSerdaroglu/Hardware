@@ -121,12 +121,15 @@ test.describe('logic lab', () => {
     await expect(page.getByRole('button', { name: 'Reset to original' })).toHaveCount(0);
   });
 
-  test('the counter links to Timer/Counter0, and the chip block links back', async ({ page }) => {
+  test('the counter links to Timer/Counter0, whose card links to its lessons', async ({ page }) => {
     await open(page, 'counter');
     await page.getByRole('link', { name: 'Timer/Counter0 in the chip explorer' }).click();
     await expect(page).toHaveURL(/mcu\/chip\/atmega328p\?block=timer0/);
-    await page.getByRole('link', { name: 'Build one in the logic lab: Counter' }).click();
-    await expect(page).toHaveURL(/logic\?module=counter/);
+    await expect(
+      page.getByRole('link', { name: 'Lesson: Build Timer0’s PWM output' }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Lesson: Build Timer0’s counter' }).click();
+    await expect(page).toHaveURL(/logic\?lesson=counter/);
     await expect(paper(page)).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   });
 

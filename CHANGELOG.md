@@ -1,13 +1,29 @@
 # Changelog
 
-## Unreleased (release 2: the logic lab)
+## 2.0.0 (release 2: the logic lab)
 
-- **Logic lab core** (phase 8): write Verilog in an editor, build it with Yosys running in the
-  browser, and try the circuit DigitalJS draws from it, with switches, number boxes, a clock and
-  waveforms. Five starter modules (gates, multiplexer, adder, counter, traffic light) and your own
-  module; plain-English messages for common mistakes, with the line marked and Yosys's own words.
-  Explanations cite the Yosys manual 0.70 and the ATmega328P datasheet.
+Write Verilog in the browser, see the circuit Yosys makes from it, and rebuild three blocks of the
+ATmega328P yourself, compared tick by tick with the real blocks running on the simulated chip.
+
+- **Logic lab core** (phase 8): an editor with Verilog highlighting; Yosys 0.70 in a Web Worker;
+  the circuit drawn by DigitalJS, with switches, number boxes, a clock (step, or 1 to 10 Hz) and
+  waveforms. Five starter modules (gates, multiplexer, 4-bit adder, counter, traffic light) and
+  your own module, all saved in the browser. Plain-English messages for common mistakes, with the
+  line marked and Yosys's own words.
+- **Build-the-peripheral lessons** (phase 9): Timer0's counter (against TCNT0 and TOV0 in Blink),
+  Timer0's fast PWM output (against pin 6 in Fade), and the SPI shift register (against the SPI
+  block sending "Hi"). Each has cited steps, hints, a solution, and Compare: the lab records a
+  window of the real block in avr8js and clocks your module through the same ticks, showing both
+  waveforms with every difference marked. A new SPI send demo on the board.
+- **Links between the labs:** chip-explorer blocks link to their lessons and starters, lessons to
+  their block and demo; the Tours page lists the lessons.
 - **Licences page** listing the content sources and every package in the app, with its licence.
+- **Quality:** every lesson's solution is tested to match the real block and every skeleton not
+  to; automated WCAG 2.1 A/AA checks on the logic lab and lessons; logic pages within 650 KB
+  (Yosys, about 16 MB, loads once in the background).
+
+Explanations cite the ATmega328P datasheet, the Yosys manual 0.70 and Arduino's AVR core 1.8.8.
+Ask is still paused, to come after the remaining phases.
 
 ## 1.0.0 (release 1: the microcontroller lab)
 

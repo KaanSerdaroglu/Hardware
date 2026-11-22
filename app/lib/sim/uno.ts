@@ -74,6 +74,12 @@ export class Uno {
   readonly usart: AVRUSART;
   readonly adc: AVRADC;
   readonly timers: AVRTimer[];
+  readonly spi: AVRSPI;
+  /**
+   * Bytes the SPI block has started sending: value, the cycle it started, and SPCR at that time
+   * (mode, bit order, clock rate). avr8js times the transfer but does not drive SCK and MOSI.
+   */
+  readonly spiSent: { value: number; cycle: number; spcr: number; spsr: number }[] = [];
   private readonly trackers = new Map<string, Tracker>();
   private frameStart = 0;
   private serialOut = '';
@@ -84,6 +90,8 @@ export class Uno {
   private readonly inputs = new Map<string, boolean>();
   private readonly registers: TracedRegister[];
   private flags: Record<string, number> = {};
+  /** Every interrupt flag raised since the start, by vector name (never reset). */
+  readonly flagTotals: Record<string, number> = {};
   private entered: Record<string, number> = {};
   /** Events that stop the chip ("pause on"), by vector name. */
   private pauseOn = new Set<string>();
@@ -113,7 +121,18 @@ export class Uno {
     this.adc = new AVRADC(cpu, adcConfig);
     const clock = new AVRClock(cpu, CLOCK_HZ, clockConfig);
     new AVREEPROM(cpu, new EEPROMMemoryBackend(1024), eepromConfig);
-    new AVRSPI(cpu, spiConfig, CLOCK_HZ);
+    this.spi = new AVRSPI(cpu, spiConfig, CLOCK_HZ);
+    const send = this.spi.onByte.bind(this.spi);
+    this.spi.onByte = (value) => {
+      this.spiSent.push({
+        value,
+        cycle: cpu.cycles,
+        spcr: cpu.data[spiConfig.SPCR]!,
+        spsr: cpu.data[spiConfig.SPSR]!,
+      });
+      if (this.spiSent.length > 64) this.spiSent.shift();
+      send(value);
+    };
     new AVRTWI(cpu, twiConfig, CLOCK_HZ);
     new AVRWatchdog(cpu, watchdogConfig, clock);
 
@@ -124,6 +143,7 @@ export class Uno {
       const vector = vectorByAddress.get(interrupt.address);
       if (vector) {
         this.flags[vector.name] = (this.flags[vector.name] ?? 0) + 1;
+        this.flagTotals[vector.name] = (this.flagTotals[vector.name] ?? 0) + 1;
         if (this.pauseOn.has(vector.name)) this.tripped ??= vector.name;
       }
       raise(interrupt);

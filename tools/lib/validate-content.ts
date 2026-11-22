@@ -19,6 +19,7 @@ import {
   TourSchema,
   LogicStarterSchema,
   LogicMessagesSchema,
+  LogicLessonSchema,
   type BoardParts,
   type BoardGeometry,
   type ChipModel,
@@ -46,6 +47,7 @@ export type ContentReport = {
     chips: number;
     lessons: number;
     logicStarters: number;
+    logicLessons: number;
     askQuestions: number;
     sketches: number;
   };
@@ -635,6 +637,50 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
       errors.push(`${where}: ${(e as Error).message}`);
     }
   }
+  // Build-the-peripheral lessons: one folder each, with lesson.json, skeleton.v and solution.v.
+  let logicLessons = 0;
+  const lessonDir = join(logicDir, 'lessons');
+  const lessonOrders = new Map<number, string>();
+  for (const file of listFiles(lessonDir, '.json')) {
+    const where = rel(file);
+    if (basename(file) !== 'lesson.json') {
+      errors.push(`${where}: a lesson folder holds lesson.json, skeleton.v and solution.v`);
+      continue;
+    }
+    try {
+      const parsed = LogicLessonSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+      if (!parsed.success) {
+        errors.push(...formatIssues(where, parsed.error));
+        continue;
+      }
+      const l = parsed.data;
+      logicLessons++;
+      const folder = basename(join(file, '..'));
+      if (folder !== l.id) errors.push(`${where}: folder name must match id "${l.id}"`);
+      for (const v of ['skeleton.v', 'solution.v'])
+        if (!existsSync(join(file, '..', v))) errors.push(`${where}: ${v} is missing`);
+      if (!sketchIds.includes(l.sketch)) errors.push(`${where}: unknown sketch "${l.sketch}"`);
+      const block = chips.get(l.block.chip)?.blocks.find((x) => x.id === l.block.id);
+      if (!block) errors.push(`${where}: block "${l.block.chip}/${l.block.id}" is not in a chip`);
+      else if (block.name !== l.block.name)
+        errors.push(
+          `${where}: block "${l.block.id}" is named "${block.name}" in the chip, not "${l.block.name}"`,
+        );
+      if (lessonOrders.has(l.order))
+        errors.push(`${where}: order ${l.order} is also used by ${lessonOrders.get(l.order)}`);
+      lessonOrders.set(l.order, l.id);
+      const stepIds = new Set<string>();
+      l.steps.forEach((step, i) => {
+        if (stepIds.has(step.id)) errors.push(`${where}: duplicate step id "${step.id}"`);
+        stepIds.add(step.id);
+        checkAnyCitations(where, `steps.${i}.`, step.citations);
+        checkBody(`${where}: step ${step.id}`, step.body, step.citations.length);
+      });
+    } catch (e) {
+      errors.push(`${where}: ${(e as Error).message}`);
+    }
+  }
+
   const messagesPath = join(logicDir, 'messages.json');
   if (existsSync(messagesPath)) {
     const where = rel(messagesPath);
@@ -657,6 +703,7 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
     errors,
     counts: {
       logicStarters,
+      logicLessons,
       datasheets: registry.length,
       boards: boards.size,
       parts: parts.size,

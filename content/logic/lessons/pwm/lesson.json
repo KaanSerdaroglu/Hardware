@@ -1,0 +1,98 @@
+{
+  "id": "pwm",
+  "title": "Build Timer0’s PWM output",
+  "order": 2,
+  "kind": "timer0-pwm",
+  "sketch": "fade",
+  "block": {
+    "chip": "atmega328p",
+    "id": "timer0",
+    "name": "Timer/Counter0"
+  },
+  "summary": "Add a compare to the counter to make fast PWM, and compare it with pin 6 as the Fade demo dims its LED.",
+  "steps": [
+    {
+      "id": "what",
+      "title": "What fast PWM does",
+      "body": "In fast PWM mode the counter runs from the bottom to the top and starts again [1]. Pin OC0A is set at the bottom, and cleared when the counter matches OCR0A [2].\n\nSo the pin is high for OCR0A ticks out of every 256: the larger OCR0A, the brighter the LED [2].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 108,
+          "section": "15.7.3 Fast PWM Mode",
+          "quote": "In fast PWM mode, the counter is incremented until the counter value matches the TOP value."
+        },
+        {
+          "doc": "atmega328p",
+          "page": 108,
+          "section": "15.7.3 Fast PWM Mode",
+          "quote": "In non-inverting Compare Output mode, the Output Compare (OC0x) is cleared on the compare match between TCNT0 and OCR0x, and set at BOTTOM."
+        }
+      ]
+    },
+    {
+      "id": "fade",
+      "title": "Where it comes from",
+      "body": "analogWrite() on pin 6 connects Timer0’s output to the pin and writes the value to OCR0A [1]. The values 0 and 255 are a plain low or high instead, with no PWM [2]. The lab feeds your `duty` input from the chip’s OCR0A, and compares `pwm` with pin 6.",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_analog.c",
+          "lines": [128, 129],
+          "quote": "sbi(TCCR0A, COM0A1); OCR0A = val; // set pwm duty"
+        },
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring_analog.c",
+          "lines": [104, 110],
+          "quote": "if (val == 0) { digitalWrite(pin, LOW); } else if (val == 255) { digitalWrite(pin, HIGH); }"
+        }
+      ]
+    },
+    {
+      "id": "ports",
+      "title": "Your module",
+      "body": "The counter is the one from the first lesson. `pwm` needs one comparison: `<` becomes a comparison cell that outputs 1 while the left side is smaller [1].",
+      "citations": [
+        {
+          "source": "yosys-manual",
+          "file": "cell/word_binary.rst",
+          "lines": [27, 27],
+          "quote": "Cell types for binary operators with their corresponding Verilog expressions."
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "title": "Build and compare",
+      "body": "Build and press Compare: the lab records three PWM periods, 768 ticks, and checks pwm against the pin at every tick [1]. Compare again later: Fade changes the brightness every 30 ms, so the next window has another duty. Two different duty values complete the lesson.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 108,
+          "section": "15.7.3 Fast PWM Mode",
+          "quote": "In non-inverting Compare Output mode, the Output Compare (OC0x) is cleared on the compare match between TCNT0 and OCR0x, and set at BOTTOM."
+        }
+      ]
+    },
+    {
+      "id": "buffer",
+      "title": "A detail of the real block",
+      "body": "In PWM modes OCR0A is double buffered: a new value takes effect at the next bottom, never in the middle of a period [1]. The lab compares windows in which OCR0A stays the same, so your module does not need the buffer, but you can add it.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 105,
+          "section": "15.5 Output Compare Unit",
+          "quote": "The OCR0x Registers are double buffered when using any of the Pulse Width Modulation (PWM) modes."
+        }
+      ]
+    }
+  ],
+  "hints": [
+    "pwm is a combination of count and duty, so it can be an `assign`, outside the always block.",
+    "At count 0 the pin is high, and at count == duty it goes low: high while count is smaller than duty.",
+    "`assign pwm = count < duty;`"
+  ],
+  "status": "draft"
+}

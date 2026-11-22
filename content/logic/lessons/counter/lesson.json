@@ -1,0 +1,92 @@
+{
+  "id": "counter",
+  "title": "Build Timer0’s counter",
+  "order": 1,
+  "kind": "timer0-count",
+  "sketch": "blink",
+  "block": {
+    "chip": "atmega328p",
+    "id": "timer0",
+    "name": "Timer/Counter0"
+  },
+  "summary": "Write the 8-bit counter inside Timer/Counter0, with its overflow flag, and compare it tick by tick with the real TCNT0 and TOV0.",
+  "steps": [
+    {
+      "id": "what",
+      "title": "What the counter does",
+      "body": "Timer/Counter0 has an 8-bit counter, TCNT0. In its simplest mode it counts up, and after 255 it starts again from 0 [1].\n\nAt that moment it raises the overflow flag TOV0, in the same timer clock cycle as TCNT0 becomes 0 [2].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 107,
+          "section": "15.7.1 Normal Mode",
+          "quote": "The counter simply overruns when it passes its maximum 8-bit value (TOP = 0xFF) and then restarts from the bottom (0x00)."
+        },
+        {
+          "doc": "atmega328p",
+          "page": 107,
+          "section": "15.7.1 Normal Mode",
+          "quote": "In normal operation the Timer/Counter Overflow Flag (TOV0) will be set in the same timer clock cycle as the TCNT0 becomes zero"
+        }
+      ]
+    },
+    {
+      "id": "clock",
+      "title": "Its clock",
+      "body": "On the Arduino, the core starts Timer0 with a prescaler of 64: the counter moves once every 64 CPU cycles, every 4 µs at 16 MHz [1]. Every sketch has it running, because millis() and delay() use it. In the lesson, one tick of your clock is one tick of the timer’s clock.",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "cores/arduino/wiring.c",
+          "lines": [255, 255],
+          "quote": "// set timer 0 prescale factor to 64"
+        }
+      ]
+    },
+    {
+      "id": "ports",
+      "title": "Your module",
+      "body": "Keep the ports as they are: `count` is lined up with TCNT0 and `ovf` with TOV0. An `always @(posedge clk)` block makes them flip-flops that change only on the clock’s rising edge [1].",
+      "citations": [
+        {
+          "source": "yosys-manual",
+          "file": "appendix/primer.rst",
+          "lines": [310, 311],
+          "quote": "This is logic with d-type flip-flops on the output. In this case the sensitivity list must only contain the respective clock edge."
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "title": "Build and compare",
+      "body": "Fill in the two `TODO` lines, build, and press Compare. The lab records 512 ticks of the real Timer0 running Blink, and clocks your counter through the same 512 ticks from reset. Every tick is compared: count with TCNT0, ovf with whether TOV0 was raised [1].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 107,
+          "section": "15.7.1 Normal Mode",
+          "quote": "In normal operation the Timer/Counter Overflow Flag (TOV0) will be set in the same timer clock cycle as the TCNT0 becomes zero"
+        }
+      ]
+    },
+    {
+      "id": "next",
+      "title": "Next",
+      "body": "The PWM lesson adds one comparison to this counter to make Timer0’s fast PWM output [1].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 108,
+          "section": "15.7.3 Fast PWM Mode",
+          "quote": "In non-inverting Compare Output mode, the Output Compare (OC0x) is cleared on the compare match between TCNT0 and OCR0x, and set at BOTTOM."
+        }
+      ]
+    }
+  ],
+  "hints": [
+    "`count <= count + 8'd1;` adds one; an 8-bit register goes from 255 back to 0 by itself.",
+    "ovf should be 1 on the tick after count was 255: compare count with 8'd255.",
+    "Both assignments use `<=`, so ovf sees count’s value from before the clock edge."
+  ],
+  "status": "draft"
+}

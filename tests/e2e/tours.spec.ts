@@ -73,7 +73,9 @@ test.describe('guided tours', () => {
   test('a tour can be left and found again, and suggestions turned off', async ({ page }) => {
     await page.goto('/#/tours');
     await expect(page.getByRole('heading', { name: 'Guided tours' })).toBeVisible();
-    await expect(page.getByRole('listitem')).toHaveCount(4);
+    const lists = page.locator('.tour-list');
+    await expect(lists.nth(0).getByRole('listitem')).toHaveCount(4);
+    await expect(lists.nth(1).getByRole('listitem')).toHaveCount(3);
     await page.getByRole('button', { name: 'Off' }).click();
     await page.goto('/#/mcu/chip/atmega328p?block=timer0');
     await expect(page.getByRole('link', { name: 'Take the Fade tour' })).toHaveCount(0);

@@ -155,6 +155,7 @@ describe('Simulation session and run bar', () => {
       'AnalogRead',
       'Serial',
       'Button',
+      'SPI send',
       'Your own .hex file…',
     ]);
   });

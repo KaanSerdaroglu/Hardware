@@ -12,6 +12,7 @@ const BUDGET_KB: Record<string, number> = {
   '/mcu': 650,
   // Yosys (about 16 MB) loads in its worker after the page, so it is not counted here.
   '/logic?module=counter': 650,
+  '/logic?lesson=pwm': 650,
 };
 
 for (const [path, kb] of Object.entries(BUDGET_KB)) {

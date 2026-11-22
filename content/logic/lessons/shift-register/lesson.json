@@ -1,0 +1,104 @@
+{
+  "id": "shift-register",
+  "title": "Build the SPI shift register",
+  "order": 3,
+  "kind": "spi-byte",
+  "sketch": "spi-send",
+  "block": {
+    "chip": "atmega328p",
+    "id": "spi",
+    "name": "SPI"
+  },
+  "summary": "Write the shift register that sends a byte over SPI, one bit per clock, and compare it with the SPI block sending \"Hi\".",
+  "steps": [
+    {
+      "id": "what",
+      "title": "What the SPI block does",
+      "body": "Writing a byte to the SPI data register starts the clock, and the hardware shifts the eight bits out [1]. With bit order DORD at 0, the most significant bit goes first [2].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 170,
+          "section": "19.2 Overview",
+          "quote": "writing a byte to the SPI Data Register starts the SPI clock generator, and the hardware shifts the eight bits into the Slave"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 176,
+          "section": "19.5.1 SPCR – SPI Control Register",
+          "quote": "When the DORD bit is written to zero, the MSB of the data word is transmitted first."
+        }
+      ]
+    },
+    {
+      "id": "mode",
+      "title": "Clock and data",
+      "body": "Bits are put out and read on opposite edges of SCK [1]. In mode 0, which Arduino’s SPI library uses by default, SCK idles low, each bit is on MOSI before the rising edge that reads it, and the next bit follows on the falling edge [2].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 174,
+          "section": "19.4 Data Modes",
+          "quote": "Data bits are shifted out and latched in on opposite edges of the SCK signal, ensuring sufficient time for data signals to stabilize."
+        },
+        {
+          "doc": "atmega328p",
+          "page": 175,
+          "section": "Figure 19-3 SPI Transfer Format with CPHA = 0",
+          "quote": "SPI Transfer Format with CPHA = 0"
+        }
+      ]
+    },
+    {
+      "id": "demo",
+      "title": "The demo",
+      "body": "The SPI send demo sends \"H\" and \"i\" every 50 ms: SPI.transfer() just writes the byte to SPDR and waits [1].\n\nThe simulator times each transfer exactly but does not move the SCK and MOSI pins, so the chip’s waveform here is drawn from the byte it sent and its SPI settings, as in the datasheet’s figure [2].",
+      "citations": [
+        {
+          "source": "arduino-avr-core",
+          "file": "libraries/SPI/src/SPI.h",
+          "lines": [208, 209],
+          "quote": "inline static uint8_t transfer(uint8_t data) { SPDR = data;"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 175,
+          "section": "Figure 19-3 SPI Transfer Format with CPHA = 0",
+          "quote": "SPI Transfer Format with CPHA = 0"
+        }
+      ]
+    },
+    {
+      "id": "ports",
+      "title": "Your module",
+      "body": "Reset loads `data` into the shift register. Then one clock tick is half an SCK period: toggle `sck` each tick, and on each falling edge move the next bit to the top, where `mosi` reads it. Both registers change on the clock’s rising edge only, like any synchronous logic [1].",
+      "citations": [
+        {
+          "source": "yosys-manual",
+          "file": "appendix/primer.rst",
+          "lines": [310, 311],
+          "quote": "This is logic with d-type flip-flops on the output. In this case the sensitivity list must only contain the respective clock edge."
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "title": "Build and compare",
+      "body": "Build and press Compare: the lab loads your module with the byte the chip sent and compares sck, mosi and done over the 16 half periods. Compare twice, for \"H\" and for \"i\", to complete the lesson [1].",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 170,
+          "section": "19.2 Overview",
+          "quote": "writing a byte to the SPI Data Register starts the SPI clock generator, and the hardware shifts the eight bits into the Slave"
+        }
+      ]
+    }
+  ],
+  "hints": [
+    "`sck <= ~sck;` toggles it. Inside the same block, `sck` still has its old value, so `if (sck)` means \"this tick is a falling edge\".",
+    "Shifting left by one: `shift <= {shift[6:0], 1'b0};`. mosi is already connected to shift[7].",
+    "Count the bits in `sent`, and set `done <= 1'b1;` when sent is 7 on a falling edge."
+  ],
+  "status": "draft"
+}
