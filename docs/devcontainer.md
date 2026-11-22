@@ -49,6 +49,12 @@ The container's Chromium must match the project's Playwright version. After upda
 first. Ports and shared memory are set when the container is created, so after changing them run
 `./scripts/devcontainer.sh remove`, then `up` (volumes, including the login, are kept).
 
+The image also has Debian's native build tools (build-essential, flex, bison, m4, texinfo,
+xz-utils, bzip2, patch, file). Only `npm run build:compiler` uses them, to rebuild the in-browser
+compiler (see `tools/compiler/README.md`); the downloads it needs (ftp.gnu.org,
+downloads.arduino.cc, storage.googleapis.com for Emscripten) must be allowed from the Mac for
+that run: `./scripts/devcontainer.sh firewall "ftp.gnu.org downloads.arduino.cc storage.googleapis.com"`.
+
 ## Or open it in VS Code
 
 **Dev Containers: Reopen in Container.** Same image and volumes. VS Code forwards your host

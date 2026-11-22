@@ -4,7 +4,7 @@ import '@wokwi/elements/dist/esm/led-element.js';
 import '@wokwi/elements/dist/esm/pushbutton-element.js';
 import '@wokwi/elements/dist/esm/potentiometer-element.js';
 import { analogChannel, chipPinOf } from '../../lib/sim/unoPins';
-import { sketchById } from '../../lib/sketches';
+import { wiredDemo } from '../../lib/sketches';
 import type { SketchPart } from '../../schemas';
 import { useSim, useSimPins, useSimStatus } from './simContext';
 
@@ -71,7 +71,7 @@ const PART: Record<SketchPart['type'], (p: { part: SketchPart }) => JSX.Element>
 /** The demo's external parts, beside the board, each labelled with the pin it is wired to. */
 export function PartsTray() {
   const status = useSimStatus();
-  const sketch = status.source?.kind === 'demo' ? sketchById.get(status.source.id) : undefined;
+  const sketch = wiredDemo(status.source);
   if (!sketch?.parts.length) return null;
   return (
     <ul className="parts-tray" aria-label="Parts wired to the board">

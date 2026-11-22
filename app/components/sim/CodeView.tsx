@@ -3,24 +3,37 @@ import { Link } from 'react-router';
 import { formatSimTime } from '../../lib/sim/format';
 import { useSimLink } from '../../lib/sim/params';
 import { vectorByName } from '../../lib/sim/vectors';
-import type { Sketch } from '../../lib/sketches';
-import type { Citation } from '../../schemas';
+import type { AnyCitation, Citation } from '../../schemas';
 import { Sources } from '../mcu/CardBody';
 import { useSim, useSimStatus } from './simContext';
 
 /** "line:14" → "line 14"; an event name stays as it is. */
 const stopLabel = (at: string) => (at.startsWith('line:') ? `line ${at.slice(5)}` : at);
 
+/** What the Code tab shows: a demo, or the learner's own compiled sketch. */
+export interface ShownProgram {
+  title: string;
+  source: string;
+  /** Line table from the build: [byte address, line]. */
+  lines: [number, number][];
+  summary?: string;
+  citations?: AnyCitation[];
+  /** The compiled program, offered as a download (for the learner's own sketch). */
+  hex?: string;
+}
+
 /**
- * A demo's source with line-by-line control: the line the chip last reached is highlighted,
+ * A program's source with line-by-line control: the line the chip last reached is highlighted,
  * line numbers set breakpoints, "Step line" runs to the next line, and the box above the code
- * says what the chip did between the last two stops.
+ * says what the chip did between the last two stops. "Edit" opens it in the editor.
  */
 export function CodeView({
   sketch,
+  onEdit,
   onOpenCitation,
 }: {
-  sketch: Sketch;
+  sketch: ShownProgram;
+  onEdit: () => void;
   onOpenCitation: (c: Citation) => void;
 }) {
   const sim = useSim();
@@ -47,6 +60,18 @@ export function CodeView({
         >
           Step line
         </button>
+        <button type="button" className="button-secondary" onClick={onEdit}>
+          Edit
+        </button>
+        {sketch.hex && (
+          <a
+            className="inline-link"
+            href={`data:text/plain;charset=utf-8,${encodeURIComponent(sketch.hex)}`}
+            download="sketch.hex"
+          >
+            Download .hex
+          </a>
+        )}
         <span className="muted">
           Click a line number to stop there. Compiled with <span className="mono">-Og</span> for
           step-by-step viewing.
@@ -149,8 +174,8 @@ export function CodeView({
         })}
       </ol>
 
-      <p className="sim-code-summary">{sketch.summary}</p>
-      <Sources citations={sketch.citations} onOpenCitation={onOpenCitation} />
+      {sketch.summary && <p className="sim-code-summary">{sketch.summary}</p>}
+      {sketch.citations && <Sources citations={sketch.citations} onOpenCitation={onOpenCitation} />}
     </div>
   );
 }

@@ -20,9 +20,67 @@ const repoUrl = (r: string) =>
       ? `https://github.com/${r.slice(7)}`
       : undefined;
 
+/** Packages with their licences; each opens to show its licence texts. */
+function PackageList({ list }: { list: ShippedPackage[] }) {
+  return (
+    <ul className="licence-list">
+      {list.map((p) => {
+        const url = p.repository ? repoUrl(p.repository) : undefined;
+        return (
+          <li key={`${p.name}@${p.version}`}>
+            <details>
+              <summary>
+                <span className="mono">{p.name}</span> {p.version}
+                <span className="muted">, {p.license}</span>
+              </summary>
+              {url && (
+                <p>
+                  <a href={url} target="_blank" rel="noreferrer">
+                    {url.replace(/^https:\/\//, '')}
+                  </a>
+                </p>
+              )}
+              {p.texts.length ? (
+                p.texts.map((t) => (
+                  <pre
+                    key={t.file}
+                    className="licence-text"
+                    role="region"
+                    tabIndex={0}
+                    aria-label={`${p.name} ${t.file}`}
+                  >
+                    {t.text}
+                  </pre>
+                ))
+              ) : (
+                <p className="muted">
+                  The package declares {p.license} but includes no licence file; see its repository.
+                </p>
+              )}
+            </details>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** The open-source code and content the app is built from, with their licences. */
 export function LicencesPage() {
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
+  const [compilerParts, setCompilerParts] = useState<ShippedPackage[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(`${import.meta.env.BASE_URL}compiler/licences.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<ShippedPackage[]>) : null))
+      .then(
+        (list) => live && setCompilerParts(list),
+        () => undefined,
+      );
+    return () => {
+      live = false;
+    };
+  }, []);
   useEffect(() => {
     let live = true;
     fetch(`${import.meta.env.BASE_URL}third-party-licences.json`)
@@ -81,47 +139,29 @@ export function LicencesPage() {
           <p className="muted">
             {loaded.list.length} packages, recorded by the build from the code that actually ships.
           </p>
-          <ul className="licence-list">
-            {loaded.list.map((p) => {
-              const url = p.repository ? repoUrl(p.repository) : undefined;
-              return (
-                <li key={`${p.name}@${p.version}`}>
-                  <details>
-                    <summary>
-                      <span className="mono">{p.name}</span> {p.version}
-                      <span className="muted">, {p.license}</span>
-                    </summary>
-                    {url && (
-                      <p>
-                        <a href={url} target="_blank" rel="noreferrer">
-                          {url.replace(/^https:\/\//, '')}
-                        </a>
-                      </p>
-                    )}
-                    {p.texts.length ? (
-                      p.texts.map((t) => (
-                        <pre
-                          key={t.file}
-                          className="licence-text"
-                          role="region"
-                          tabIndex={0}
-                          aria-label={`${p.name} ${t.file}`}
-                        >
-                          {t.text}
-                        </pre>
-                      ))
-                    ) : (
-                      <p className="muted">
-                        The package declares {p.license} but includes no licence file; see its
-                        repository.
-                      </p>
-                    )}
-                  </details>
-                </li>
-              );
-            })}
-          </ul>
+          <PackageList list={loaded.list} />
         </>
+      )}
+
+      <h2>The compiler</h2>
+      <p>
+        The Code tab compiles sketches in the browser with GCC and GNU Binutils built to
+        WebAssembly. They are free software: you may share and change them under the GPL. Their
+        exact sources are the official releases linked below, with Arduino’s published patches;{' '}
+        <a
+          href="https://github.com/KaanSerdaroglu/Hardware/tree/main/tools/compiler"
+          target="_blank"
+          rel="noreferrer"
+        >
+          tools/compiler
+        </a>{' '}
+        in this project’s repository names every download, patch and option and rebuilds the same
+        files.
+      </p>
+      {compilerParts ? (
+        <PackageList list={compilerParts} />
+      ) : (
+        <p className="muted">Loading the list…</p>
       )}
     </div>
   );

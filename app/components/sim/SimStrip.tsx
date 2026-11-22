@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { sketchById } from '../../lib/sketches';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { loadMySketch, saveMySketch } from '../../lib/compile/mySketch';
+import { sketchById, type Sketch } from '../../lib/sketches';
 import type { Citation } from '../../schemas';
 import { Segmented } from '../Segmented';
 import { CodeView } from './CodeView';
 import { EventsPanel } from './EventsPanel';
 import { LogicAnalyser } from './LogicAnalyser';
 import { useSim, useSimStatus } from './simContext';
+
+// The editor (CodeMirror) and the compiler's client load when the learner first edits.
+const SketchEditor = lazy(() =>
+  import('./SketchEditor').then((m) => ({ default: m.SketchEditor })),
+);
 
 /**
  * The strip under the board: the serial monitor (what the sketch prints, and a box to send it
@@ -20,6 +26,8 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLPreElement>(null);
   const sketch = status.source?.kind === 'demo' ? sketchById.get(status.source.id) : undefined;
+  // The demo whose copy would replace a different sketch of the learner's, awaiting a choice.
+  const [replacing, setReplacing] = useState<Sketch | null>(null);
 
   // Keep the newest output in view.
   useEffect(() => {
@@ -29,6 +37,24 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
 
   if (!status.source) return null;
 
+  /** Opens the editor: on a demo, with a copy of it (asking first if that replaces My sketch). */
+  const edit = () => {
+    const saved = loadMySketch();
+    if (sketch && saved?.source !== sketch.source) {
+      if (saved && saved.source.trim()) {
+        setReplacing(sketch);
+        return;
+      }
+      saveMySketch({ source: sketch.source, basedOn: sketch.id });
+    }
+    sim.setEditing(true);
+  };
+  const replaceWith = (demo: Sketch | null) => {
+    if (demo) saveMySketch({ source: demo.source, basedOn: demo.id });
+    setReplacing(null);
+    sim.setEditing(true);
+  };
+
   const send = (e: FormEvent) => {
     e.preventDefault();
     sim.sendSerial(`${draft}\n`);
@@ -37,7 +63,7 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
 
   return (
     <section
-      className={`sim-strip${open ? '' : ' closed'}`}
+      className={`sim-strip${open ? '' : ' closed'}${open && tab === 'code' && status.editing ? ' editing' : ''}`}
       aria-label="Serial monitor, code, events and logic analyser"
     >
       <div className="sim-strip-bar">
@@ -86,10 +112,55 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
         </div>
       )}
 
+      {open && tab === 'code' && status.editing && (
+        <Suspense fallback={<p className="sim-code muted">Opening the editor…</p>}>
+          <SketchEditor />
+        </Suspense>
+      )}
+      {open && tab === 'code' && !status.editing && replacing && (
+        <div className="sim-code">
+          <div className="sim-replace" role="alertdialog" aria-labelledby="sim-replace-text">
+            <p id="sim-replace-text">
+              Your own sketch is kept in this browser. Editing {replacing.title} starts from a copy
+              of it and replaces your sketch.
+            </p>
+            <div className="code-bar">
+              <span className="run-buttons">
+                <button
+                  type="button"
+                  className="run-primary"
+                  onClick={() => replaceWith(replacing)}
+                >
+                  Edit a copy of {replacing.title}
+                </button>
+                <button type="button" onClick={() => replaceWith(null)}>
+                  Open my sketch
+                </button>
+              </span>
+              <button type="button" className="inline-link" onClick={() => setReplacing(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {open &&
         tab === 'code' &&
+        !status.editing &&
+        !replacing &&
         (sketch ? (
-          <CodeView sketch={sketch} onOpenCitation={onOpenCitation} />
+          <CodeView sketch={sketch} onEdit={edit} onOpenCitation={onOpenCitation} />
+        ) : status.source.kind === 'sketch' ? (
+          <CodeView
+            sketch={{
+              title: 'My sketch',
+              source: status.source.source,
+              lines: status.source.lines,
+              hex: status.source.hex,
+            }}
+            onEdit={edit}
+            onOpenCitation={onOpenCitation}
+          />
         ) : (
           <div className="sim-code">
             <p className="muted">
@@ -97,6 +168,9 @@ export function SimStrip({ onOpenCitation }: { onOpenCitation: (c: Citation) => 
               {status.source.kind === 'file' ? status.source.name : 'this program'}: a .hex file
               only holds the compiled program.
             </p>
+            <button type="button" className="button-secondary" onClick={edit}>
+              Write a sketch
+            </button>
           </div>
         ))}
       {open && tab === 'events' && <EventsPanel onOpenCitation={onOpenCitation} />}

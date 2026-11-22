@@ -17,3 +17,12 @@ createRoot(root).render(
     </HashRouter>
   </StrictMode>,
 );
+
+// Offline use (public/sw.js). Only the built site: the dev server's modules change too often.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+      .catch(() => undefined);
+  });
+}

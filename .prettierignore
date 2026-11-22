@@ -9,3 +9,6 @@ content/boards/**/board.json
 
 # Written by npm run build:sketches
 content/sketches/manifest.json
+
+# Written by tools/compiler/build.sh and npm run build:compiler-sysroot
+public/compiler

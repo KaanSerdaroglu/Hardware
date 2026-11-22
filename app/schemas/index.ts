@@ -8,3 +8,4 @@ export * from './pin';
 export * from './ask';
 export * from './sketch';
 export * from './logic';
+export * from './compiler';

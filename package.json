@@ -25,6 +25,8 @@
     "extract:datasheets": "tsx tools/extract-datasheets.ts",
     "setup:arduino": "tools/sketches/setup-arduino.sh",
     "build:sketches": "tsx tools/build-sketches.ts",
+    "build:compiler": "tools/compiler/build.sh",
+    "build:compiler-sysroot": "tsx tools/build-compiler-sysroot.ts",
     "ask:evaluate": "python3 -m tools.ask evaluate",
     "ask:build": "python3 -m tools.ask build",
     "ask:parity": "python3 -m tools.ask parity",

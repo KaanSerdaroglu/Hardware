@@ -1,4 +1,5 @@
 import type { SketchManifest, SketchMeta } from '../schemas';
+import { analogChannel, chipPinOf } from './sim/unoPins';
 
 // Bundled at build time and validated by `npm run check:content`, like the other content.
 const metas = import.meta.glob('../../content/sketches/*/meta.json', {
@@ -41,3 +42,33 @@ export const sketches: Sketch[] = Object.entries(metas)
   .sort((a, b) => a.order - b.order);
 
 export const sketchById = new Map(sketches.map((s) => [s.id, s]));
+
+/**
+ * How a demo starts: the chip pins its logic analyser watches, and its analog parts' voltages
+ * (a potentiometer starts in the middle of its range, 2.5 V).
+ */
+export function demoStart(sketch: Sketch): { watched: string[]; analog: [number, number][] } {
+  return {
+    watched: sketch.watch.flatMap((label) => {
+      const pin = chipPinOf.get(label);
+      return pin ? [pin] : [];
+    }),
+    analog: sketch.parts.flatMap((part) => {
+      const ch = part.type === 'potentiometer' ? analogChannel(part.pin) : undefined;
+      return ch === undefined ? [] : [[ch, 2.5] as [number, number]];
+    }),
+  };
+}
+
+/** The demo whose parts are wired to the board: the loaded demo, or the one a sketch started from. */
+export function wiredDemo(
+  source:
+    | { kind: 'demo'; id: string }
+    | { kind: 'file' }
+    | { kind: 'sketch'; basedOn: string | null }
+    | null,
+): Sketch | undefined {
+  if (source?.kind === 'demo') return sketchById.get(source.id);
+  if (source?.kind === 'sketch' && source.basedOn) return sketchById.get(source.basedOn);
+  return undefined;
+}

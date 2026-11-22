@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased (release 3)
+
+- **Compile in the browser** (phase 10): edit a demo or write your own sketch in the Code tab,
+  then Compile and run. It is compiled on your computer by the same avr-gcc 7.3.0 the demos are
+  built with (GCC and GNU Binutils built to WebAssembly from the official sources and Arduino's
+  patches), with the same flags, so every demo compiled in the browser is byte for byte the
+  committed program. GCC's own messages with the lines marked; your sketch steps line by line
+  like the demos, keeps the parts of the demo it started from, and can be downloaded as a .hex.
+  SPI, Wire, EEPROM and SoftwareSerial can be included. My sketch is kept in the browser. The
+  compiler (about 18 MB) loads on the first compile.
+- **Works offline** after one visit, including the compiler once it has been used.
+- **Licences page** lists the compiler's parts with their licences and where their source is.
+
 ## 2.0.0 (release 2: the logic lab)
 
 Write Verilog in the browser, see the circuit Yosys makes from it, and rebuild three blocks of the

@@ -29,11 +29,15 @@ ENV TZ=${TZ} \
 # Tools for development and for the network firewall (iptables, ipset, dig, aggregate).
 # gh is Debian's packaged GitHub CLI, used only if you choose to sign in to GitHub inside the
 # container (for example so `claude --teleport` can fetch a private repository).
+# The last line is for building avr-gcc to WebAssembly (tools/compiler/, Phase 10): GCC builds
+# its generator programs natively first, and the GCC and binutils builds run flex, bison, m4 and
+# makeinfo (texinfo). apt verifies every package against Debian's archive keyring.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates curl git less procps sudo jq nano bash-completion \
       iptables ipset iproute2 dnsutils aggregate \
       gh python3 python3-venv \
+      build-essential flex bison m4 texinfo xz-utils bzip2 patch file \
  && rm -rf /var/lib/apt/lists/*
 
 # Python for the Ask pipeline (tools/ask/), in its own virtual environment on PATH.

@@ -17,3 +17,5 @@ tools/sources/datasheets/*.pdf
 # Ask: candidate models you download for the comparison (docs/ask.md). The chosen ones are
 # un-ignored after `npm run ask:evaluate` picks them; the rest are deleted.
 public/models/*
+
+.claude

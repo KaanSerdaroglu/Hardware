@@ -1,0 +1,32 @@
+name: Compiler
+
+# Rebuilds the in-browser compiler (avr-gcc and binutils to WebAssembly) from its pinned sources
+# and checks the committed files in public/compiler/ match. It takes several minutes and
+# downloads about 400 MB, so it runs only when the compiler changes, or by hand.
+on:
+  push:
+    branches: [main]
+    paths: ['tools/compiler/**', 'public/compiler/**', 'tools/build-compiler-sysroot.ts']
+  pull_request:
+    paths: ['tools/compiler/**', 'public/compiler/**', 'tools/build-compiler-sysroot.ts']
+  workflow_dispatch:
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The same tools as the dev container image (.devcontainer/Dockerfile).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential flex bison m4 texinfo xz-utils bzip2 patch file
+      - uses: actions/cache@v4
+        with:
+          path: tools/.cache/arduino
+          key: arduino-${{ hashFiles('tools/sketches/setup-arduino.sh') }}
+      - run: npm run setup:arduino
+      - run: npm run build:compiler -- --check
+      - run: npm run build:compiler-sysroot -- --check

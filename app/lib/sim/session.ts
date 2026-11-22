@@ -3,8 +3,21 @@ import type { FromWorker, Speed, ToWorker } from './protocol';
 import type { StopReport, Trace } from './trace';
 import type { PinFrame, UnoFrame } from './constants';
 
-/** What is loaded: one of the demos, or a .hex file the learner chose. */
-export type SimSource = { kind: 'demo'; id: string } | { kind: 'file'; name: string };
+/**
+ * What is loaded: one of the demos, a .hex file the learner chose, or the learner's own sketch,
+ * compiled in the browser (`basedOn` is the demo it started from, whose parts stay wired up).
+ */
+export type SimSource =
+  | { kind: 'demo'; id: string }
+  | { kind: 'file'; name: string }
+  | {
+      kind: 'sketch';
+      source: string;
+      basedOn: string | null;
+      lines: [number, number][];
+      /** The compiled program, for "Download .hex". */
+      hex: string;
+    };
 
 export type SimStatus = {
   source: SimSource | null;
@@ -33,6 +46,8 @@ export type SimStatus = {
   stripTab: StripTab;
   /** Lines sent to the sketch from the serial monitor so far. */
   serialSent: number;
+  /** True while the Code tab shows the editor instead of the running program's source. */
+  editing: boolean;
 };
 
 export type StripTab = 'serial' | 'code' | 'events' | 'analyser';
@@ -68,6 +83,7 @@ export class SimSession {
     lastStop: null,
     stripTab: 'serial',
     serialSent: 0,
+    editing: false,
   };
   private listeners = new Set<Listener>();
   private frameListeners = new Set<(frame: UnoFrame) => void>();
@@ -172,6 +188,7 @@ export class SimSession {
       line: null,
       breakpoints: [],
       lastStop: null,
+      editing: false,
     });
     this.send({ type: 'load', flash, registers: this.trace?.traced }, [flash.buffer]);
     this.send({ type: 'lines', rows: lines });
@@ -203,6 +220,23 @@ export class SimSession {
     } catch (e) {
       this.set({ loading: false, error: (e as Error).message });
     }
+  }
+
+  /**
+   * Loads the learner's sketch, compiled in the browser. The logic analyser keeps its pins and
+   * the parts of the demo it started from keep their settings.
+   */
+  loadCompiled(
+    source: string,
+    hex: string,
+    lines: [number, number][],
+    basedOn: string | null,
+    analog: [number, number][] = [],
+  ) {
+    const kept = new Map(this.analog);
+    this.start({ kind: 'sketch', source, basedOn, lines, hex }, hex, this.status.watched, lines);
+    for (const [channel, volts] of kept.size ? kept : new Map(analog))
+      this.setAnalog(channel, volts);
   }
 
   async loadFile(file: File) {
@@ -259,6 +293,9 @@ export class SimSession {
     this.send({ type: 'serial', text });
   };
   setStripTab = (stripTab: StripTab) => this.set({ stripTab });
+  /** Shows the editor in the Code tab (true) or the running program's source (false). */
+  setEditing = (editing: boolean) =>
+    this.set({ editing, ...(editing ? { stripTab: 'code' } : {}) });
   /** Runs until the sketch next reaches `line`. */
   runToLine = (line: number) => {
     if (!this.status.hasLines) return;

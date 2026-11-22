@@ -45,15 +45,17 @@ Playwright. Licences: MIT for code, CC BY-SA 4.0 for `content/`.
 | 7     | Guided tours, release 1                                             | **Done, awaiting owner review and tag** |
 | 8     | Logic lab core: Verilog editor, Yosys, DigitalJS circuit, waveforms | **Done, awaiting owner review**         |
 | 9     | Build-the-peripheral lessons, release 2                             | **Done, awaiting owner review and tag** |
-| 10–11 | In-browser compiling (avr-gcc-wasm), Pico + FPGA view, release 3    | Planned                                 |
+| 10    | In-browser compiling (avr-gcc built to WebAssembly)                 | **Done, awaiting owner review**         |
+| 11    | Pico + FPGA view, release 3                                         | Planned                                 |
 
 ## Decisions already made
 
 - **3D board** is generated from Arduino's Eagle CAD files by `tools/build-board.ts` (no KiCad).
   Each component is drawn from its package type. The Arduino name, logo and credits are left off
   the 3D silkscreen (trademark).
-- **Sketches:** a precompiled demo library first (arduino-cli in CI); in-browser compiling only in
-  phase 10.
+- **Sketches:** a precompiled demo library (arduino-cli in CI), and since phase 10 the learner's
+  own sketch compiled in the browser by the same avr-gcc, built to WebAssembly
+  (`tools/compiler/`).
 - **Ask (phase 3):** mandatory. RAG over the project's own datasheets only: Transformers.js
   embeddings plus keyword search, WebLLM for answers, and a passages-only fallback when WebGPU is
   missing. Part and pin cards are pre-written, never generated live.
@@ -249,6 +251,68 @@ comparator block; review status per block; a pinout view; no Arduino-core text y
 
 **For the owner to look at:** both reading levels against the datasheet (flip a block's `status`
 to `checked` when done); the pinout and diagram on the Mac in light and dark.
+
+## Phase 10: what was done (22 Nov 2026)
+
+Agreed in the grilling session: build avr-gcc ourselves from the official sources Arduino's
+toolchain-avr uses, compiled to WebAssembly with a pinned Emscripten; commit the files with hashes
+and a `--check`; cc1plus, as and ld in a Web Worker with our own ELF-to-hex; the core and bundled
+libraries precompiled natively; demos byte-identical; Blink under 10 s once loaded; Edit /
+Compile and run / Back to the demo / My sketch in the Code tab; GCC's own messages with the lines
+marked; line stepping through our own DWARF reader; our own service worker; the compiler loads on
+first compile, measured separately from the page budgets.
+
+- **Toolchain** (`tools/compiler/build.sh`, README there): GCC 7.3.0 + Arduino's Atmel patch, and
+  Atmel binutils 2.26, configured as `gcc.build.bash` / `binutils.build.bash` do, built with
+  emsdk 6.0.13 to `public/compiler/{cc1plus,as,ld}.{js,wasm}` (cc1plus.wasm 14 MB, 4.3 MB
+  gzipped). **No source patches of our own**: configure answers, flags, and
+  `-sEMULATE_FUNCTION_POINTER_CASTS` for as/ld (BFD's casted function tables). GCC's configure
+  probes the pinned native `avr-as` (without it the debug line directives disappear). A clean
+  build takes about 6 minutes in `/tmp/hardware-explorer-compiler`. MPC is 1.0.3 from GNU instead
+  of Arduino's 0.9 from a third-party mirror (GNU doesn't host 0.9).
+- **Sysroot** (`tools/build-compiler-sysroot.ts`): arduino-cli compiles the core and SPI, Wire,
+  EEPROM, SoftwareSerial with the demos' flags; with avr-libc (Uno headers only), libgcc, the
+  linker scripts and the core headers they are packed into `sysroot.bin` (2.3 MB, debug info
+  stripped, deterministic archives). `manifest.json` has every file's SHA-256, the library objects
+  in arduino-cli's link order, and the tools' hashes.
+- **In the browser** (`app/lib/compile/`): `sketch.ts` turns the `.ino` into C++ like the Arduino
+  tools (`#include <Arduino.h>`, prototypes, `#line`); `toolchain.ts` runs each tool once in a
+  fresh instance with the driver's arguments (from `avr-g++ -###`) under its installed path (ld
+  finds its scripts relative to itself); `elf.ts` writes Intel HEX as `avr-objcopy -O ihex -R
+.eeprom` does and reads the DWARF 2–4 line table as `avr-objdump --dwarf=decodedline` lists it.
+  The worker checks every download against the manifest and imports the tools' JavaScript from
+  the checked bytes.
+- **Code tab:** Edit (on a demo: a copy of it; if that would replace a different My sketch, it
+  asks), the editor (the logic lab's CodeMirror editor, now `app/components/CodeEditor.tsx`, with
+  C++ highlighting; loads only when editing), Compile and run (Ctrl/Cmd+Enter), Back to the demo,
+  download progress, GCC's raw messages with the lines marked and "line N" buttons. A compiled
+  sketch is a new simulator source (`kind: 'sketch'`) that keeps the parts and pins of the demo it
+  started from, steps line by line like a demo, and offers Download .hex. The run bar lists My
+  sketch once one is kept (`localStorage`, `hardware-explorer:my-sketch`).
+- **Offline:** `public/sw.js` (registered only in the built site): pages network-first, hashed
+  assets and the compiler's files (fetched with `?v=<sha>`) cache-first.
+- **Licences page:** a new section for the compiler (GCC, Binutils, GMP, MPFR, MPC, avr-libc,
+  Arduino core, Emscripten) with the texts from their sources and a link to `tools/compiler` as
+  the source recipe.
+- **CI:** `build:compiler-sysroot -- --check` in the main job; a separate Compiler workflow
+  rebuilds the WebAssembly tools and compares when they change (or by hand).
+- **Dev container:** the image now has build-essential, flex, bison, m4, texinfo, xz-utils, bzip2,
+  patch and file (only for rebuilding the compiler).
+- **Tests:** unit 179 (new: all six demos compiled with the WebAssembly tools in Node match their
+  hex and line tables; GCC and linker errors land on the right lines; prototype generation);
+  e2e 87 (new: Blink compiles in the browser to the committed bytes, a second compile well under
+  10 s; every demo byte-identical in Chromium; an error with the line marked, axe, My sketch kept
+  over a reload, Back to the demo; offline after one visit; the compiler's own budget of 20 MB,
+  the page budgets unchanged).
+
+**Left for the owner:**
+
+1. Try it: Code tab → Edit → change Blink's delay → Compile and run; make a mistake; reload.
+2. Run the Compiler workflow once on GitHub: it rebuilds on x86-64 (this build ran on arm64), which
+   is the real test that the committed WebAssembly files are reproducible anywhere.
+3. The repository link on the licences page points at
+   `github.com/KaanSerdaroglu/Hardware/tree/main/tools/compiler`; it must be public for the GPL's
+   source offer to hold.
 
 ## Phase 9: what was done (22 Nov 2026)
 

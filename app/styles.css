@@ -1640,6 +1640,60 @@ button.button-primary {
   font-size: var(--step-1);
 }
 
+/* Code tab: the learner's own sketch */
+
+.sim-strip.editing {
+  height: min(62vh, 560px);
+}
+.sim-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.sim-editor .code-bar {
+  margin-bottom: 0;
+}
+.sim-editor .code-editor-host {
+  flex: 1 0 9rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.sim-editor-status {
+  color: var(--ink-muted);
+}
+.sim-editor-status.fail {
+  color: var(--error);
+}
+.sim-editor-progress {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--gold);
+}
+.sim-compile-messages {
+  flex: none;
+  max-height: 40%;
+  overflow: auto;
+  font-size: var(--step--1);
+}
+.sim-compile-messages .logic-message h3 {
+  font-size: var(--step--1);
+  font-weight: 400;
+}
+.sim-compile-messages details {
+  margin-top: var(--space-2);
+}
+.sim-editor-note {
+  margin: 0;
+  font-size: var(--step--1);
+}
+.sim-replace {
+  max-width: 38rem;
+  padding: var(--space-3) 0;
+}
+.sim-replace p {
+  margin: 0 0 var(--space-3);
+}
+
 /* Code tab: line-by-line stepping */
 
 .code-bar {
@@ -2331,12 +2385,12 @@ code.mono {
   font-size: var(--step--1);
   border-bottom: 1px solid var(--line);
 }
-.logic-editor-host {
+.code-editor-host {
   flex: 1;
   min-height: 12rem;
   overflow: hidden;
 }
-.logic-editor-host .cm-editor {
+.code-editor-host .cm-editor {
   height: 100%;
   font-size: var(--step--1);
 }
@@ -2553,7 +2607,7 @@ code.mono {
   .logic-code {
     border-right: 0;
   }
-  .logic-editor-host {
+  .logic-code .code-editor-host {
     flex: none;
     height: 50vh;
   }

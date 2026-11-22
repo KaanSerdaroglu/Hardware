@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useLocation, useNavigate } from 'react-router';
 import type { SimSession, SimStatus } from '../../lib/sim/session';
 import { analogChannel, chipPinOf } from '../../lib/sim/unoPins';
-import { sketchById } from '../../lib/sketches';
+import { demoStart, sketchById } from '../../lib/sketches';
 import { saveWelcomed, tourById } from '../../lib/tours';
 import type { TourAction, TourStep } from '../../schemas';
 import { useSim } from '../sim/simContext';
@@ -109,13 +109,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
             const current = sim.getStatus().source;
             if (!a.fresh && current?.kind === 'demo' && current.id === sketch.id) break;
             setBusy('Loading the sketch…');
-            const watched = sketch.watch.flatMap((l) =>
-              chipPinOf.get(l) ? [chipPinOf.get(l)!] : [],
-            );
-            const analog = sketch.parts.flatMap((p) => {
-              const ch = p.type === 'potentiometer' ? analogChannel(p.pin) : undefined;
-              return ch === undefined ? [] : [[ch, 2.5] as [number, number]];
-            });
+            const { watched, analog } = demoStart(sketch);
             await sim.loadDemo(sketch.id, sketch.hexUrl, watched, analog, sketch.lines, false);
             // Now the demo is loaded, the URL can name it without the run bar starting it again.
             const q = currentQuery();

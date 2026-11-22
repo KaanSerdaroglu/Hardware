@@ -30,6 +30,33 @@ for (const [path, kb] of Object.entries(BUDGET_KB)) {
   });
 }
 
+// The in-browser compiler loads on the first compile, not with the page: its own budget, about
+// 10 % above its size at release 3 (cc1plus is most of it).
+const COMPILER_KB = 20 * 1024;
+
+test(`the compiler transfers at most ${COMPILER_KB} KB on the first compile`, async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(180_000);
+  await page.addInitScript(() => localStorage.setItem('hardware-explorer:welcomed', 'yes'));
+  await page.goto('/#/mcu?sketch=blink');
+  await expect(page.locator('.run-status')).toContainText('ms', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Code', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Network.enable');
+  let bytes = 0;
+  cdp.on('Network.loadingFinished', (e) => {
+    bytes += e.encodedDataLength;
+  });
+  await page.getByRole('button', { name: 'Compile and run' }).click();
+  await expect(page.getByRole('list', { name: 'Source of My sketch' })).toBeVisible({
+    timeout: 120_000,
+  });
+  expect(Math.round(bytes / 1024), 'compiler transferred').toBeLessThanOrEqual(COMPILER_KB);
+});
+
 test('each demo program is at most 10 KB of flash', () => {
   const manifest = JSON.parse(readFileSync(resolve('content/sketches/manifest.json'), 'utf8')) as {
     sketches: { id: string; bytes: number }[];

@@ -4,8 +4,9 @@ import type { EditorView } from '@codemirror/view';
 import { CardBody, CodeText } from '../components/mcu/CardBody';
 import { LogicStrip, type LogicTab } from '../components/logic/LogicStrip';
 import { LogicWaves } from '../components/logic/LogicWaves';
-import { VerilogEditor } from '../components/logic/VerilogEditor';
-import { revealLine } from '../components/logic/editorCommands';
+import { verilog } from '@codemirror/legacy-modes/mode/verilog';
+import { CodeEditor } from '../components/CodeEditor';
+import { revealLine } from '../components/editorCommands';
 import { Segmented } from '../components/Segmented';
 import type { LogicRun } from '../lib/logic/circuit';
 import { LogicBuilds } from '../lib/logic/builds';
@@ -306,8 +307,9 @@ export function LogicLabPage() {
         <p className="logic-status muted" role="status">
           {status}
         </p>
-        <VerilogEditor
+        <CodeEditor
           docKey={id}
+          language={verilog}
           value={source}
           onChange={setSource}
           onBuild={rebuild}

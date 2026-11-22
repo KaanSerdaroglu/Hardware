@@ -4,8 +4,8 @@ import {
   StreamLanguage,
   syntaxHighlighting,
   bracketMatching,
+  type StreamParser,
 } from '@codemirror/language';
-import { verilog } from '@codemirror/legacy-modes/mode/verilog';
 import { EditorState, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
 import {
   Decoration,
@@ -17,7 +17,12 @@ import {
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { useEffect, useRef } from 'react';
-import type { Diagnostic } from '../../lib/logic/diagnose';
+
+/** A message to mark on its line; notes and messages without a line are not marked. */
+export interface LineMark {
+  line?: number | null;
+  severity: 'error' | 'warning' | 'note';
+}
 
 /** Colours come from the app's tokens, so light and dark follow the rest of the page. */
 const highlight = HighlightStyle.define([
@@ -47,7 +52,7 @@ const theme = EditorView.theme({
 });
 
 /** Marked lines: the editor's copy of the build's messages. */
-const setMarks = StateEffect.define<Diagnostic[]>();
+const setMarks = StateEffect.define<LineMark[]>();
 const marks = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(value, tr) {
@@ -55,7 +60,7 @@ const marks = StateField.define<DecorationSet>({
     for (const e of tr.effects) {
       if (!e.is(setMarks)) continue;
       const b = new RangeSetBuilder<Decoration>();
-      const byLine = new Map<number, Diagnostic['severity']>();
+      const byLine = new Map<number, LineMark['severity']>();
       for (const d of e.value) {
         if (!d.line || d.severity === 'note') continue;
         if (byLine.get(d.line) !== 'error') byLine.set(d.line, d.severity);
@@ -73,11 +78,12 @@ const marks = StateField.define<DecorationSet>({
 });
 
 /**
- * The Verilog editor. Tab is left to the browser so the keyboard can move on; Ctrl/Cmd+Enter
- * builds.
+ * The code editor of the logic lab (Verilog) and the board's Code tab (Arduino C++). Tab is left
+ * to the browser so the keyboard can move on; Ctrl/Cmd+Enter builds.
  */
-export function VerilogEditor({
+export function CodeEditor({
   docKey,
+  language,
   value,
   onChange,
   onBuild,
@@ -87,10 +93,12 @@ export function VerilogEditor({
 }: {
   /** Changes when another module is opened; the editor then starts from `value` afresh. */
   docKey: string;
+  /** CodeMirror's legacy mode for the language (Verilog, C++). */
+  language: StreamParser<unknown>;
   value: string;
   onChange: (v: string) => void;
   onBuild: () => void;
-  diagnostics: Diagnostic[];
+  diagnostics: LineMark[];
   label: string;
   viewRef?: React.RefObject<EditorView | null>;
 }) {
@@ -112,7 +120,7 @@ export function VerilogEditor({
           history(),
           bracketMatching(),
           highlightActiveLine(),
-          StreamLanguage.define(verilog),
+          StreamLanguage.define(language),
           syntaxHighlighting(highlight),
           theme,
           marks,
@@ -151,5 +159,5 @@ export function VerilogEditor({
     view.current?.dispatch({ effects: setMarks.of(diagnostics) });
   }, [diagnostics, docKey]);
 
-  return <div ref={host} className="logic-editor-host" />;
+  return <div ref={host} className="code-editor-host" />;
 }
