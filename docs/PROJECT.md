@@ -609,11 +609,14 @@ The compiler build works in `/tmp/hardware-explorer-compiler` for reproducible p
 
 ## 21. Development environment
 
-- Dev container (`.devcontainer/`, `docs/devcontainer.md`, `scripts/devcontainer.sh build|up|auto|
-yolo|shell|firewall|remove`): Node 22, Python 3.11 with Ask's packages, headless Chromium for
-  Playwright, native build tools for the compiler build. The project folder is the only host
-  folder mounted.
-- **Network**: a firewall allows Anthropic, npm, GitHub and Sigstore only
+- Dev container (`.devcontainer/`, `docs/devcontainer.md`, `scripts/devcontainer.sh`: `build`,
+  `up`, `shell`, `claude`, `auto`, `yolo`, `codex`, `firewall`, `remove`): Node 22, Python 3.11
+  with Ask's packages, headless Chromium for Playwright, Claude Code and OpenAI's Codex CLI
+  (versions pinned in the Dockerfile; logins in Docker volumes; `codex login` relays the browser
+  sign-in's `127.0.0.1:1455` callback into the container via `.devcontainer/codex-login.sh`),
+  native build tools for the compiler build. The project folder is
+  the only host folder mounted. Git commits and pushes are made on the host, not in the container.
+- **Network**: a firewall allows Anthropic, OpenAI (for Codex), npm, GitHub and Sigstore only
   (`.devcontainer/allowed-domains.txt`). Other hosts (downloads.arduino.cc, ftp.gnu.org,
   storage.googleapis.com, datasheets.raspberrypi.com, pip-assets.raspberrypi.com,
   developer.arm.com, armkeil.blob.core.windows.net) are opened per run from the Mac with

@@ -15,6 +15,12 @@ registry.npmjs.org
 # Sigstore's public key metadata, read by `npm audit signatures` to verify package provenance
 tuf-repo-cdn.sigstore.dev
 #
+# OpenAI Codex CLI (owner-approved): its API, sign-in, and ChatGPT for ChatGPT-plan accounts.
+# chatgpt.com sits behind a CDN whose addresses change; re-run the firewall if Codex stops connecting.
+api.openai.com
+auth.openai.com
+chatgpt.com
+#
 # GitHub hosts not covered by the published GitHub ranges
 raw.githubusercontent.com
 objects.githubusercontent.com

@@ -4,6 +4,7 @@
 #   - Base image: the Docker Official Image for Node.js (node:22-bookworm-slim), Debian 12.
 #   - System tools: Debian's own package archive (deb.debian.org) via apt.
 #   - Claude Code: Anthropic's npm package @anthropic-ai/claude-code from registry.npmjs.org.
+#   - Codex CLI: OpenAI's npm package @openai/codex from registry.npmjs.org.
 #   - Python packages for the Ask pipeline (python-requirements.txt): onnxruntime (Microsoft),
 #     tokenizers (Hugging Face) and numpy, from PyPI, pinned, as prebuilt wheels only.
 #   - Headless Chromium for the browser tests: Microsoft's Playwright (npm package playwright,
@@ -16,8 +17,10 @@
 FROM node:22-bookworm-slim
 
 ARG TZ=Europe/London
-# Pin with --build-arg CLAUDE_CODE_VERSION=x.y.z for a reproducible image.
-ARG CLAUDE_CODE_VERSION=latest
+# Pinned so every laptop builds the same tools. Update on purpose, in a commit; these lines are
+# the only place the versions are set (devcontainer.json and scripts/devcontainer.sh use them).
+ARG CLAUDE_CODE_VERSION=2.1.330
+ARG CODEX_VERSION=0.171.0
 # Must equal the @playwright/test version in package-lock.json, or the browser tests can't find
 # their browser. scripts/devcontainer.sh build reads it from the lockfile automatically.
 ARG PLAYWRIGHT_VERSION=1.65.1
@@ -66,7 +69,7 @@ ENV CLAUDE_CONFIG_DIR=/home/node/.claude
 # Updates come from rebuilding the image, so the version stays pinned between rebuilds.
 ENV DISABLE_AUTOUPDATER=1
 
-RUN mkdir -p /usr/local/share/npm-global /home/node/.claude /home/node/host-claude/.claude/skills \
+RUN mkdir -p /usr/local/share/npm-global /home/node/.claude /home/node/.codex /home/node/host-claude/.claude/skills \
              /commandhistory /workspace /workspace/node_modules \
  && chown -R node:node /usr/local/share/npm-global /home/node /commandhistory /workspace
 
@@ -74,7 +77,8 @@ RUN mkdir -p /usr/local/share/npm-global /home/node/.claude /home/node/host-clau
 COPY init-firewall.sh /usr/local/bin/init-firewall.sh
 COPY allowed-domains.txt /etc/hardware-explorer/allowed-domains.txt
 COPY claude-dev.sh /usr/local/bin/claude-dev
-RUN chmod 0755 /usr/local/bin/init-firewall.sh /usr/local/bin/claude-dev \
+COPY codex-login.sh /usr/local/bin/codex-login
+RUN chmod 0755 /usr/local/bin/init-firewall.sh /usr/local/bin/claude-dev /usr/local/bin/codex-login \
  && chmod 0644 /etc/hardware-explorer/allowed-domains.txt \
  && echo 'node ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh' > /etc/sudoers.d/node-firewall \
  && chmod 0440 /etc/sudoers.d/node-firewall
@@ -85,9 +89,17 @@ WORKDIR /workspace
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
  && npm cache clean --force
 
+# Codex keeps its login and settings in ~/.codex, also a named Docker volume.
+RUN npm install -g "@openai/codex@${CODEX_VERSION}" \
+ && npm cache clean --force
+
 # Persistent shell history across container restarts.
 RUN echo 'export HISTFILE=/commandhistory/.bash_history PROMPT_COMMAND="history -a"' >> /home/node/.bashrc \
  && echo 'alias claude-auto="claude-dev --permission-mode auto"' >> /home/node/.bashrc \
  && echo 'alias claude-yolo="claude-dev --permission-mode bypassPermissions"' >> /home/node/.bashrc
+
+# `codex login` goes through codex-login, which lets the host's browser reach Codex's sign-in
+# callback on 127.0.0.1:1455 inside the container (see codex-login.sh).
+RUN echo 'codex() { if [ "${1:-}" = login ]; then shift; codex-login "$@"; else command codex "$@"; fi; }' >> /home/node/.bashrc
 
 CMD ["sleep", "infinity"]

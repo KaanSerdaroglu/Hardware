@@ -62,6 +62,39 @@ git credentials and SSH agent into containers by default; to keep them out, set
 `"dev.containers.copyGitConfig": false` and `"dev.containers.gitCredentialHelperConfigLocation": "none"`
 in your VS Code user settings, and don't run an SSH agent for that window.
 
+## Codex CLI
+
+OpenAI's Codex CLI is installed in the image (`@openai/codex`), and the firewall allows
+`api.openai.com`, `auth.openai.com` and `chatgpt.com`. Its login and settings live in the
+`hardware-explorer-codex` volume (`/home/node/.codex`), so they survive `remove` and rebuilds.
+
+Start it with `./scripts/devcontainer.sh codex` (or `codex` in the container's shell).
+
+**Signing in with ChatGPT.** Run `codex login` (in the container's shell, or
+`./scripts/devcontainer.sh codex login` from your Mac) and open the link it prints in your Mac's
+browser. This is ChatGPT's normal browser sign-in; the login is saved in the volume, so each person
+does it once per laptop.
+
+How it reaches the container: after you sign in, the browser is sent to
+`http://127.0.0.1:1455/auth/callback`. Port 1455 on your Mac is published into the container
+(`127.0.0.1` only, so nothing else on your network can reach it; VS Code forwards it the same
+way). Codex listens only on the container's own loopback, so `codex login` runs it through
+`codex-login` (`.devcontainer/codex-login.sh`), which relays that port to Codex for the length of
+the login and then stops. Without this the browser shows "127.0.0.1 refused to connect".
+
+- A container created before this was added doesn't have the port: run
+  `./scripts/devcontainer.sh remove` then `up` (logins and other volumes are kept).
+- Port 1455 must be free on your Mac when the container starts; quit any Codex login running on
+  the Mac itself.
+- Codex's device-code sign-in (`codex login --device-auth`) also works through the firewall, but
+  it needs device codes enabled on your ChatGPT account, which lets codes started by someone else
+  be approved too, so we don't use it.
+
+Or sign in with an API key instead (`OPENAI_API_KEY`; see `codex login --help`).
+
+If Codex later can't connect, chatgpt.com's addresses have changed: run
+`./scripts/devcontainer.sh firewall`.
+
 ## Skills
 
 - **Personal skills** in `~/.claude/skills` on your Mac are mounted read-only and loaded through
@@ -89,7 +122,9 @@ Don't let the cloud session and a container session edit the folder at the same 
 - `node:22-bookworm-slim`: the Docker Official Image for Node.js (Docker Hub).
 - Debian 12 packages from deb.debian.org: ca-certificates, curl, git, less, procps, sudo, jq,
   nano, bash-completion, iptables, ipset, iproute2, dnsutils, aggregate, gh.
-- `@anthropic-ai/claude-code` from registry.npmjs.org (Anthropic's official package).
+- `@anthropic-ai/claude-code` 2.1.330 from registry.npmjs.org (Anthropic's official package).
+- `@openai/codex` 0.171.0 from registry.npmjs.org (OpenAI's official package). Both versions are
+  pinned in the Dockerfile (`CLAUDE_CODE_VERSION`, `CODEX_VERSION`); change them there, in a commit.
 - Python 3 from Debian, and three PyPI packages for Ask (`.devcontainer/python-requirements.txt`, pinned,
   prebuilt wheels only): `onnxruntime` (Microsoft), `tokenizers` (Hugging Face), `numpy`.
 - `playwright` (Microsoft, same version as the lockfile) from registry.npmjs.org, which then

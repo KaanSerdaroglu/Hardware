@@ -4,8 +4,8 @@
   "name": "Hardware Explorer",
   "build": {
     "dockerfile": "Dockerfile",
+    // Claude Code and Codex versions are pinned in the Dockerfile.
     "args": {
-      "CLAUDE_CODE_VERSION": "latest",
       // Keep equal to @playwright/test in package-lock.json.
       "PLAYWRIGHT_VERSION": "1.65.1",
       "TZ": "${localEnv:TZ:Europe/London}"
@@ -14,7 +14,9 @@
   // NET_ADMIN/NET_RAW are for the firewall; Chromium needs more shared memory than Docker's 64 MB.
   "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW", "--shm-size=1g"],
   // Dev server and preview; VS Code forwards them to localhost on your Mac only.
-  "forwardPorts": [5173, 4173],
+  // 1455 is where Codex's browser sign-in returns to (codex login; see docs/devcontainer.md).
+  "forwardPorts": [5173, 4173, 1455],
+  "portsAttributes": { "1455": { "label": "Codex sign-in", "onAutoForward": "silent" } },
   "remoteUser": "node",
 
   // Only this project folder is visible inside the container.
@@ -27,6 +29,8 @@
   "mounts": [
     // Claude Code login, settings, history and synced claude.ai skills: a Docker volume, not your host ~/.claude.
     "source=hardware-explorer-claude,target=/home/node/.claude,type=volume",
+    // Codex CLI login and settings.
+    "source=hardware-explorer-codex,target=/home/node/.codex,type=volume",
     // Your personal skills from the host, read-only.
     "source=${localEnv:HOME}/.claude/skills,target=/home/node/host-claude/.claude/skills,type=bind,readonly",
     // Linux node_modules stay in a volume so they never mix with the Mac's node_modules.
