@@ -1,0 +1,27 @@
+{
+  "id": "adder",
+  "file": "adder.v",
+  "title": "4-bit adder",
+  "order": 3,
+  "summary": "Adds two 4-bit numbers; the fifth bit of the sum comes out as the carry.",
+  "body": "`a + b` becomes one adder cell, from the same family as the gates: Yosys has a cell for each of Verilog’s operators [1].\n\nEach cell has its own width for each input and its output [2]. Here the result is `{carry, y}`, 5 bits: big enough for 15 + 15 = 30, with the top bit in carry.",
+  "citations": [
+    {
+      "source": "yosys-manual",
+      "file": "cell/word_binary.rst",
+      "lines": [27, 27],
+      "quote": "Cell types for binary operators with their corresponding Verilog expressions."
+    },
+    {
+      "source": "yosys-manual",
+      "file": "cell/word_binary.rst",
+      "lines": [24, 25],
+      "quote": "Y_WIDTH`` The width of the output port ``Y``."
+    }
+  ],
+  "tryThis": "Type 9 into a and 8 into b: y shows 1 and carry lights, because 17 needs five bits. Then change the code to subtract (`a - b`) and try 3 − 5.",
+  "related": {
+    "blocks": []
+  },
+  "status": "draft"
+}

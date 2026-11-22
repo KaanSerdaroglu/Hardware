@@ -126,6 +126,19 @@ type Props = {
   onOpenCitation: OpenCitation;
 };
 
+/** Text with `code` spans set in the mono face (Verilog in the logic lab); units kept together. */
+export function CodeText({ text }: { text: string }) {
+  return text.split(/(`[^`]+`)/).map((part, k) =>
+    part.startsWith('`') && part.endsWith('`') && part.length > 2 ? (
+      <code key={k} className="mono">
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      <Fragment key={k}>{keepUnits(part)}</Fragment>
+    ),
+  );
+}
+
 /** A card's text with its citation markers turned into links, followed by the list of sources. */
 export function CardBody({ body, citations, onOpenCitation }: Props) {
   return (
@@ -135,7 +148,7 @@ export function CardBody({ body, citations, onOpenCitation }: Props) {
           <p key={i}>
             {piecesOf(para).map((piece, j) =>
               'text' in piece ? (
-                <Fragment key={j}>{keepUnits(piece.text)}</Fragment>
+                <CodeText key={j} text={piece.text} />
               ) : (
                 <span key={j} className="cite-group">
                   {piece.cites.map((n) => (

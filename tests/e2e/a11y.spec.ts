@@ -6,6 +6,9 @@ const PAGES = [
   '/',
   '/tours',
   '/logic',
+  '/logic?module=counter',
+  '/logic?module=adder',
+  '/licences',
   '/mcu',
   '/mcu?part=atmega328p',
   '/mcu?pin=IOH.6&sketch=blink',
@@ -22,6 +25,10 @@ for (const path of PAGES) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.addInitScript(() => localStorage.setItem('hardware-explorer:welcomed', 'yes'));
       await page.goto(`/#${path}`);
+      if (path.startsWith('/logic'))
+        await expect(page.locator('.logic-circuit-paper')).toHaveAttribute('data-ready', 'true', {
+          timeout: 60_000,
+        });
       await page.waitForTimeout(1500);
       const { violations, passes } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

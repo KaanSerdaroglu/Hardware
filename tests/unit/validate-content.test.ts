@@ -18,6 +18,7 @@ describe('validateContent', () => {
       lessons: 1,
       askQuestions: 0,
       sketches: 0,
+      logicStarters: 0,
     });
   });
 
@@ -58,6 +59,18 @@ describe('validateContent', () => {
       textOf: (id) => ({ id, sha256: '', pages: [...pages].reverse() }),
     });
     expect(moved.errors.join('\n')).toMatch(/quote not found on page 1 of "demo-doc"/);
+  });
+
+  it('checks logic-lab starters and messages', () => {
+    const all = validateContent(fixture('content-logic')).errors.join('\n');
+    expect(all).toMatch(/blinky\.json: file name must match id "counter"/);
+    expect(all).toMatch(/counter\.v is not next to it/);
+    expect(all).toMatch(/blinky\.json: paragraph 1 has no citation marker/);
+    expect(all).toMatch(/unknown code source "nope-manual"/);
+    expect(all).toMatch(/related block "demo-chip\/timer9" is not in a chip/);
+    expect(all).toMatch(/no text for message "missing-semicolon"/);
+    expect(all).toMatch(/"made-up" is not a message the lab can show/);
+    expect(all).toMatch(/made-up: paragraph 1 has no citation marker/);
   });
 
   it('accepts the real content folder', () => {

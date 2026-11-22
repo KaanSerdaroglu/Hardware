@@ -1,0 +1,33 @@
+{
+  "id": "gates",
+  "file": "gates.v",
+  "title": "Logic gates",
+  "order": 1,
+  "summary": "Four basic gates side by side: AND, OR, XOR and NOT, on two switches.",
+  "body": "An `assign` line is a connection that always holds, not a step that runs once. Yosys reads each operator in it and replaces it with a cell that does that job [1].\n\n`&` becomes an AND gate, `|` an OR gate and `^` an XOR gate [2]. `~` inverts each bit: a NOT gate [3].",
+  "citations": [
+    {
+      "source": "yosys-manual",
+      "file": "appendix/primer.rst",
+      "lines": [265, 266],
+      "quote": "During synthesis these operators are replaced by cells that implement the respective function."
+    },
+    {
+      "source": "yosys-manual",
+      "file": "cell/word_binary.rst",
+      "lines": [27, 27],
+      "quote": "Cell types for binary operators with their corresponding Verilog expressions."
+    },
+    {
+      "source": "yosys-manual",
+      "file": "cell/word_unary.rst",
+      "lines": [20, 20],
+      "quote": "Cell types for unary operators with their corresponding Verilog expressions."
+    }
+  ],
+  "tryThis": "Click a and b, in the circuit or under it, and watch which lamps light. Then add a NAND output, `assign y_nand = ~(a & b);`, and build again.",
+  "related": {
+    "blocks": []
+  },
+  "status": "draft"
+}

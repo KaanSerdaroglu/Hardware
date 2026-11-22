@@ -1,0 +1,168 @@
+[
+  {
+    "id": "missing-semicolon",
+    "title": "A semicolon is probably missing",
+    "body": "Yosys reads the code as a stream of tokens, and a statement such as an assign ends with a semicolon token [1]. Here it found the next token where it still expected `;`, so look at the end of the line before the one it names [2].",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [597, 597],
+        "quote": "assign_stmt: TOK_ASSIGN TOK_IDENTIFIER TOK_EQ expr TOK_SEMICOLON;"
+      },
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [587, 588],
+        "quote": "The parser then transforms the list of tokens into a parse tree that closely resembles the productions from the computer languages grammar."
+      }
+    ]
+  },
+  {
+    "id": "unexpected-end",
+    "title": "The code ends too early",
+    "body": "Yosys reached the end of the code while a module or a block was still open [1]. Check that `module` has its `endmodule` and every `begin` its `end` [2].",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [587, 588],
+        "quote": "The parser then transforms the list of tokens into a parse tree that closely resembles the productions from the computer languages grammar."
+      },
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [583, 584],
+        "quote": "Note that individual keywords use different token types (instead of a keyword type with different token values)."
+      }
+    ]
+  },
+  {
+    "id": "syntax",
+    "title": "Yosys could not read this line",
+    "body": "The code here does not fit Verilog’s grammar: Yosys turns the text into tokens and found one it did not expect at this point [1]. Often the mistake is a little earlier: a misspelled keyword, a missing bracket, or a name that is a keyword [2].",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [555, 556],
+        "quote": "A lexer consumes single characters from the input and generates a stream of lexical tokens that consist of a type and a value."
+      },
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [583, 584],
+        "quote": "Note that individual keywords use different token types (instead of a keyword type with different token values)."
+      }
+    ]
+  },
+  {
+    "id": "undeclared",
+    "title": "A name is used but never declared",
+    "body": "Yosys found a name with no declaration, and made a 1-bit wire for it [1]. Usually it is a typo, or a signal you meant to declare with `wire` or as a port.",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "yosys_internals/flow/verilog_frontend.rst",
+        "lines": [253, 254],
+        "quote": "If no declaration has been found, an ``AST_AUTOWIRE`` node is created and used for the annotation."
+      }
+    ]
+  },
+  {
+    "id": "unknown-module",
+    "title": "This module is not in the file",
+    "body": "The code uses a module that is not defined here, and the error names it [1]. The lab builds one file, so the module has to be written in it too.",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "using_yosys/bugpoint.rst",
+        "lines": [31, 32],
+        "quote": "A Yosys error (one that starts with ERROR:) may give you a line number from your design, or the name of the object causing issues."
+      }
+    ]
+  },
+  {
+    "id": "multiple-drivers",
+    "title": "One signal is driven from two places",
+    "body": "Two parts of the code both set this signal, so the circuit would connect two outputs together [1]. Give each signal one source: one `assign`, or one always block.",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "using_yosys/bugpoint.rst",
+        "lines": [27, 29],
+        "quote": "While some things may only be regarded as warnings, such as multiple drivers for the same signal or logic loops, these can cause problems in some synthesis flows but not others."
+      }
+    ]
+  },
+  {
+    "id": "logic-loop",
+    "title": "The logic feeds back on itself",
+    "body": "A signal depends on itself through gates with no flip-flop in between, so it may never settle [1]. To keep a value from one step to the next, store it in a register clocked by `posedge clk`.",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "using_yosys/bugpoint.rst",
+        "lines": [27, 29],
+        "quote": "While some things may only be regarded as warnings, such as multiple drivers for the same signal or logic loops, these can cause problems in some synthesis flows but not others."
+      }
+    ]
+  },
+  {
+    "id": "latch",
+    "title": "A latch was made: a value is not set on every path",
+    "body": "In an always @* block the output is not set on every path, here usually because an `if` has no `else`. To keep the old value, Yosys builds a latch, which is often a sign of a mistake [1].\n\nAssign the signal on every path, for example with an `else` or a `default:` in a case [2].",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [305, 306],
+        "quote": "Note that latched logic is often considered bad style and in many cases just the result of sloppy HDL design."
+      },
+      {
+        "source": "yosys-manual",
+        "file": "using_yosys/verilog.rst",
+        "lines": [45, 47],
+        "quote": "prohibits the generation of logic-loops for latches. Instead all not explicitly assigned values default to x-bits."
+      }
+    ]
+  },
+  {
+    "id": "testbench",
+    "title": "Test-bench code is not built",
+    "body": "The lab builds hardware, and only some Verilog describes hardware: always blocks for logic and registers [1]. Delays such as `#5` and tasks such as `$display` belong in a test bench for a simulator; Yosys supports `$display` only in initial blocks, as a check while it builds [2].",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [279, 281],
+        "quote": "This is a very flexible construct during simulation but is only synthesizable when one of the following is modelled"
+      },
+      {
+        "source": "yosys-manual",
+        "file": "using_yosys/verilog.rst",
+        "lines": [268, 269],
+        "quote": "The system tasks ``$finish``, ``$stop`` and ``$display`` are supported in initial blocks in an unconditional context"
+      }
+    ]
+  },
+  {
+    "id": "blocking-in-clocked",
+    "title": "`=` in clocked logic",
+    "body": "This clocked always block uses `=`, which takes effect at once, like in a program. `<=` stores at the end of the step, so every register updates together at the clock edge [1].\n\nUse `<=` in `always @(posedge clk)` blocks: for example `a <= b; b <= a;` swaps two registers [2].",
+    "citations": [
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [352, 354],
+        "quote": "while with the non-blocking assignment the right hand side of the assignment is evaluated immediately but the actual update of the left hand side register is delayed until the end of the time-step"
+      },
+      {
+        "source": "yosys-manual",
+        "file": "appendix/primer.rst",
+        "lines": [354, 355],
+        "quote": "For example the Verilog code ``a <= b; b <= a;`` exchanges the values of the two registers."
+      }
+    ]
+  }
+]

@@ -15,7 +15,9 @@ and fails if any claim lacks a citation or cites a page that does not exist.
 | `sketches/<id>/` | A demo sketch: `<id>.ino` (source) and `meta.json` (title, summary, parts, citations) | `SketchMetaSchema` |
 | `sketches/manifest.json` | Written by `npm run build:sketches`: hashes of each built `.hex` and its source, tool versions | `SketchManifestSchema` |
 | `lessons/<id>.json` | Guided tours: steps with cited text and actions (where to look, what the chip runs) | JSON, `TourSchema` |
-| `code-sources.json` | Source code that can be cited (Arduino's AVR core, pinned version) | JSON, `CodeSourceSchema` |
+| `code-sources.json` | Source text that can be cited by file and lines (Arduino's AVR core 1.8.8, the Yosys manual 0.70) | JSON, `CodeSourceSchema` |
+| `logic/starters/<id>.json` + `<id>.v` | Logic-lab starter modules: the Verilog, and its cited explanation, "Try this" and related chip blocks | JSON, `LogicStarterSchema` |
+| `logic/messages.json` | Plain-English explanations of common Verilog mistakes, one per id the lab can show | JSON, `LogicMessagesSchema` |
 
 Rules:
 
@@ -84,3 +86,13 @@ Tours (`lessons/<id>.json`):
   and every part, pin, block, register and event to exist; a unit test plays every tour's run actions
   on the real demos.
 - `related` lists the part groups and blocks whose cards offer "Take the tour".
+
+Logic lab (`logic/`):
+
+- A starter's `body` follows the card text rules and cites the Yosys manual (`"source":
+  "yosys-manual"`, file under `docs/source/`, lines, quote) or a datasheet page. `tryThis` is an
+  instruction and cites nothing. `` `code` `` in text is set in the mono face.
+- `related.blocks` names chip blocks by chip, id and the block's own `name` (checked against the
+  chip model), so the lab can link to them without loading the chip.
+- `messages.json` must hold exactly the ids in `MESSAGE_IDS` (`app/lib/logic/diagnose.ts`).
+- Every starter's behaviour is checked by `tests/unit/logic-starters.test.ts` with the real Yosys.

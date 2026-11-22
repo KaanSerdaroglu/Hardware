@@ -1,0 +1,27 @@
+{
+  "id": "traffic",
+  "file": "traffic.v",
+  "title": "Traffic light",
+  "order": 5,
+  "summary": "A state machine: on each clock tick the light steps from red to green to yellow and back to red.",
+  "body": "The `state` register remembers which light is on, and the case statement picks the next one at each rising edge. Yosys recognises this as a state machine: a register fed only by constants and its own old value, through a tree of multiplexers [1].\n\nEach lamp is a comparison: `state == GREEN` becomes an equality cell that outputs 1 when both sides match [2].",
+  "citations": [
+    {
+      "source": "yosys-manual",
+      "file": "using_yosys/synthesis/fsm.rst",
+      "lines": [28, 29],
+      "quote": "The ``D``-Input of this `$dff` or `$adff` cell is driven by a multiplexer tree that only has constants or the old state value on its leaves."
+    },
+    {
+      "source": "yosys-manual",
+      "file": "cell/word_binary.rst",
+      "lines": [27, 27],
+      "quote": "Cell types for binary operators with their corresponding Verilog expressions."
+    }
+  ],
+  "tryThis": "Set reset to 1 and press Step to start at red, then set reset to 0 and step through the lights. Then add a fourth state, red and yellow together before green, as traffic lights do in some countries.",
+  "related": {
+    "blocks": []
+  },
+  "status": "draft"
+}

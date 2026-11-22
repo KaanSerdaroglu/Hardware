@@ -33,18 +33,19 @@ Playwright. Licences: MIT for code, CC BY-SA 4.0 for `content/`.
 
 ## Phases
 
-| Phase | What                                                                        | Status                                  |
-| ----- | --------------------------------------------------------------------------- | --------------------------------------- |
-| 0     | Setup: repo, CI, schemas, content checker                                   | Done                                    |
-| 1     | Board explorer: 3D Uno, clickable parts and individual header pins          | Done                                    |
-| 2     | Datasheet library, part cards and pin cards, PDF viewer                     | Done and verified; owner review         |
-| 3     | Ask (RAG over the project's datasheets; core feature, not optional)         | **Paused until after phase 11**         |
-| 4     | Chip explorer: ATmega328P blocks, registers, bits                           | **Done, awaiting owner review**         |
-| 5     | Simulation: avr8js in a worker, precompiled demos                           | **Done, awaiting owner review**         |
-| 6     | Live tracer: blocks light up as code runs                                   | **Done, awaiting owner review**         |
-| 7     | Guided tours, release 1                                                     | **Done, awaiting owner review and tag** |
-| 8–9   | Logic lab (Yosys/DigitalJS/Surfer), build-the-peripheral lessons, release 2 | Planned                                 |
-| 10–11 | In-browser compiling (avr-gcc-wasm), Pico + FPGA view, release 3            | Planned                                 |
+| Phase | What                                                                | Status                                  |
+| ----- | ------------------------------------------------------------------- | --------------------------------------- |
+| 0     | Setup: repo, CI, schemas, content checker                           | Done                                    |
+| 1     | Board explorer: 3D Uno, clickable parts and individual header pins  | Done                                    |
+| 2     | Datasheet library, part cards and pin cards, PDF viewer             | Done and verified; owner review         |
+| 3     | Ask (RAG over the project's datasheets; core feature, not optional) | **Paused until after phase 11**         |
+| 4     | Chip explorer: ATmega328P blocks, registers, bits                   | **Done, awaiting owner review**         |
+| 5     | Simulation: avr8js in a worker, precompiled demos                   | **Done, awaiting owner review**         |
+| 6     | Live tracer: blocks light up as code runs                           | **Done, awaiting owner review**         |
+| 7     | Guided tours, release 1                                             | **Done, awaiting owner review and tag** |
+| 8     | Logic lab core: Verilog editor, Yosys, DigitalJS circuit, waveforms | **Done, awaiting owner review**         |
+| 9     | Build-the-peripheral lessons, release 2                             | Planned                                 |
+| 10–11 | In-browser compiling (avr-gcc-wasm), Pico + FPGA view, release 3    | Planned                                 |
 
 ## Decisions already made
 
@@ -248,6 +249,54 @@ comparator block; review status per block; a pinout view; no Arduino-core text y
 
 **For the owner to look at:** both reading levels against the datasheet (flip a block's `status`
 to `checked` when done); the pinout and diagram on the Mac in light and dark.
+
+## Phase 8: what was done (22 Nov 2026)
+
+Agreed in the grilling session: DigitalJS for the interactive circuit (no netlistsvg); waveforms in
+the app's own analyser style (no Surfer); CodeMirror 6 (not Monaco); synthesisable modules only,
+driven by switches, number boxes and a clock (no test benches); Yosys manual and datasheet as
+sources; about ten plain-English messages; a third-party licences page.
+
+- **Packages** (owner-approved, `--ignore-scripts --save-exact`, audit 0, signatures verified):
+  `@yowasp/yosys` 0.70.1258, `digitaljs` 0.14.2, `yosys2digitaljs` 0.10.3, `@codemirror/{state,
+view,language,commands,legacy-modes}`, plus `@lezer/highlight` 1.2.5 listed directly (already
+  in that tree). 73 new packages in all; none has an install script.
+- **Pipeline:** `app/lib/logic/synth.ts` runs Yosys (`read_verilog -sv; hierarchy -check
+-auto-top; proc; opt_clean; check; opt; fsm; memory -nomap; wreduce -memx; opt -full`) and
+  converts with `yosys2digitaljs/core`; the same code runs in the worker (`yosys.worker.ts`) and
+  in Node tests. `circuit.ts` (`LogicRun`) drives DigitalJS: inputs, a clock (one tick = rising +
+  falling edge), and 128 samples (64 ticks) of history; every change is settled at once instead of
+  DigitalJS's 10 ms timer, so shown and recorded values are always final.
+- **Messages:** `diagnose.ts` reads Yosys's log (syntax errors, implicit wires, unknown modules,
+  conflicting drivers, logic loops, latches) and adds checks Yosys does not make (test-bench code,
+  `=` in clocked blocks, which module of several is shown). Texts in `content/logic/messages.json`,
+  each cited; the checker requires one per id in `MESSAGE_IDS`. Not covered: width mismatches
+  (Yosys gives no warning and the manual has no passage to cite) and reg/wire misuse (shown in
+  Yosys's own words only, for the same reason).
+- **Yosys manual** (`tools/sources/yosys-docs/v0.70/`, 106 `.rst` files, ISC, each checked against
+  GitHub's blob hash): a code source like the Arduino core, so quotes are verified.
+- **Page** `#/logic?module=<id>`: modules and explanation, editor (Ctrl/Cmd+Enter builds; Tab
+  leaves the editor), circuit with clock (Step, Run, 1–10 Hz), strip with Inputs and outputs,
+  Waveforms (also as a table) and Messages. Edits are saved per module in localStorage
+  (`hardware-explorer:logic:<id>`); "Reset to original". Timer/Counter0's card links to the
+  counter starter and back.
+- **Loading:** the page and the circuit view transfer 556 KB (budget 650 KB). Yosys loads in its
+  worker in the background: about 16 MB compressed (`yosys.core.wasm` 69 MB raw), kept by the
+  browser cache. DigitalJS is used with its dagre layout; elkjs (455 KB compressed) and jQuery
+  UI's dialog and theme are swapped for stubs (`app/lib/logic/stubs/`, Vite aliases), and its
+  windows open in a native dialog. DigitalJS's stylesheet sets the page's body font, which
+  `circuit.css` resets.
+- **Licences:** a Vite plugin (`tools/vite/licences.ts`) records every npm package whose code is
+  in the build (page and workers) with its licence files into `third-party-licences.json`;
+  `#/licences` shows them with the content sources. 102 packages; four ship no licence file
+  (shown with their declared licence and repository).
+- **Tests:** unit 156 (new: every starter's behaviour with the real Yosys and DigitalJS,
+  diagnosis of 13 mistakes, checker rules); e2e 74 (new: each starter Build → circuit under 5 s,
+  switches and in-diagram clicks, counter clock and waveforms, error message and marked line,
+  saved edits, chip links, licences; axe on the logic and licences pages; budget).
+
+**Left for the owner:** review the starter texts and messages (`status: draft`); try the lab in
+Safari (Yosys's WebAssembly is the part most likely to differ).
 
 ## Phase 7: what was done (21 Nov 2026)
 

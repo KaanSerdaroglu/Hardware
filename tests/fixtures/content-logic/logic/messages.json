@@ -1,0 +1,14 @@
+[
+  {
+    "id": "latch",
+    "title": "A latch",
+    "body": "A latch is made [1].",
+    "citations": [{ "source": "nope-manual", "file": "a.rst", "lines": [3, 4] }]
+  },
+  {
+    "id": "made-up",
+    "title": "Not real",
+    "body": "Nothing here.",
+    "citations": [{ "source": "nope-manual", "file": "a.rst", "lines": [1, 1] }]
+  }
+]

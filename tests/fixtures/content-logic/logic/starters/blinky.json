@@ -1,0 +1,12 @@
+{
+  "id": "counter",
+  "title": "Counter",
+  "file": "counter.v",
+  "order": 1,
+  "summary": "A counter.",
+  "body": "Counts on each clock edge.\n\nStores the count in flip-flops [1].",
+  "citations": [{ "source": "nope-manual", "file": "a.rst", "lines": [1, 2] }],
+  "tryThis": "Press Step.",
+  "related": { "blocks": [{ "chip": "demo-chip", "id": "timer9", "name": "Timer 9" }] },
+  "status": "draft"
+}

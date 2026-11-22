@@ -29,14 +29,18 @@ export function HomePage() {
           <p>
             The Arduino Uno and its ATmega328P, from the whole board down to single register bits.
           </p>
-          <span className="status">Being built now</span>
+          <span className="status">Release 1, with four guided tours</span>
         </Link>
-        <div className="home-lab">
+        <Link to="/logic" className="home-lab">
           <h2>Logic lab</h2>
           <p>Write Verilog, see the gates it becomes, and simulate them with waveforms.</p>
-          <span className="status">Planned for release 2</span>
-        </div>
+          <span className="status">Being built now, for release 2</span>
+        </Link>
       </section>
+      <p className="home-footer muted">
+        Open source under the MIT licence. <Link to="/licences">Licences</Link> of the content and
+        packages it is built with.
+      </p>
     </div>
   );
 }

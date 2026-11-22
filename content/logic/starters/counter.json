@@ -1,0 +1,45 @@
+{
+  "id": "counter",
+  "file": "counter.v",
+  "title": "Counter",
+  "order": 4,
+  "summary": "A 4-bit counter that adds one on every clock tick and goes back to 0 on reset.",
+  "body": "`always @(posedge clk)` makes this synchronous logic: it acts only on the clock’s rising edge, and its result is stored in d-type flip-flops [1].\n\nYosys builds an adder that works out count + 1 all the time, and flip-flops that copy the result into count at each edge [2]. `<=` is the assignment for this: the new value is worked out at once, but stored only at the end of the step [3].\n\nTimer0 in the ATmega328P is a counter like this one, 8 bits wide: it counts up and starts again from 0 after its maximum [4].",
+  "citations": [
+    {
+      "source": "yosys-manual",
+      "file": "appendix/primer.rst",
+      "lines": [310, 311],
+      "quote": "This is logic with d-type flip-flops on the output. In this case the sensitivity list must only contain the respective clock edge."
+    },
+    {
+      "source": "yosys-manual",
+      "file": "appendix/primer.rst",
+      "lines": [103, 105],
+      "quote": "The synthesis result however will contain an adder that calculates the sum ``a + b`` all the time, followed by a d-type flip-flop"
+    },
+    {
+      "source": "yosys-manual",
+      "file": "appendix/primer.rst",
+      "lines": [352, 354],
+      "quote": "while with the non-blocking assignment the right hand side of the assignment is evaluated immediately but the actual update of the left hand side register is delayed until the end of the time-step"
+    },
+    {
+      "doc": "atmega328p",
+      "page": 107,
+      "section": "15.7.1 Normal Mode",
+      "quote": "The counter simply overruns when it passes its maximum 8-bit value (TOP = 0xFF) and then restarts from the bottom (0x00)."
+    }
+  ],
+  "tryThis": "Set reset to 1 and press Step: count becomes 0. Set reset back to 0, step a few times and watch count go up, then press Run. Then make it count down with `count - 4'd1`.",
+  "related": {
+    "blocks": [
+      {
+        "chip": "atmega328p",
+        "id": "timer0",
+        "name": "Timer/Counter0"
+      }
+    ]
+  },
+  "status": "draft"
+}

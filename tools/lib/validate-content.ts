@@ -17,6 +17,8 @@ import {
   SketchManifestSchema,
   SketchMetaSchema,
   TourSchema,
+  LogicStarterSchema,
+  LogicMessagesSchema,
   type BoardParts,
   type BoardGeometry,
   type ChipModel,
@@ -31,6 +33,7 @@ import {
 } from '../../app/schemas';
 import { keep } from '../../app/lib/quoteMatch';
 import { vectorByName } from '../../app/lib/sim/vectors';
+import { MESSAGE_IDS } from '../../app/lib/logic/diagnose';
 import { quoteOnPage, type DatasheetText } from './datasheet-text';
 
 export type ContentReport = {
@@ -42,6 +45,7 @@ export type ContentReport = {
     pins: number;
     chips: number;
     lessons: number;
+    logicStarters: number;
     askQuestions: number;
     sketches: number;
   };
@@ -596,9 +600,63 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
     }
   }
 
+  // Logic lab: starter modules and the plain-English messages.
+  let logicStarters = 0;
+  const logicDir = join(root, 'logic');
+  const orders = new Map<number, string>();
+  for (const file of listFiles(join(logicDir, 'starters'), '.json')) {
+    const where = rel(file);
+    try {
+      const parsed = LogicStarterSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+      if (!parsed.success) {
+        errors.push(...formatIssues(where, parsed.error));
+        continue;
+      }
+      const s = parsed.data;
+      logicStarters++;
+      if (basename(file, '.json') !== s.id)
+        errors.push(`${where}: file name must match id "${s.id}"`);
+      if (!existsSync(join(logicDir, 'starters', s.file)))
+        errors.push(`${where}: ${s.file} is not next to it`);
+      if (orders.has(s.order))
+        errors.push(`${where}: order ${s.order} is also used by ${orders.get(s.order)}`);
+      orders.set(s.order, s.id);
+      for (const b of s.related.blocks) {
+        const block = chips.get(b.chip)?.blocks.find((x) => x.id === b.id);
+        if (!block) errors.push(`${where}: related block "${b.chip}/${b.id}" is not in a chip`);
+        else if (block.name !== b.name)
+          errors.push(
+            `${where}: related block "${b.id}" is named "${block.name}" in the chip, not "${b.name}"`,
+          );
+      }
+      checkAnyCitations(where, '', s.citations);
+      checkBody(where, s.body, s.citations.length);
+    } catch (e) {
+      errors.push(`${where}: ${(e as Error).message}`);
+    }
+  }
+  const messagesPath = join(logicDir, 'messages.json');
+  if (existsSync(messagesPath)) {
+    const where = rel(messagesPath);
+    const parsed = LogicMessagesSchema.safeParse(JSON.parse(readFileSync(messagesPath, 'utf8')));
+    if (!parsed.success) errors.push(...formatIssues(where, parsed.error));
+    else {
+      const ids = new Set(parsed.data.map((m) => m.id));
+      for (const id of MESSAGE_IDS)
+        if (!ids.has(id)) errors.push(`${where}: no text for message "${id}"`);
+      parsed.data.forEach((m, i) => {
+        if (!(MESSAGE_IDS as readonly string[]).includes(m.id))
+          errors.push(`${where}: "${m.id}" is not a message the lab can show`);
+        checkAnyCitations(where, `${i}.`, m.citations);
+        checkBody(`${where}: ${m.id}`, m.body, m.citations.length);
+      });
+    }
+  } else if (logicStarters) errors.push('logic/messages.json is missing');
+
   return {
     errors,
     counts: {
+      logicStarters,
       datasheets: registry.length,
       boards: boards.size,
       parts: parts.size,

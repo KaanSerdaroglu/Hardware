@@ -5,6 +5,7 @@ import { useSimLink } from '../../lib/sim/params';
 import { WatchButton } from '../sim/WatchButton';
 import { ASK_ENABLED } from '../../lib/features';
 import { loadSuggestions, toursForBlock } from '../../lib/tours';
+import { startersForBlock } from '../../lib/logic/related';
 import {
   accessLabel,
   addressesOf,
@@ -237,6 +238,13 @@ export function BlockPanel({
             </Link>
           </p>
         ))}
+      {startersForBlock(block.id).map((s) => (
+        <p key={s.id} className="take-tour">
+          <Link className="button-secondary" to={`/logic?module=${s.id}`}>
+            Build one in the logic lab: {s.title}
+          </Link>
+        </p>
+      ))}
 
       <button type="button" className="text-button" onClick={onClear}>
         Clear selection

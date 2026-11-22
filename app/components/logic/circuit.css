@@ -1,0 +1,101 @@
+/* DigitalJS's stylesheet sets the font of the whole page (body { font-family: verdana }); this
+   file loads after it, so the app's font comes back. */
+body {
+  font-family: var(--font);
+}
+
+/* DigitalJS draws with fixed colours as SVG attributes; these rules restyle it with the app's
+   tokens (CSS wins over presentation attributes). Shapes stay as DigitalJS draws them. */
+.logic-circuit-figure {
+  height: 100%;
+}
+.logic-circuit-paper {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: var(--space-3);
+}
+.logic-circuit-paper .joint-paper {
+  background: transparent !important;
+}
+.logic-circuit-paper svg text {
+  font-family: var(--font);
+  fill: var(--ink);
+}
+.logic-circuit-paper svg text.label,
+.logic-circuit-paper svg text.iolabel,
+.logic-circuit-paper svg text.bits,
+.logic-circuit-paper svg text.value {
+  font-family: var(--mono);
+}
+.logic-circuit-paper svg [stroke='black'],
+.logic-circuit-paper svg [stroke='#000'],
+.logic-circuit-paper svg [stroke='#4B4F6A'] {
+  stroke: var(--ink);
+}
+.logic-circuit-paper svg [fill='black'],
+.logic-circuit-paper svg [fill='#000'],
+.logic-circuit-paper svg [fill='#000000'] {
+  fill: var(--ink);
+}
+.logic-circuit-paper svg [fill='white'],
+.logic-circuit-paper svg [fill='#fff'],
+.logic-circuit-paper svg [fill='#ffffff'],
+.logic-circuit-paper .joint-element .body {
+  fill: var(--panel);
+}
+/* Signal levels: high stands out, low stays quiet, unknown is faint. */
+.logic-circuit-paper svg [stroke='#03c03c'] {
+  stroke: var(--logic-high);
+}
+.logic-circuit-paper svg [stroke='#fc7c68'] {
+  stroke: var(--logic-low);
+}
+.logic-circuit-paper svg [stroke='#779ecb'] {
+  stroke: var(--gold-ink);
+}
+.logic-circuit-paper svg [stroke='#999'] {
+  stroke: var(--logic-x);
+}
+.logic-circuit-paper svg path.connection {
+  stroke-width: 2;
+}
+.logic-circuit-paper svg path.connection[stroke='#03c03c'] {
+  stroke-width: 3;
+}
+/* JointJS's wide click targets along each wire. */
+.logic-circuit-paper svg [joint-selector='wrapper'] {
+  stroke: transparent;
+}
+/* Lamps and button faces when on. */
+.logic-circuit-paper svg [fill='#03c03c'] {
+  fill: var(--logic-high);
+}
+.logic-circuit-paper svg [fill='#fc7c68'] {
+  fill: var(--paper);
+}
+
+.logic-window {
+  max-width: 90vw;
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.logic-window::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+.logic-window-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.logic-window-bar h2 {
+  margin: 0;
+  font-size: var(--step-0);
+}

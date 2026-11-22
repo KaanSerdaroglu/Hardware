@@ -14,6 +14,17 @@
   --gold: #c08a12;
   --gold-ink: #7a5600;
   --gold-wash: #f3e6c4;
+  /* Logic lab: code, errors and signal levels. */
+  --code-keyword: #1f5c4f;
+  --code-number: #7a5600;
+  --code-string: #5b4a7a;
+  --error: #b4361f;
+  --error-wash: #f6e0d9;
+  --line-soft: rgb(23 32 29 / 5%);
+  --selection: #d6e2d9;
+  --logic-high: #1d7a4b;
+  --logic-low: #56605b;
+  --logic-x: #9aa39d;
 
   --font:
     'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
@@ -52,6 +63,16 @@
     --gold: #e0a82e;
     --gold-ink: #f0c25a;
     --gold-wash: #3a2f14;
+    --code-keyword: #7cc4b0;
+    --code-number: #f0c25a;
+    --code-string: #c3b3e6;
+    --error: #f08a70;
+    --error-wash: #3b1f18;
+    --line-soft: rgb(228 232 227 / 6%);
+    --selection: #2d3b34;
+    --logic-high: #5fd49a;
+    --logic-low: #9aa49e;
+    --logic-x: #5e6863;
     color-scheme: dark;
   }
 }
@@ -2212,4 +2233,386 @@ button.code-gutter:hover {
   .chip-bar {
     padding: var(--space-2) var(--space-4);
   }
+}
+
+/* Logic lab: modules and their explanation, the Verilog, the circuit with its strip. */
+
+.logic-lab {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.logic-side {
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: var(--space-4) 0 var(--space-6);
+}
+.logic-side h2 {
+  margin: 0 var(--space-4) var(--space-2);
+  font-size: var(--step-1);
+}
+.logic-module-list {
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+.logic-module-list a {
+  display: block;
+  padding: var(--space-2) var(--space-4);
+  color: var(--ink);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+.logic-module-list a:hover {
+  background: var(--line-soft);
+}
+.logic-module-list a[aria-current='page'] {
+  border-left-color: var(--gold);
+  background: var(--gold-wash);
+  font-weight: 600;
+}
+.logic-card {
+  padding: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.logic-card h2 {
+  margin: 0 0 var(--space-2);
+}
+.logic-card h3 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--step-0);
+}
+.logic-card p,
+.logic-messages p {
+  margin: 0 0 var(--space-3);
+}
+code.mono {
+  font-size: 0.92em;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--line-soft);
+}
+
+.logic-code {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+.logic-code-bar,
+.logic-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.logic-code-bar h2,
+.logic-stage-bar h2 {
+  margin: 0;
+  font-size: var(--step-0);
+}
+.logic-code-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.logic-status {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  min-height: 2.25rem;
+  font-size: var(--step--1);
+  border-bottom: 1px solid var(--line);
+}
+.logic-editor-host {
+  flex: 1;
+  min-height: 12rem;
+  overflow: hidden;
+}
+.logic-editor-host .cm-editor {
+  height: 100%;
+  font-size: var(--step--1);
+}
+
+.logic-stage {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.logic-clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.logic-circuit {
+  flex: 1;
+  min-height: 12rem;
+  overflow: auto;
+  background: var(--mat);
+}
+.logic-circuit-figure {
+  margin: 0;
+}
+.logic-circuit-empty {
+  padding: var(--space-5);
+}
+.logic-strip {
+  height: 260px;
+}
+.logic-strip-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2) var(--space-5) var(--space-3);
+}
+.logic-strip-body > .analyser {
+  padding: 0;
+  overflow: visible;
+}
+
+.logic-ports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-2) var(--space-6);
+}
+.logic-ports h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.logic-ports ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.logic-port {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.logic-port-name {
+  min-width: 4.5rem;
+}
+.logic-port-bin {
+  margin-left: auto;
+}
+.logic-switch {
+  min-width: 3rem;
+  padding: 2px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font-family: var(--mono);
+  cursor: pointer;
+}
+.logic-switch:hover {
+  border-color: var(--gold);
+}
+.logic-number {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.logic-x-note {
+  margin: 0 0 var(--space-1);
+  font-size: var(--step--1);
+}
+.logic-switch[aria-pressed='true'] {
+  background: var(--logic-high);
+  border-color: var(--logic-high);
+  color: var(--panel);
+}
+.logic-number {
+  width: 5rem;
+  font-family: var(--mono);
+}
+.logic-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.logic-lamp-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--logic-low);
+}
+.logic-lamp.on .logic-lamp-dot {
+  background: var(--logic-high);
+  border-color: var(--logic-high);
+}
+
+.logic-wave-row {
+  grid-template-columns: 6.5rem minmax(0, 1fr) 4rem;
+}
+.logic-waves .analyser-wave {
+  cursor: default;
+}
+.wave-x {
+  fill: none;
+  stroke: var(--logic-x);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+.wave-bus .wave-line {
+  fill: var(--gold-wash);
+}
+.wave-value {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--ink);
+  pointer-events: none;
+}
+.logic-wave-table table {
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+.logic-wave-table th,
+.logic-wave-table td {
+  padding: 2px var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.logic-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.logic-message {
+  padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+}
+.logic-message-error {
+  border-left-color: var(--error);
+}
+.logic-message-warning {
+  border-left-color: var(--gold);
+}
+.logic-message h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--step-0);
+}
+.logic-message-kind {
+  font-weight: 600;
+}
+.logic-message-error .logic-message-kind {
+  color: var(--error);
+}
+.logic-yosys {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  white-space: pre-wrap;
+  font-size: var(--step--1);
+  background: var(--paper);
+  border-radius: 4px;
+}
+
+@media (max-width: 1100px) {
+  .logic-lab {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .logic-side {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-height: 40vh;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 720px) {
+  .logic-lab {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .logic-code {
+    border-right: 0;
+  }
+  .logic-editor-host {
+    flex: none;
+    height: 50vh;
+  }
+  .logic-circuit {
+    flex: none;
+    height: 50vh;
+  }
+  .logic-strip {
+    height: auto;
+    max-height: 60vh;
+  }
+  /* Phone order, as in the microcontroller lab: the work first, the list after it. */
+  .logic-code,
+  .logic-stage,
+  .logic-side {
+    flex: none;
+  }
+  .logic-code {
+    order: 1;
+  }
+  .logic-stage {
+    order: 2;
+  }
+  .logic-side {
+    order: 3;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* Licences */
+
+.licences-page h2 {
+  margin-top: var(--space-6);
+}
+.licence-content li {
+  margin-bottom: var(--space-2);
+}
+.licence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.licence-list li {
+  border-bottom: 1px solid var(--line);
+}
+.licence-list summary {
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+.licence-text {
+  max-height: 20rem;
+  overflow: auto;
+  padding: var(--space-3);
+  white-space: pre-wrap;
+  font-size: var(--step--1);
+  background: var(--panel);
+  border-radius: 4px;
+}
+.home-footer {
+  margin-top: var(--space-7);
+  font-size: var(--step--1);
 }

@@ -6,5 +6,13 @@
     "url": "https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/",
     "local": "tools/.cache/arduino/data/packages/arduino/hardware/avr/1.8.8/",
     "license": "LGPL-2.1-or-later (the core files cited here); see the repository"
+  },
+  {
+    "id": "yosys-manual",
+    "title": "Yosys manual",
+    "version": "0.70",
+    "url": "https://github.com/YosysHQ/yosys/blob/v0.70/docs/source/",
+    "local": "tools/sources/yosys-docs/v0.70/",
+    "license": "ISC; see tools/sources/yosys-docs/COPYING"
   }
 ]

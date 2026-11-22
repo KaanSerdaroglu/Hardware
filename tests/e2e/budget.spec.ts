@@ -10,6 +10,8 @@ const BUDGET_KB: Record<string, number> = {
   '/': 250,
   '/mcu/chip/atmega328p': 300,
   '/mcu': 650,
+  // Yosys (about 16 MB) loads in its worker after the page, so it is not counted here.
+  '/logic?module=counter': 650,
 };
 
 for (const [path, kb] of Object.entries(BUDGET_KB)) {
@@ -22,7 +24,7 @@ for (const [path, kb] of Object.entries(BUDGET_KB)) {
       bytes += e.encodedDataLength;
     });
     await page.goto(`/#${path}`, { waitUntil: 'load' });
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(path.startsWith('/logic') ? 8000 : 3000);
     expect(Math.round(bytes / 1024), `${path} transferred`).toBeLessThanOrEqual(kb);
   });
 }

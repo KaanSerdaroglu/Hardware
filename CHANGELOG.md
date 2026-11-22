@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (release 2: the logic lab)
+
+- **Logic lab core** (phase 8): write Verilog in an editor, build it with Yosys running in the
+  browser, and try the circuit DigitalJS draws from it, with switches, number boxes, a clock and
+  waveforms. Five starter modules (gates, multiplexer, adder, counter, traffic light) and your own
+  module; plain-English messages for common mistakes, with the line marked and Yosys's own words.
+  Explanations cite the Yosys manual 0.70 and the ATmega328P datasheet.
+- **Licences page** listing the content sources and every package in the app, with its licence.
+
 ## 1.0.0 (release 1: the microcontroller lab)
 
 The complete microcontroller lab: a 3D Arduino Uno, the ATmega328P inside it, and real code

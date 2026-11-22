@@ -2,8 +2,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { parse } from 'yaml';
+import { licences } from './tools/vite/licences.ts';
 
 /**
  * Cards are Markdown with YAML front matter. Imported with "?card", a card arrives already split
@@ -30,8 +32,29 @@ function cards(): Plugin {
 // Docker can forward them; the ports are published to the Mac's 127.0.0.1 only.
 const inContainer = process.env.DEVCONTAINER === 'true';
 
+/** A stub's absolute path: the dev server's dependency pre-bundler needs real file paths. */
+const stub = (file: string) =>
+  fileURLToPath(new URL(`./app/lib/logic/stubs/${file}`, import.meta.url));
+
+// Lists the npm packages that ship, with their licence texts, for the licences page.
+const shipped = licences();
+
 export default defineConfig({
-  plugins: [react(), cards()],
+  plugins: [react(), cards(), shipped.page],
+  resolve: {
+    alias: [
+      // See app/lib/logic/stubs/: DigitalJS imports these, the logic lab does not use them.
+      { find: /^elkjs\/lib\/elk\.bundled\.js$/, replacement: stub('elk.ts') },
+      {
+        find: /^jquery-ui\/themes\/base\/all\.css$/,
+        replacement: stub('empty.css'),
+      },
+      {
+        find: /^jquery-ui\/ui\/widgets\/dialog\.js$/,
+        replacement: stub('empty.ts'),
+      },
+    ],
+  },
   server: { host: inContainer || undefined },
   preview: { host: inContainer || undefined },
   build: {
@@ -42,11 +65,17 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
+    plugins: () => [shipped.worker],
   },
+  // Yosys finds its WebAssembly next to its own module (new URL(…, import.meta.url)), which
+  // pre-bundling would break.
+  optimizeDeps: { exclude: ['@yowasp/yosys'] },
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
     css: false,
+    // DigitalJS's Node entry imports JointJS (CommonJS) by name; bundling both lets that work.
+    server: { deps: { inline: ['digitaljs', '@joint/core'] } },
   },
 });
