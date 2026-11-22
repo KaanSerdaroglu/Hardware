@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased (release 3)
+## 3.0.0 (release 3: compile, a second board, an FPGA)
+
+Compile your own sketches in the browser, explore a second board, and put your logic-lab modules
+on a real FPGA's fabric. Everything works offline after one visit, and the app can be installed.
 
 - **Compile in the browser** (phase 10): edit a demo or write your own sketch in the Code tab,
   then Compile and run. It is compiled on your computer by the same avr-gcc 7.3.0 the demos are
@@ -16,6 +19,11 @@
   Temperature, PIO blink) run on a simulated RP2040 (rp2040js) with Raspberry Pi's boot ROM, line
   by line, with the blocks lighting up. A "Blink to PIO" tour. What the simulation leaves out is
   listed in `docs/simulation-differences.md`.
+- **On an FPGA** (phase 11b): a new tab in the logic lab places and routes the built module on an
+  iCE40 HX1K (TQ144, as on Lattice's iCEstick) with Yosys and nextpnr, and draws it on the chip's
+  fabric with nextpnr-viewer: the logic cells and I/O it uses, its maximum clock speed, and the
+  package pin of every port. nextpnr and the HX1K's chip database (about 12 MB) load on first use.
+- **Installable:** a web app manifest and icons, so browsers offer to install it.
 - **Works offline** after one visit, including the compiler once it has been used.
 - **Licences page** lists the compiler's parts with their licences and where their source is.
 

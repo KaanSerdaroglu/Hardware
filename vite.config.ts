@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { parse } from 'yaml';
+import { fpga } from './tools/vite/fpga.ts';
 import { licences } from './tools/vite/licences.ts';
 
 /**
@@ -40,7 +41,7 @@ const stub = (file: string) =>
 const shipped = licences();
 
 export default defineConfig({
-  plugins: [react(), cards(), shipped.page],
+  plugins: [react(), cards(), shipped.page, fpga()],
   resolve: {
     alias: [
       // See app/lib/logic/stubs/: DigitalJS imports these, the logic lab does not use them.
@@ -65,11 +66,11 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
-    plugins: () => [shipped.worker],
+    plugins: () => [shipped.worker, fpga()],
   },
-  // Yosys finds its WebAssembly next to its own module (new URL(…, import.meta.url)), which
-  // pre-bundling would break.
-  optimizeDeps: { exclude: ['@yowasp/yosys'] },
+  // Yosys, nextpnr and nextpnr-viewer find their WebAssembly next to their own modules
+  // (new URL(…, import.meta.url)), which pre-bundling would break.
+  optimizeDeps: { exclude: ['@yowasp/yosys', '@yowasp/nextpnr-ice40', 'nextpnr-viewer'] },
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.{ts,tsx}'],

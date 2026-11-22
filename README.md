@@ -35,6 +35,7 @@ npm run dev          # start the dev server at http://localhost:5173
 that sees only this folder, with outbound network limited to Anthropic, npm and GitHub. See
 [docs/devcontainer.md](docs/devcontainer.md). Project rules for Claude are in `CLAUDE.md`, and the
 current state of the work is in [docs/HANDOFF.md](docs/HANDOFF.md).
+What the project supports, how each part works and what was left out: [docs/PROJECT.md](docs/PROJECT.md).
 
 ## Project layout
 

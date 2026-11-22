@@ -4,8 +4,9 @@ A free, browser-based learning tool: a 3D Arduino Uno whose parts and pins you c
 ATmega328P's internal blocks working live while real code runs, and later a Verilog logic lab.
 Personal, open-source project. Project brief: https://claude.ai/artifact/CHmqcPbhHWEkQkzE4vbg9j
 
-**Read `docs/HANDOFF.md` first.** It has the current phase, decisions, pending approvals and
-everything a new session needs to continue the work.
+**Read `docs/PROJECT.md` first**: what the project supports, how each part is built, what was
+left out, and how to make common changes. **Every change updates it in the same commit.**
+`docs/HANDOFF.md` has the history of each phase and its decisions.
 
 ## Working rules (from the project owner, always apply)
 
@@ -40,6 +41,8 @@ npm run build:compiler-sysroot # headers, libraries and precompiled core for the
 npm run setup:pico     # pinned Arm toolchain, CMake, pico-sdk, boot ROM source and STEP model (tools/pico/)
 npm run build:pico-sketches # Pico boot ROM + demos → public/sketches/pico/ (-- --check compares)
 npm run build:pico-board    # Pico 3D board from Raspberry Pi's STEP model (-- --check compares)
+npm run build:fpga-pins     # iCE40 HX1K TQ144 pin table for the FPGA view, from nextpnr (-- --check compares)
+npm run build:icons         # the installable app's icons, drawn from public/favicon.svg
 npm run extract:datasheets  # page text of the datasheets → tools/.cache (lets check:content verify quotes)
 npm run ask:evaluate   # Ask (Python, tools/ask/): compare the downloaded models on the 40 test questions
 npm run ask:build -- --model <id> --reranker <id|none>   # write the search index to public/ask/

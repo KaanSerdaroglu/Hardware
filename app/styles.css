@@ -2427,6 +2427,10 @@ code.mono {
 .logic-strip {
   height: 260px;
 }
+/* The FPGA view needs room for the chip's fabric. */
+.logic-strip.tall {
+  height: min(70vh, 620px);
+}
 .logic-strip-body {
   flex: 1;
   min-height: 0;
@@ -2779,4 +2783,66 @@ code.mono {
   text-decoration: underline;
   text-decoration-color: var(--gold);
   text-underline-offset: 4px;
+}
+
+/* Logic lab: the module on an FPGA */
+
+.fpga-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--step--1);
+}
+.fpga-panel .code-bar {
+  margin-bottom: 0;
+}
+.fpga-status.fail {
+  color: var(--error);
+}
+.fpga-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.fpga-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0 var(--space-5);
+  align-items: start;
+}
+.fpga-fabric {
+  height: min(48vh, 26rem);
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--paper);
+}
+/* nextpnr-viewer always adds a sidebar listing every wire; the tables beside it say what matters. */
+.fpga-fabric > div:last-child {
+  display: none !important;
+}
+.fpga-facts p {
+  margin: 0 0 var(--space-3);
+}
+.fpga-table {
+  width: 100%;
+  margin-bottom: var(--space-3);
+  border-collapse: collapse;
+}
+.fpga-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: var(--space-1);
+}
+.fpga-table th,
+.fpga-table td {
+  padding: 2px var(--space-2) 2px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+  vertical-align: top;
+}
+.fpga-table td {
+  text-align: right;
 }

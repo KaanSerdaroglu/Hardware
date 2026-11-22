@@ -1,6 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
+
+/** Bytes received from now on by every page and worker of the context (response bodies). */
+function countWorkerBytes(context: BrowserContext) {
+  let total = 0;
+  context.on('requestfinished', (r) => {
+    void r.sizes().then((s) => {
+      // Some worker requests are reported twice, the second time with a small negative size.
+      total += Math.max(0, s.responseBodySize);
+    });
+  });
+  return () => total;
+}
 
 /**
  * Loading budget for release 1: what each page transfers (compressed, fonts included) once it has
@@ -46,17 +58,35 @@ test(`the compiler transfers at most ${COMPILER_KB} KB on the first compile`, as
   await expect(page.locator('.run-status')).toContainText('ms', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Network.enable');
-  let bytes = 0;
-  cdp.on('Network.loadingFinished', (e) => {
-    bytes += e.encodedDataLength;
-  });
+  const bytes = countWorkerBytes(context);
   await page.getByRole('button', { name: 'Compile and run' }).click();
   await expect(page.getByRole('list', { name: 'Source of My sketch' })).toBeVisible({
     timeout: 120_000,
   });
-  expect(Math.round(bytes / 1024), 'compiler transferred').toBeLessThanOrEqual(COMPILER_KB);
+  expect(Math.round(bytes() / 1024), 'compiler transferred').toBeLessThanOrEqual(COMPILER_KB);
+});
+
+// nextpnr, the HX1K's chip database and the viewer load on the first placement: about 12 MB.
+const FPGA_KB = 13 * 1024;
+
+test(`the FPGA tools transfer at most ${FPGA_KB} KB on the first placement`, async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(180_000);
+  await page.goto('/#/logic?module=counter');
+  await expect(page.locator('.logic-circuit-paper')).toHaveAttribute('data-ready', 'true', {
+    timeout: 60_000,
+  });
+  // The tools download in workers, which the page's own network session doesn't see.
+  const bytes = countWorkerBytes(context);
+  await page.getByRole('button', { name: 'On an FPGA' }).click();
+  await page.getByRole('button', { name: 'Place on the FPGA' }).click();
+  await expect(page.locator('.fpga-status')).toContainText('Placed and routed', {
+    timeout: 120_000,
+  });
+  await page.waitForTimeout(2000);
+  expect(Math.round(bytes() / 1024), 'FPGA tools transferred').toBeLessThanOrEqual(FPGA_KB);
 });
 
 test('each demo program is at most 10 KB of flash', () => {

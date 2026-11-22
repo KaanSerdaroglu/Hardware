@@ -1,0 +1,719 @@
+# Hardware Explorer: the project in detail
+
+The single reference for anyone (or any AI agent) working on this repository: what the app does,
+how each part is built, which technologies it uses and why, what was deliberately left out, and
+where to change things.
+
+> **Keep this file current.** Every change that adds, removes or changes a feature, a technology,
+> a build step, a content rule or a known limitation updates this file in the same commit. If you
+> are an agent: read this file first, and edit the matching section before you finish a task.
+> `docs/simulation-differences.md` is its companion for anything where a simulation differs from
+> real hardware.
+
+State as of **22 Nov 2026**: all twelve planned phases are done except Ask (phase 3), which is
+paused. Releases: 1 (microcontroller lab), 2 (logic lab), 3 (compiler, Raspberry Pi Pico, FPGA
+view, installable). Tags are created by the owner. The original project brief is
+<https://claude.ai/artifact/CHmqcPbhHWEkQkzE4vbg9j>; the history of every phase, with its
+decisions, is in `docs/HANDOFF.md`.
+
+---
+
+## Contents
+
+1. [What the app is](#1-what-the-app-is)
+2. [Working rules](#2-working-rules)
+3. [Repository map](#3-repository-map)
+4. [Technologies](#4-technologies)
+5. [App architecture](#5-app-architecture)
+6. [Content and citations](#6-content-and-citations)
+7. [The microcontroller lab](#7-the-microcontroller-lab)
+8. [Simulation](#8-simulation)
+9. [Demo programs and their builds](#9-demo-programs-and-their-builds)
+10. [The in-browser compiler](#10-the-in-browser-compiler)
+11. [Guided tours](#11-guided-tours)
+12. [The logic lab](#12-the-logic-lab)
+13. [The FPGA view](#13-the-fpga-view)
+14. [Ask (paused)](#14-ask-paused)
+15. [Offline use and installing](#15-offline-use-and-installing)
+16. [Licences page](#16-licences-page)
+17. [Design system and accessibility](#17-design-system-and-accessibility)
+18. [Generated files and reproducibility](#18-generated-files-and-reproducibility)
+19. [Testing](#19-testing)
+20. [CI and deployment](#20-ci-and-deployment)
+21. [Development environment](#21-development-environment)
+22. [Left out, limitations and ideas](#22-left-out-limitations-and-ideas)
+23. [Open items for the owner](#23-open-items-for-the-owner)
+24. [How to make common changes](#24-how-to-make-common-changes)
+
+---
+
+## 1. What the app is
+
+A free, open-source, browser-only learning tool about how hardware works on the inside. There is
+no server: everything (3D board, simulators, compiler, synthesis, place and route) runs in the
+learner's browser, from a static site.
+
+| Area                                   | Route                                          | What the learner does                                                                                                                                                                                                                                                                |
+| -------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Home                                   | `#/`                                           | Picks a board or the logic lab.                                                                                                                                                                                                                                                      |
+| Microcontroller lab, Arduino Uno       | `#/mcu`                                        | Clicks parts and individual pins of a 3D Arduino Uno Rev3, reads cited cards, runs demos or their own program on a simulated ATmega328P, steps through code line by line, watches pins and registers, uses a serial monitor and logic analyser, edits and compiles their own sketch. |
+| Chip explorer, ATmega328P              | `#/mcu/chip/atmega328p`                        | Opens the chip: blocks, every register bit, pins, live state while code runs, two reading levels.                                                                                                                                                                                    |
+| Microcontroller lab, Raspberry Pi Pico | `#/pico`                                       | The same for a Raspberry Pi Pico (RP2040), with five precompiled demos.                                                                                                                                                                                                              |
+| Chip explorer, RP2040                  | `#/pico/chip/rp2040`                           | The RP2040's blocks, the registers the demos use, its 56 pins.                                                                                                                                                                                                                       |
+| Guided tours                           | `#/tours`, `?tour=<id>&step=<n>` on a lab page | Step-by-step tours that drive the labs (five tours).                                                                                                                                                                                                                                 |
+| Logic lab                              | `#/logic?module=<id>`, `#/logic?lesson=<id>`   | Writes Verilog, sees the circuit Yosys makes, clocks it, reads waveforms, rebuilds chip peripherals in lessons, places a module on an iCE40 FPGA.                                                                                                                                    |
+| Ask                                    | `#/ask`                                        | Paused and hidden (see section 14).                                                                                                                                                                                                                                                  |
+| Licences                               | `#/licences`                                   | Every package and content source in the build, with licence texts.                                                                                                                                                                                                                   |
+
+Audience: curious learners, hobbyists and students. Every explanation is tied to the page of a
+datasheet (or a schematic or source file) it came from.
+
+---
+
+## 2. Working rules
+
+These come from the owner and are in `CLAUDE.md`; they still apply now that several people work
+on the project.
+
+- **Never commit or push** on the owner's behalf unless the team's process says otherwise; the owner
+  tests and commits.
+- **Before downloading anything** (npm/pip packages, datasheets, files, images), list every item
+  and its source and get approval. Official sources only (manufacturers, Arduino, Raspberry Pi, a
+  project's own maintainers). No third-party mirrors.
+- **Before adding a dependency**: official publisher and repository, no install-time scripts unless
+  explained, `npm audit` and `npm audit signatures` clean, read the full source of small packages.
+  Prefer a small helper over a package. Pin exact versions (`--save-exact`).
+- **Every explanation shown to learners cites a source page**; `npm run check:content` enforces
+  it. Board facts cite the board maker's schematic or pinout.
+- **Design**: follow the design system (section 17). Quiet and distinctive; no generic SaaS-card
+  look, no all-caps labels, no decorative motion.
+- **Simulation differences** from real hardware are recorded in `docs/simulation-differences.md`.
+- Phases were built one at a time with a grilling session (clarifying questions) before each; that
+  process is how decisions in `docs/HANDOFF.md` were made.
+
+---
+
+## 3. Repository map
+
+```text
+app/                 the React + TypeScript single-page app
+  main.tsx           entry; registers the service worker in production builds
+  App.tsx            routes (lazy-loaded pages)
+  styles.css         all app styles (design tokens on :root, dark set by media query)
+  routes/            pages: Home, McuLab (Uno and Pico), Chip, Tours, LogicLab, Ask, Licences, NotFound
+  components/
+    board/           2D board drawing; three/ = the 3D scene (React Three Fiber)
+    mcu/             lab layout pieces: viewport, parts list, part and pin cards, card body
+    chip/            chip explorer: block diagram, pinout, block/register/pin panels
+    sim/             run bar, strip (serial, code, events, logic analyser), sketch editor, parts tray
+    tour/            tour provider (drives the app), tour panel, welcome card
+    logic/           circuit view (DigitalJS), strip, waveforms, lessons, compare view, FPGA panel
+    datasheet/       PDF.js viewer dialog
+    ask/             Ask settings (paused feature)
+    CodeEditor.tsx   CodeMirror 6 editor shared by the logic lab (Verilog) and Code tab (C++)
+  lib/
+    board.ts         board model built from board.json + parts.json
+    lab.ts           the lab kit: one description per board (Uno, Pico) that the shared UI reads
+    chips.ts, chipPins.ts, partCards.ts, pinCards.ts, sketches.ts, tours.ts, datasheets.ts,
+    citations.ts, quoteMatch.ts, frontmatter.ts, features.ts
+    sim/             Uno simulator (avr8js), engine, worker, session, tracer, protocol
+    pico/            Pico simulator (rp2040js), worker, board model, demos, tracer profile
+    compile/         in-browser avr-gcc: worker, toolchain runner, ELF/DWARF readers, .ino → C++
+    logic/           Yosys worker and client, DigitalJS driver, diagnostics, lessons
+    fpga/            iCE40 flow, nextpnr worker and client, HX1K TQ144 pin table
+    ask/             Ask search and answer providers (paused)
+  schemas/           zod schemas for every content type
+content/             teaching content, validated by check:content (CC BY-SA 4.0)
+  boards/<board>/    board.json (generated geometry) + parts.json (hand-written grouping)
+  parts/<board>/     part cards (Markdown + YAML front matter)
+  pins/<board>/      pin cards
+  chips/             chip models (atmega328p.json, rp2040.json)
+  datasheets/        registry.json: every cited document, licence, hash
+  sketches/          Uno demos (.ino + meta.json) and their build manifest
+  pico/sketches/     Pico demos (.c/.pio + meta.json) and their build manifest
+  lessons/           guided tours (JSON)
+  logic/             starters, messages, build-the-peripheral lessons
+  code-sources.json  citable source trees (Arduino AVR core 1.8.8, Yosys manual 0.70)
+  ask/               Ask's 40 test questions
+public/              static files served as-is
+  sketches/          compiled Uno demos (.hex); pico/ = Pico demos, boot ROM and its licence
+  compiler/          avr-gcc as WebAssembly, sysroot, manifest, licences
+  datasheets/        hosted (redistributable) PDFs
+  models/            Pico 3D model (glb); Ask models (gitignored)
+  icons/, manifest.webmanifest, sw.js, favicon.svg
+tools/               offline pipelines (Node/TypeScript, Bash, Python for Ask)
+  vite/              Vite plugins: licences collection, FPGA trimming
+  compiler/          build.sh: GCC + binutils → WebAssembly
+  pico/              setup-pico.sh, boot ROM patch and stub, README
+  sketches/          setup-arduino.sh
+  sources/           committed source material (Arduino CAD, Yosys docs) and SOURCE.md notes
+  ask/               Python: chunking, embedding, index, evaluation
+  lib/               validate-content.ts (the content checker), datasheet-text.ts
+tests/
+  unit/              Vitest (jsdom by default; Node for compiler/simulator tests)
+  e2e/               Playwright (Chromium) incl. axe accessibility and size budgets
+  fixtures/          small content trees for checker tests
+docs/                this file, HANDOFF, SESSION-TRANSFER, simulation-differences, ask, devcontainer,
+                     release-notes/
+.devcontainer/       Docker image, firewall allowlist; scripts/devcontainer.sh drives it
+.github/workflows/   ci.yml, compiler.yml, deploy.yml
+```
+
+---
+
+## 4. Technologies
+
+### In the browser
+
+| Technology                                                                   | Version         | Used for                                                                          |
+| ---------------------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------- |
+| React                                                                        | 19              | UI; state kept in the URL where it should survive a reload or link                |
+| React Router (HashRouter)                                                    | 8               | routes that work on GitHub Pages without rewrites                                 |
+| TypeScript                                                                   | 6               | everything, strict                                                                |
+| Vite (Rolldown)                                                              | 8               | dev server and build; module workers                                              |
+| zod                                                                          | 4               | content schemas (checked at build time by the checker, not parsed in the browser) |
+| three.js + React Three Fiber + drei                                          | 0.187 / 9 / 10  | 3D boards (camera controls, environment, grid, text)                              |
+| avr8js                                                                       | 0.21.1          | ATmega328P simulator (CPU and peripherals)                                        |
+| rp2040js                                                                     | 1.4.2           | RP2040 simulator (CPU and peripherals)                                            |
+| @wokwi/elements (+ lit)                                                      | 1.9.2           | LED, pushbutton and potentiometer in the parts tray                               |
+| pdfjs-dist                                                                   | 6.5             | datasheet viewer; offline page-text extraction for quote checks                   |
+| CodeMirror 6                                                                 | 6.x             | Verilog and C++ editors (legacy modes for highlighting)                           |
+| @yowasp/yosys                                                                | 0.70.1258       | Verilog synthesis, WebAssembly in a worker                                        |
+| digitaljs + yosys2digitaljs                                                  | 0.14.2 / 0.10.3 | interactive circuit drawing and simulation                                        |
+| @yowasp/nextpnr-ice40                                                        | 0.12.0-dev.870  | FPGA place and route (iCE40 HX1K), WebAssembly in a worker                        |
+| nextpnr-viewer                                                               | 0.9.5           | drawing the placed design on the FPGA fabric                                      |
+| avr-gcc 7.3.0 + binutils 2.26                                                | built by us     | the in-browser compiler (WebAssembly, Emscripten 6.0.13)                          |
+| Atkinson Hyperlegible Next / Mono                                            | fontsource 5    | typefaces                                                                         |
+| onnxruntime-web, @huggingface/tokenizers, @mlc-ai/web-llm, @anthropic-ai/sdk | pinned          | Ask (paused)                                                                      |
+
+### Offline tooling
+
+| Technology                                                                  | Used for                                                   |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| tsx scripts (`tools/*.ts`)                                                  | content checker, board/sketch/compiler/Pico/FPGA builds    |
+| arduino-cli 1.5.1 + `arduino:avr@1.8.8` (avr-gcc 7.3.0-atmel3.6.1-arduino7) | building the Uno demos and the compiler's precompiled core |
+| Emscripten (emsdk 6.0.13)                                                   | building avr-gcc and binutils to WebAssembly               |
+| Arm GNU Toolchain 15.2.Rel1, CMake 4.5.1, pico-sdk 2.3.1                    | building the Pico demos and boot ROM                       |
+| occt-import-js 0.0.23 (dev only)                                            | converting Raspberry Pi's STEP model to glTF               |
+| fast-xml-parser (dev)                                                       | reading Arduino's Eagle board file                         |
+| Python 3.11 + onnxruntime, tokenizers, numpy                                | Ask's index pipeline (paused)                              |
+
+### Testing and quality
+
+Vitest 5 (+ Testing Library, jsdom), Playwright 1.65 (Chromium only), @axe-core/playwright 4.13,
+ESLint 10 (typescript-eslint, react-hooks, react-refresh), Prettier 3.
+
+---
+
+## 5. App architecture
+
+### Pages and loading
+
+- `app/App.tsx` lazy-loads every page except Home and Tours. Heavy parts load later still: the 3D
+  scene with the board view, PDF.js with the first opened source, DigitalJS with the first
+  circuit, CodeMirror with the editor, the compiler on first compile, nextpnr on first placement,
+  nextpnr-viewer with the FPGA tab.
+- `app/components/Layout.tsx`: header (Microcontroller lab, Logic lab, Tours), skip link, footer.
+  `SimProvider` and `TourProvider` wrap the routes.
+- **State in the URL**: selected part/pin (`?part=`, `?pin=REFDES.PAD`), chip selection
+  (`?block=`, `?register=`, `?pin=<package number>`, `?view=pinout`), running demo
+  (`?sketch=`), tour (`?tour=`, `?step=`), logic module (`?module=`, `?lesson=`).
+  `app/lib/sim/params.ts` (`keepSim`, `useSimLink`) keeps the demo and tour across navigation.
+- **Browser storage** (localStorage, every access wrapped; the app works without it):
+  `hardware-explorer:welcomed`, `:tour-suggestions`, `:reading-level`, `:board-view`,
+  `:my-sketch`, `:logic:<module id>`, `:lesson:<lesson id>`, and Ask's settings.
+
+### The lab kit (`app/lib/lab.ts`)
+
+The Uno and the Pico share every lab component. A `Lab` object per board says what differs: its
+route base (`/mcu`, `/pico`), board model, chip id, demo list, how demos start (watched pins,
+analog voltages), chip pin ↔ header pin and label maps, whether it can compile in the browser
+(Uno only), whether it traces interrupt events (Uno only), serial speed (9600 / 115200) and file
+types for "your own program". `useLab()` picks it from the route; `labOfBoard()` from a tour's
+board.
+
+### Workers
+
+| Worker               | File                                    | Runs                                       |
+| -------------------- | --------------------------------------- | ------------------------------------------ |
+| Uno simulator        | `app/lib/sim/worker.ts`                 | `Engine` + `Uno` (avr8js)                  |
+| Pico simulator       | `app/lib/pico/worker.ts`                | `Engine` + `Pico` (rp2040js)               |
+| Compiler             | `app/lib/compile/compiler.worker.ts`    | cc1plus, as, ld (WebAssembly)              |
+| Yosys                | `app/lib/logic/yosys.worker.ts`         | synthesis for DigitalJS, and `synth_ice40` |
+| nextpnr              | `app/lib/fpga/fpga.worker.ts`           | place and route for the HX1K               |
+| Ask's local model    | `app/lib/ask/providers/local.worker.ts` | WebLLM (paused)                            |
+| nextpnr-viewer's own | inside the package                      | renders the fabric on an OffscreenCanvas   |
+
+### Vite configuration (`vite.config.ts`)
+
+- `cards()` plugin: content cards are imported with `?card`, split into data and body at build
+  time, so the YAML parser never ships.
+- `licences()` plugin (`tools/vite/licences.ts`): records every npm package whose code is in the
+  build (page and workers) with its licence files into `third-party-licences.json`.
+- `fpga()` plugin (`tools/vite/fpga.ts`, `enforce: 'pre'`): trims nextpnr to the HX1K and fixes
+  nextpnr-viewer for minification (section 13).
+- Aliases: DigitalJS's elkjs and jQuery UI dialog/theme are replaced by stubs
+  (`app/lib/logic/stubs/`).
+- `optimizeDeps.exclude`: `@yowasp/yosys`, `@yowasp/nextpnr-ice40`, `nextpnr-viewer` (they find their
+  WebAssembly next to their own modules, which pre-bundling breaks).
+- In the dev container, servers listen beyond the container's loopback; ports are published to the
+  Mac's 127.0.0.1 only.
+
+---
+
+## 6. Content and citations
+
+All teaching text lives in `content/` (CC BY-SA 4.0) and is validated by `npm run check:content`
+(`tools/check-content.ts` → `tools/lib/validate-content.ts`), which also runs in `npm run check`
+and CI.
+
+### Documents (`content/datasheets/registry.json`)
+
+| id                            | Document                                                  | Licence handling              |
+| ----------------------------- | --------------------------------------------------------- | ----------------------------- |
+| `arduino-uno-rev3-schematic`  | Arduino Uno Rev3 schematic                                | hosted (CC BY-SA)             |
+| `arduino-uno-rev3-pinout`     | Arduino Uno Rev3 full pinout                              | hosted (CC BY-SA)             |
+| `atmega328p`                  | Microchip ATmega48A…328P datasheet DS40002061B, 653 pages | link-only                     |
+| `raspberry-pi-pico`           | Raspberry Pi Pico datasheet                               | link-only (CC BY-ND, 18 MB)   |
+| `rp2040`                      | RP2040 datasheet, 615 pages                               | link-only (CC BY-ND, 7 MB)    |
+| `raspberry-pi-pico-pinout`    | Pico pinout drawing                                       | link-only (no licence stated) |
+| `raspberry-pi-pico-schematic` | Pico schematic from the open design files                 | hosted                        |
+
+Each entry has a SHA-256, page count and (where printed) revision. Link-only PDFs are kept locally
+in `tools/sources/datasheets/` (gitignored; `SOURCE.md` says where to get them) so their text can be
+extracted. Code sources (`content/code-sources.json`) are the Arduino AVR core 1.8.8 and the Yosys
+manual 0.70 (`tools/sources/yosys-docs/`), cited by file and line range.
+
+### What the checker enforces
+
+- Every content file matches its zod schema (`app/schemas/`).
+- Every paragraph of a card, block text, tour step, lesson step or message has a `[n]` marker, and
+  every citation is used.
+- With `npm run extract:datasheets` run (text cached in `tools/.cache/datasheets/`), every quote is
+  found on its cited page (letters and digits only, so line breaks and punctuation don't matter;
+  `app/lib/quoteMatch.ts`), and page numbers exist. Code quotes are checked against the source tree.
+- Chip registers: 8-bit (AVR) bit tables are compared with the datasheet's bit table, and 32-bit
+  (RP2040) registers with the RP2040's "Bits / Description / Type / Reset" table: same bit ranges,
+  names, access and reset values (`checkBitTable`, `checkWideBitTable`).
+- Every bit of every register is explained exactly once; blocks and registers point at each other.
+- Part cards match their group in `parts.json`; every header pin of a board has exactly one pin
+  card; a part card with `chip:` has its pins compared with the board's CAD pin names.
+- Demos: meta matches the source, the source matches the build manifest's hash, the `.hex` exists.
+- Tours: parts, pins, blocks, registers, sketches and line numbers exist for the tour's board, and
+  run-to-line targets are lines the chip stops on.
+- Logic: every starter, lesson and message id is complete and cited.
+
+### Card format
+
+Markdown with YAML front matter (`id`, `board`, `name`, `refdes` or `pins`, `summary`, `status`,
+`citations`), body paragraphs ending in `[n]`. `status` is `draft` until the owner reviews it and
+sets `checked`. **Nearly everything is still `draft`.**
+
+---
+
+## 7. The microcontroller lab
+
+`app/routes/McuLabPage.tsx` serves both boards. Layout: parts list (with a board switch) |
+run bar + 3D board + strip | card panel (part, pin, tour or welcome).
+
+### Boards
+
+|                 | Arduino Uno Rev3                                                                                                     | Raspberry Pi Pico Rev3                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Geometry source | Arduino's Eagle CAD (`tools/sources/arduino-uno-rev3e/`, CC BY-SA) → `npm run build:board`                           | Raspberry Pi's STEP model + schematic (open design files) → `npm run build:pico-board`                          |
+| Drawn as        | procedural: PCB from outline, traces, vias, silkscreen (`PcbBase.tsx`); parts from package builders (`packages.tsx`) | the maker's own meshes: `public/models/raspberry-pi-pico.glb`, one node per refdes + `BOARD` (`ModelParts.tsx`) |
+| Parts           | 51 parts in 36 groups                                                                                                | 13 groups (the model's larger parts; small passives aren't in it)                                               |
+| Pins            | 48 header pins (power, digital, analog, ICSP×2, …), 30 pin cards                                                     | 40 pins (J0) + 3 debug pins (J2), 36 pin cards                                                                  |
+| Nets            | full, from the CAD file                                                                                              | only those the schematic/datasheet text states (GPIO→RP2040 pad, RUN, SWD, VBUS, 3V3_EN, GND)                   |
+| Live LEDs       | L, TX, RX, ON                                                                                                        | the LED on GP25 (`parts.json` → `leds`)                                                                         |
+
+- `app/lib/board.ts` builds a `BoardModel` (groups, pins, nets, connections). Clicking a part
+  selects its group; clicking the chip again opens the chip explorer. Pin cards show what a pin is
+  wired to; supply rails are summarised.
+- `BoardScene.tsx`: camera framing per selection, angled/top views, reduced-motion aware, a 2D
+  `BoardDrawing` fallback without WebGL, test hooks (`window.__hardwareExplorer`).
+- Live view: header pin marks (gold high, grey low, ring for PWM) and LED glow, read every frame
+  without React re-renders (`live.tsx`, `useBoardLive`).
+
+### Chip explorer
+
+`app/routes/ChipPage.tsx`, `app/components/chip/`. Block diagram (12-column grid from each block's
+`layout`; pins on the die edge, crowded groups spread along the edge), pinout view, block list with
+live states, side panel for a block, a register (bit strip, fields with access, reset and settings
+tables, live value and changed bits) or a pin (where it goes on the board). Two reading levels
+(Basics, In depth), remembered per browser.
+
+|              | ATmega328P                                                        | RP2040                                                                          |
+| ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Blocks       | 18                                                                | 17                                                                              |
+| Registers    | 73 (every 8/16-bit register the demos and Arduino start-up touch) | 18 (32-bit: SIO GPIO, GPIO25_CTRL, PWM slice 4, UART0, ADC, PIO0, timer alarms) |
+| Pins         | 28 (DIP-28)                                                       | 57 entries for QFN-56 + pad                                                     |
+| Package view | DIP-28 pinout                                                     | block diagram pins only (no QFN drawing)                                        |
+
+### Strip under the board
+
+Serial monitor (send box), Code (source with line numbers, breakpoints, Step line, "what this line
+did"), Events (Uno only: rates, recent changes, "pause on" an interrupt), Logic analyser (up to 8
+pins, 1 ms to 5 s windows, 5 s history, cursor, frequency and duty). Parts tray: Wokwi LED, button,
+potentiometer for demos that need them (Uno).
+
+---
+
+## 8. Simulation
+
+### Shared pieces (`app/lib/sim/`)
+
+- `Engine` runs a board against the wall clock at 1×, 0.1×, 0.01× or max, in slices capped at 25 ms
+  (`MAX_SLICE_MS`), never holding the worker longer than a slice (a board too fast to simulate in real
+  time runs slower than real time). Step one instruction or 1 ms, run to a line, step a line,
+  breakpoints, "pause on" events. It takes a board factory and clock rate (`SimBoard` interface).
+- `SimSession` (page side): owns the worker, keeps the latest frame, parses programs per board
+  (`SessionBoard`: flash size, base address, boot ROM), sends the ROM once. One session per board
+  for the whole visit (`SimProvider`), paused when leaving that board's lab.
+- Frames (`constants.ts`): time, pins (mode, level, duty, PWM, edges), serial text, LEDs by name,
+  traced register values, events.
+- `Trace`: block states (from a per-chip `TraceProfile`: on-rules and active rules), changed bits,
+  event rates, recent changes, 5 s waveforms, stop reports.
+
+### Arduino Uno (`app/lib/sim/uno.ts`)
+
+avr8js CPU with timers 0–2, ports B/C/D, USART0, ADC, SPI, TWI, EEPROM, watchdog. Interrupt flags
+are counted by vector name (datasheet Table 12-6); interrupt entry spotted by the program counter.
+All 73 modelled registers are read each frame (no side effects). Pin edges recorded with cycle
+times (up to 2,000 per pin per frame, then a duty band).
+
+### Raspberry Pi Pico (`app/lib/pico/pico.ts`)
+
+rp2040js's `RP2040` with a simulation clock (125 MHz). The core runs instruction by instruction;
+while it sleeps (WFE/WFI) time jumps to the next timer alarm or PIO step. PIO state machines are
+stepped by us in simulated time (rp2040js ignores PIO clock dividers and runs PIO on its own
+timer). The program starts at boot stage 2 in flash. UART0 is the serial monitor; ADC input 4 reads
+a temperature the simulator sets (27 °C). A call into the boot ROM's left-out float routines stops
+with the event `rom-float`. The boot ROM is built from Raspberry Pi's source (section 9).
+
+Every known difference from the real boards is listed in `docs/simulation-differences.md`.
+
+---
+
+## 9. Demo programs and their builds
+
+### Uno (`content/sketches/<id>/`)
+
+Six demos: Blink (D13), Fade (D6, PWM), AnalogRead (A0 + potentiometer), Serial (hello and echo),
+Button (D2 with pull-up), SPI send ("Hi"). `npm run build:sketches` compiles them with the pinned
+arduino-cli (`npm run setup:arduino` installs it) using `-Og -fno-lto` (so lines keep their own
+instructions) and writes `public/sketches/<id>.hex` plus `content/sketches/manifest.json` (hashes,
+sizes, line tables read with `avr-objdump --dwarf=decodedline`).
+
+### Pico (`content/pico/sketches/<id>/`)
+
+Five demos in plain pico-sdk C: Blink (GP25 via SIO), Fade (PWM slice 4), Hello (UART0 with echo),
+Temperature (ADC input 4), PIO blink (a PIO program with a divided clock). `npm run setup:pico`
+fetches the Arm toolchain, CMake, pico-sdk, the boot ROM source and the STEP model, all hash-checked.
+`npm run build:pico-sketches` builds:
+
+- the **boot ROM** from `pico-bootrom-rp2040` tag b2, with two documented changes
+  (`tools/pico/bootrom/`): the RP2040-only-licensed float files are swapped for a stub that
+  breaks with `bkpt 0xf1`, and one `.type` line today's linker needs. Its BSD-3 licence ships
+  beside it;
+- the **demos** (`-Og -g -gdwarf-4`, pico-sdk's compiler floating point so they never call the
+  missing ROM routines); the app's own ELF readers write the HEX and line tables, so no picotool.
+
+---
+
+## 10. The in-browser compiler
+
+The Uno's Code tab lets a learner **Edit** (a copy of the demo, kept as "My sketch" in
+localStorage), **Compile and run**, see GCC's own messages with the lines marked, step their
+program line by line and download the `.hex`. Only on the Uno.
+
+- **Toolchain** (`tools/compiler/build.sh`, README there): GCC 7.3.0 with Arduino's Atmel patch and
+  Atmel binutils 2.26, configured as Arduino's toolchain-avr scripts do, built with emsdk 6.0.13 to
+  `public/compiler/{cc1plus,as,ld}.{js,wasm}` (cc1plus.wasm 14 MB). No source patches of our own:
+  configure answers, flags, and `-sEMULATE_FUNCTION_POINTER_CASTS` for as/ld. `--check` rebuilds
+  and compares; the Compiler workflow runs it.
+- **Sysroot** (`npm run build:compiler-sysroot`): headers (avr-libc for the ATmega328P only), libgcc,
+  linker scripts, and Arduino's core and libraries (SPI, Wire, EEPROM, SoftwareSerial)
+  precompiled natively with the demos' flags, packed into `sysroot.bin` with a manifest of hashes.
+- **In the browser** (`app/lib/compile/`): `sketch.ts` turns the `.ino` into C++ like the Arduino
+  tools (`#include <Arduino.h>`, prototypes, `#line`); `toolchain.ts` runs cc1plus, as and ld with
+  the driver's arguments (from `avr-g++ -###`), each in a fresh WebAssembly instance; `elf.ts`
+  writes Intel HEX and reads the DWARF line table. The worker checks every download's SHA-256.
+- **Guarantee**: every demo compiled in the browser is byte-identical to its committed `.hex`
+  (unit and e2e tests). Blink compiles in well under 10 s once loaded; the first compile downloads
+  about 18 MB.
+
+---
+
+## 11. Guided tours
+
+`content/lessons/*.json`, `TourProvider.tsx`, `TourPanel.tsx`. A tour names its board and demo;
+each step has cited text and actions that drive the app through the URL: show a board part or pin,
+open a chip block/register/pin, load a demo (or another demo mid-tour), run to a line, until an
+interrupt, for a time, open a strip tab, watch pins. Steps can wait for the learner (press a
+button, turn a potentiometer, send serial text). Focus moves to each step's title.
+
+Tours: Blink, Fade, Read a sensor, Hello Serial (Uno); Blink to PIO (Pico). A unit test runs
+every tour's actions on the real simulated chip. The welcome card offers the current board's first
+tour; a "Tour suggestions" switch turns suggestions off.
+
+---
+
+## 12. The logic lab
+
+`app/routes/LogicLabPage.tsx`, `app/lib/logic/`, `app/components/logic/`.
+
+- **Editor**: CodeMirror (Verilog), Ctrl/Cmd+Enter builds, edits saved per module, "Reset to
+  original".
+- **Synthesis**: Yosys in a worker (`read_verilog -sv; hierarchy -check -auto-top; proc;
+opt_clean; check; opt; fsm; memory -nomap; wreduce -memx; opt -full`), converted by
+  yosys2digitaljs. About 16 MB on first load.
+- **Circuit**: DigitalJS with dagre layout, our controls (switches, number boxes, clock: Step,
+  Run, 1–10 Hz), changes settled immediately, 128 samples of history; labelled for screen readers.
+- **Strip**: inputs and outputs, waveforms (also as a table), messages (plain-English explanations
+  for common mistakes from `content/logic/messages.json`, with Yosys's own words and the line
+  marked), Compare (lessons), On an FPGA.
+- **Starters**: gates, multiplexer, 4-bit adder, counter, traffic light, plus "My module".
+- **Lessons** (`content/logic/lessons/`): Build Timer0's counter, Build Timer0's PWM output, Build
+  the SPI shift register. Compare records a window of the real block running in avr8js and clocks
+  the learner's module through the same ticks, marking every difference. The SPI waveform is drawn
+  from the byte and SPI settings (avr8js doesn't move SCK/MOSI), labelled as drawn.
+- Chip-explorer blocks link to their lessons and starters, and back.
+
+---
+
+## 13. The FPGA view
+
+The logic lab's **On an FPGA** tab (`FpgaPanel.tsx`, `app/lib/fpga/`).
+
+- Flow: Yosys `synth_ice40` (in the Yosys worker) → nextpnr-ice40 `--hx1k --package tq144` with no
+  constraints (nextpnr picks pins) in its own worker → `readPlacement` turns the report and placed
+  design into resources used / available, maximum clock speed and port → package pin.
+- Pin numbers: nextpnr reports die sites; `app/lib/fpga/hx1k-tq144.json` maps them to TQ144 pins.
+  It is generated by `npm run build:fpga-pins`, which constrains a one-pin design to each of the 144
+  pins and records the site nextpnr uses (96 user I/O).
+- Drawing: nextpnr-viewer on an OffscreenCanvas, coloured from our tokens, its wire-list sidebar
+  hidden by CSS; our tables are the accessible equivalent.
+- **Build-time trimming** (`tools/vite/fpga.ts`): the package's loader fetched 230 MB (every iCE40
+  database). The plugin replaces it with one archive of only `ice40/chipdb-1k.bin` (made at build
+  from the pinned package, SHA-256 checked), rewrites the tools' fallback loaders so Vite doesn't
+  ship the whole folder, drops the viewer's seven other device drawings, and passes the viewer's
+  renderer class by its real name (minification renamed it). Each replacement checks the exact code
+  it replaces. First placement downloads about 12 MB.
+
+---
+
+## 14. Ask (paused)
+
+Ask answers questions from the project's datasheets only, with citations (`docs/ask.md`). It is
+**paused and hidden** (`ASK_ENABLED = false` in `app/lib/features.ts`); its code stays.
+
+- Python half (`tools/ask/`): chunking per page, embeddings (ONNX), int8 vectors + BM25 keywords
+  into `public/ask/`, evaluation on 40 test questions, parity data.
+- Browser half (`app/lib/ask/`, `AskPage.tsx`): meaning + keyword search fused by reciprocal rank,
+  reranker, answer providers (WebLLM Qwen2.5 1.5B on WebGPU, Claude with the learner's key,
+  OpenAI-compatible APIs, passages only); every answer must cite a passage or the passages are shown.
+- Why paused: the best model pair found the right page in the top 5 for 29 of 40 questions (bar 36).
+  No index is built (`public/ask/` is absent), models are gitignored, the parity and Ask e2e tests
+  skip. Ideas: chunk by section, boost overview/pin pages, section titles in passages, a stronger
+  embedder. The Pico and RP2040 datasheets should join the index when it resumes.
+
+---
+
+## 15. Offline use and installing
+
+- `public/sw.js` (our own, registered only in production builds): navigations network-first with a
+  cached copy; hashed `assets/` and the compiler's versioned files (`?v=<sha>`) cache-first;
+  everything else from this site network-first. Other sites are untouched. After one visit the labs
+  work offline, and the compiler and FPGA tools once they have been used.
+- `public/manifest.webmanifest` + `public/icons/` (drawn from `favicon.svg` by `npm run build:icons`
+  with Playwright's Chromium) + theme colours per scheme in `index.html`: browsers offer to install
+  the app.
+
+---
+
+## 16. Licences page
+
+`#/licences`: the content sources (boards, Pico boot ROM, code sources, datasheet terms), every npm
+package in the build with its licence texts (from `third-party-licences.json`, written by the
+licences plugin during `npm run build`, so empty in dev), and the compiler's components (GCC,
+Binutils, GMP, MPFR, MPC, avr-libc, Arduino core, Emscripten) with their texts and a link to
+`tools/compiler` as the source recipe (GPL).
+
+---
+
+## 17. Design system and accessibility
+
+- **Colours** (`app/styles.css` tokens; dark set via `prefers-color-scheme`): paper `#e9ece6`,
+  panel `#f6f7f4`, ink `#17201d`, muted `#56605b`, line `#cdd3cc`, mat `#d7dcd6`, gold `#c08a12`
+  (text-safe `#7a5600`), gold wash `#f3e6c4`, error and code tokens. Boards keep their real colours
+  (Uno teal, Pico green).
+- **Type**: Atkinson Hyperlegible Next for reading and UI; the Mono only for real identifiers.
+- **One bold move**: gold selection (outline, footprint, pins, the wired-to chip leg). Sentence
+  case, no all-caps, no decorative motion; reduced motion respected.
+- **Accessibility**: WCAG 2.1 A/AA checked by axe in light and dark on every main view (e2e),
+  keyboard paths tested, every canvas has a text equivalent (parts list, chip block list, FPGA
+  tables), focus moves for tours and errors, phone widths without sideways scroll.
+
+---
+
+## 18. Generated files and reproducibility
+
+| Committed output                                                                     | Made by                           | From                             | Check                         |
+| ------------------------------------------------------------------------------------ | --------------------------------- | -------------------------------- | ----------------------------- |
+| `content/boards/arduino-uno/board.json`                                              | `npm run build:board`             | Arduino Eagle file               | manual                        |
+| `content/boards/raspberry-pi-pico/board.json`, `public/models/raspberry-pi-pico.glb` | `npm run build:pico-board`        | STEP model                       | `--check` (CI)                |
+| `public/sketches/*.hex`, `content/sketches/manifest.json`                            | `npm run build:sketches`          | `.ino` + arduino-cli             | `--check` (CI)                |
+| `public/sketches/pico/*`, `content/pico/sketches/manifest.json`                      | `npm run build:pico-sketches`     | `.c` + pico-sdk, boot ROM source | `--check` (CI)                |
+| `public/compiler/{cc1plus,as,ld}.*`, `licences/`                                     | `npm run build:compiler` (~6 min) | GCC/binutils sources             | `--check` (Compiler workflow) |
+| `public/compiler/sysroot.bin`, `manifest.json`, `licences.json`                      | `npm run build:compiler-sysroot`  | installed avr-gcc + arduino-cli  | `--check` (CI)                |
+| `app/lib/fpga/hx1k-tq144.json`                                                       | `npm run build:fpga-pins`         | nextpnr itself                   | `--check` (CI)                |
+| `public/icons/*.png`                                                                 | `npm run build:icons`             | `favicon.svg`                    | none                          |
+| `public/ask/*` (not built)                                                           | `npm run ask:build`               | datasheets + models              | parity test                   |
+
+Caches (gitignored) live in `tools/.cache/` (arduino, pico, compiler downloads, datasheet text, ask).
+The compiler build works in `/tmp/hardware-explorer-compiler` for reproducible paths.
+
+---
+
+## 19. Testing
+
+- `npm run check` = lint + types + unit tests + content check. Unit tests (Vitest, ~190):
+  schemas and checker rules, board data, chip models, every demo's behaviour on the real `.hex`
+  files, simulator core/lines/trace/session, every tour run on the real chip, the Pico simulator on
+  the real demos and ROM, the compiler compiling every demo byte-identically in Node, `.ino`
+  preprocessing, logic starters with real Yosys and DigitalJS, diagnostics, lessons (solutions
+  match, skeletons don't), the FPGA flow, Ask search and parity (skipped without an index).
+- `npm run test:e2e` (Playwright, Chromium; builds and serves the production site): board,
+  chip explorer, simulation, tracer, tours, keyboard, datasheet viewer, compiler (byte-identical in
+  the browser, < 10 s, offline), Pico, logic lab, lessons, FPGA, install, axe on every main view
+  in both schemes, and **size budgets** (home 250 KB, chip 300 KB, `/mcu` 650 KB, `/pico` 700 KB,
+  logic 650 KB; compiler 20 MB and FPGA tools 13 MB counted including worker downloads). Local runs
+  use 4 workers (`playwright.config.ts`); more starve the machine because each page runs a
+  simulator, Yosys or the compiler.
+- Safari and Firefox are checked by hand before a release.
+
+---
+
+## 20. CI and deployment
+
+- `ci.yml` (push to main, PRs): lint, format, types, unit tests, content check, Arduino setup and
+  `build:sketches --check`, `build:compiler-sysroot --check`, Pico setup and
+  `build:pico-sketches --check`, `build:pico-board --check`, `build:fpga-pins --check`, Playwright.
+- `compiler.yml` (when `tools/compiler/**` or `public/compiler/**` change, or by hand): rebuilds the
+  WebAssembly compiler on x86-64 and compares with the committed files.
+- `deploy.yml` (manual only; the repository is private): builds with `--base=/<repo>/` and deploys
+  to GitHub Pages.
+
+---
+
+## 21. Development environment
+
+- Dev container (`.devcontainer/`, `docs/devcontainer.md`, `scripts/devcontainer.sh build|up|auto|
+yolo|shell|firewall|remove`): Node 22, Python 3.11 with Ask's packages, headless Chromium for
+  Playwright, native build tools for the compiler build. The project folder is the only host
+  folder mounted.
+- **Network**: a firewall allows Anthropic, npm, GitHub and Sigstore only
+  (`.devcontainer/allowed-domains.txt`). Other hosts (downloads.arduino.cc, ftp.gnu.org,
+  storage.googleapis.com, datasheets.raspberrypi.com, pip-assets.raspberrypi.com,
+  developer.arm.com, armkeil.blob.core.windows.net) are opened per run from the Mac with
+  `./scripts/devcontainer.sh firewall "<hosts>"`, which replaces the previous extra list.
+- `node_modules` is a Docker volume; `npm run dev` serves on port 5173, `npm run preview` on 4173.
+
+---
+
+## 22. Left out, limitations and ideas
+
+### Deliberately left out (decided)
+
+- **Ask** is paused (section 14); its links are hidden.
+- **No in-browser compiling for the Pico**; its demos are precompiled. MicroPython was not added
+  (it would need a build with compiler floating point, see below).
+- **Pico boot ROM without floating point** (licence); programs from elsewhere that use the ROM's
+  float routines stop with `rom-float`.
+- **The Pico 2 (RP2350) and Pico W** are not supported (rp2040js emulates neither); the Raspberry
+  Pi 5 can't be simulated in a browser.
+- **FPGA view**: one device (HX1K TQ144), no constraints file and no board (iCEstick pins), no
+  bitstream generation, no simulation of the configured FPGA.
+- **Uno**: no 3D wires or external parts on the board (a 2D parts tray instead); no USB (the
+  ATmega16U2's firmware isn't simulated; serial goes straight to the monitor).
+- **Logic lab**: synthesisable modules only, no test benches; width mismatches and reg/wire misuse
+  get no plain-English message (no citable source).
+- **Compiler**: one `.ino` file, the four bundled libraries only, no warnings shown (same `-w` as
+  the Arduino IDE), no LTO (`-Og -fno-lto`, so lines can be stepped).
+- Tests run in Chromium only; no automated Safari/Firefox runs.
+- Deployment is manual (private repository).
+
+### Known limitations
+
+- Simulation differences: `docs/simulation-differences.md` (Pico ROM start-up skipped, PIO on our
+  clock, temperature fixed, slower than real time when busy, no USB/interrupt events, 3D model
+  without small passives; Uno SPI pins don't move).
+- The Pico's 3D part colours are ours (the STEP model has none); the RP2040 chip explorer has no
+  QFN package drawing.
+- The FPGA fabric view starts slightly off-centre (pan/zoom works).
+- rp2040js bundles a Node-only `eval('require')` fallback; it never runs in a browser but the
+  build prints a warning.
+- nextpnr's GitHub repository (YoWASP) is archived while npm releases continue.
+- Some content facts cite a schematic without a quote where the PDF text lacks it.
+- Almost all content is `status: draft` (not yet reviewed by the owner).
+
+### Ideas recorded for later
+
+Ask improvements (section 14); Pico datasheets in Ask; Pico in-browser compiling (would need an Arm
+GCC build like the AVR one) or MicroPython with compiler floating point; more RP2040 registers and a
+QFN pinout drawing; an iCEstick constraints option and bitstream download; fitting the FPGA view;
+3D wires and parts; Pico interrupt tracing (Events tab); more tours and lessons.
+
+---
+
+## 23. Open items for the owner
+
+From `docs/HANDOFF.md`, still open:
+
+- Review content and flip `status` to `checked`: part/pin cards (Uno and Pico), chip texts (both
+  chips), tours, logic starters, messages, lessons.
+- Confirm the ATmega328P datasheet link opens from the Mac.
+- Safari (and Firefox) check and a VoiceOver pass per release.
+- Run the Compiler workflow once on GitHub (x86-64 rebuild of the committed WebAssembly).
+- The licences page links to the repository's `tools/compiler`; the repository must be public for
+  the GPL source offer to hold.
+- Tag `v1.0.0`, `v2.0.0`, `v3.0.0` (release notes in `docs/release-notes/`).
+
+---
+
+## 24. How to make common changes
+
+Always: run `npm run check` and the relevant e2e specs, keep `check:content` passing, update this
+file, and add a line to `CHANGELOG.md` for user-visible changes.
+
+- **Edit a card or chip text**: change the Markdown/JSON, keep `[n]` markers and quotes exact;
+  `npm run extract:datasheets` first if `tools/.cache/datasheets/` is empty, then
+  `npm run check:content`.
+- **Add a datasheet**: approval first; add it to `registry.json` (hash, pages, revision printed in
+  the PDF, licence), host it in `public/datasheets/` only if redistributable, otherwise put the
+  local copy in `tools/sources/datasheets/` and list it in its `SOURCE.md`.
+- **Add a chip register**: add it to the chip JSON with every bit (reserved too), reset values,
+  access, cited table page (first citation's quote must lead to the bit table for RP2040). Only
+  trace registers whose reads have no side effects; add on/active rules to the chip's
+  `TraceProfile` if a block's state depends on it.
+- **Add an Uno demo**: `content/sketches/<id>/<id>.ino` + `meta.json`, `npm run build:sketches`,
+  update tests that list demos. It will also compile in the browser if it uses only the bundled
+  libraries.
+- **Add a Pico demo**: `content/pico/sketches/<id>/<id>.c` (+ `.pio`) + `meta.json`,
+  `npm run build:pico-sketches`. Use only features the simulator supports (see the differences
+  file); floats are fine (compiler floating point).
+- **Add a tour**: `content/lessons/<id>.json` with `board` and `sketch`; the checker validates
+  targets; `tests/unit/tour-runs.test.ts` runs its actions; update the tour count in tests.
+- **Add a logic starter or lesson**: `content/logic/starters/` (`.v` + `.json`) or
+  `content/logic/lessons/<id>/`; lessons need a chip-side recorder in
+  `app/lib/logic/lessons/chip.ts`.
+- **Add a board**: geometry (`content/boards/<id>/board.json`, from CAD or a model), `parts.json`,
+  part and pin cards, a chip model, a simulator implementing `SimBoard` with its worker, a
+  `TraceProfile`, a `Lab` entry in `app/lib/lab.ts`, routes in `App.tsx`, the home page.
+- **Add a dependency**: follow section 2; for anything that loads WebAssembly next to itself, add it
+  to `optimizeDeps.exclude`; check the build doesn't ship unused assets (`du -sh dist`).
+- **Change the compiler**: edit `tools/compiler/build.sh` or the sysroot script, rebuild, keep the
+  byte-identical tests passing, run the Compiler workflow.
+- **Record a simulation difference**: add an entry to `docs/simulation-differences.md` (what, why,
+  effect).

@@ -13,6 +13,8 @@ export type Build =
       diagnostics: Diagnostic[];
       /** Absent when the build failed. */
       circuit?: { json: DigitalJsCircuit; ports: Port[] };
+      /** The top module, when the build succeeded (for the FPGA view). */
+      top?: string;
     };
 
 const NONE: Build = { kind: 'none' };
@@ -51,6 +53,7 @@ export class LogicBuilds {
         ms: r.ms,
         diagnostics,
         circuit: { json: circuit, ports },
+        top: r.top,
       });
     } else {
       this.set(id, { kind: 'done', source, ms: r.ms, diagnostics });

@@ -40,5 +40,7 @@ jobs:
       - run: npm run setup:pico
       - run: npm run build:pico-sketches -- --check
       - run: npm run build:pico-board -- --check
+      # The FPGA view's pin table must match what the pinned nextpnr says.
+      - run: npm run build:fpga-pins -- --check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

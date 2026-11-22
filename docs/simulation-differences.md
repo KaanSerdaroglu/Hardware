@@ -90,3 +90,17 @@ Each entry says what differs, what a learner could notice, and where it comes fr
 - **Effect:** the logic analyser and the board show no clock or data on pins 13 and 11 during
   a transfer. The SPI lesson draws the waveform from the byte and the SPI settings instead, and
   says so. A real Uno's pins do toggle (datasheet Figure 19-3).
+
+## Logic lab: the FPGA view (nextpnr, iCE40 HX1K)
+
+### A bare chip, with pins chosen by nextpnr
+
+- **What:** the FPGA view places a module on an iCE40 HX1K in the TQ144 package, the chip on
+  Lattice's iCEstick, but not on the iCEstick board: there is no constraints file, so nextpnr
+  picks free pins itself. On a real iCEstick the LEDs, the clock and the header are on fixed pins,
+  so the same module would need a constraints file to drive them.
+- **Effect:** the pin table shows where nextpnr put each port; a real build for a board would
+  usually put them elsewhere. Placement, routing and the reported maximum clock speed are
+  nextpnr's own results for the chip.
+- **What runs:** only placement and routing. Nothing simulates the configured FPGA; the logic lab's
+  circuit simulation (DigitalJS) is the same module before it is mapped to the FPGA.

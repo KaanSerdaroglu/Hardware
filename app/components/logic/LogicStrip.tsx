@@ -6,7 +6,7 @@ import type { Citation } from '../../schemas';
 import { CardBody } from '../mcu/CardBody';
 import { Segmented } from '../Segmented';
 
-export type LogicTab = 'io' | 'waves' | 'messages' | 'compare';
+export type LogicTab = 'io' | 'waves' | 'messages' | 'compare' | 'fpga';
 
 const binary = (v: Value, bits: number) =>
   v === null ? 'x'.repeat(bits) : v.toString(2).padStart(bits, '0');
@@ -164,7 +164,10 @@ export function LogicStrip({
   onGoToLine,
   onOpenCitation,
   compare,
+  fpga,
 }: {
+  /** The "On an FPGA" tab's content. */
+  fpga?: ReactNode;
   /** A lesson's comparison with the real block; the tab shows only in lessons. */
   compare?: ReactNode;
   tab: LogicTab;
@@ -181,7 +184,7 @@ export function LogicStrip({
   const errors = diagnostics.filter((d) => d.severity !== 'note').length;
   return (
     <section
-      className={`sim-strip logic-strip${open ? '' : ' closed'}`}
+      className={`sim-strip logic-strip${open ? '' : ' closed'}${open && tab === 'fpga' ? ' tall' : ''}`}
       aria-label="Inputs and outputs, waveforms and messages"
     >
       <div className="sim-strip-bar">
@@ -192,6 +195,7 @@ export function LogicStrip({
             { value: 'waves', label: 'Waveforms' },
             { value: 'messages' as LogicTab, label: errors ? `Messages (${errors})` : 'Messages' },
             ...(compare ? [{ value: 'compare' as LogicTab, label: 'Compare' }] : []),
+            ...(fpga ? [{ value: 'fpga' as LogicTab, label: 'On an FPGA' }] : []),
           ]}
           value={tab}
           onChange={(t) => {
@@ -218,6 +222,7 @@ export function LogicStrip({
             ))}
           {tab === 'waves' && waves}
           {tab === 'compare' && compare}
+          {tab === 'fpga' && fpga}
           {tab === 'messages' && (
             <Messages
               diagnostics={diagnostics}

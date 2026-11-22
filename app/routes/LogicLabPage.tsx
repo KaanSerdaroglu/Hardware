@@ -36,6 +36,8 @@ import type { Citation } from '../schemas';
 // DigitalJS (with its layout engine) loads with the first circuit; PDF.js with the first source.
 const CircuitView = lazy(() => import('../components/logic/CircuitView'));
 const DatasheetViewer = lazy(() => import('../components/datasheet/DatasheetViewer'));
+// nextpnr-viewer loads with the FPGA tab; nextpnr itself with the first placement.
+const FpgaPanel = lazy(() => import('../components/logic/FpgaPanel'));
 
 /** One synthesiser (and its builds) for the whole visit, so coming back does not load it again. */
 let lab: { yosys: YosysClient; builds: LogicBuilds } | null = null;
@@ -392,6 +394,15 @@ export function LogicLabPage() {
           diagnostics={diagnostics}
           onGoToLine={(line) => editor.current && revealLine(editor.current, line)}
           onOpenCitation={setCitation}
+          fpga={
+            <Suspense fallback={<p className="muted">Loading…</p>}>
+              <FpgaPanel
+                yosys={yosys}
+                source={build.kind === 'done' && build.circuit ? build.source : null}
+                top={build.kind === 'done' ? (build.top ?? null) : null}
+              />
+            </Suspense>
+          }
           compare={
             lesson ? (
               <CompareView

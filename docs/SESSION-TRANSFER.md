@@ -46,7 +46,7 @@ Playwright. Licences: MIT for code, CC BY-SA 4.0 for `content/`.
 | 8     | Logic lab core: Verilog editor, Yosys, DigitalJS circuit, waveforms | **Done, awaiting owner review**         |
 | 9     | Build-the-peripheral lessons, release 2                             | **Done, awaiting owner review and tag** |
 | 10    | In-browser compiling (avr-gcc built to WebAssembly)                 | **Done, awaiting owner review**         |
-| 11    | Pico (11a); FPGA view, installable app, release 3 (11b)             | **11a done, awaiting owner review**     |
+| 11    | Pico (11a); FPGA view, installable app, release 3 (11b)             | **Done, awaiting review and tag**       |
 
 ## Decisions already made
 
@@ -251,6 +251,46 @@ comparator block; review status per block; a pinout view; no Arduino-core text y
 
 **For the owner to look at:** both reading levels against the datasheet (flip a block's `status`
 to `checked` when done); the pinout and diagram on the Mac in light and dark.
+
+## Phase 11b: what was done (22 Nov 2026)
+
+Agreed in the grilling session: an "On an FPGA" tab in the logic lab on an iCE40 HX1K (TQ144, as
+on the iCEstick), nextpnr in a worker with automatic pins, nextpnr-viewer for the fabric with our
+own summary and pin table as the accessible equivalent; the YoWASP package cut down to the HX1K
+by a build-time plugin; a manifest and icons for installing; release 3 notes (the owner tags).
+
+- **Packages** (checked: no install scripts, no dependencies, audit and signatures clean):
+  `@yowasp/nextpnr-ice40` 0.12.0-dev.870 (ISC, YoWASP; its GitHub repository is archived while
+  npm releases continue) and `nextpnr-viewer` 0.9.5 (MIT, EDAcation).
+- **Plugin** (`tools/vite/fpga.ts`): replaces nextpnr's resource loader (which fetched 230 MB of
+  every iCE40's database) with one that fetches an archive of only `ice40/chipdb-1k.bin`, made at
+  build time from the pinned package (SHA-256 checked); rewrites the tools' fallback loaders so
+  Vite doesn't ship the whole folder; points the viewer's seven other device drawings at nothing;
+  and passes the viewer's renderer class by its real name (minification broke the lookup). Every
+  replacement checks the exact code it replaces, so a new package version fails the build.
+- **Flow** (`app/lib/fpga/`): the Yosys worker gains `synth_ice40`; nextpnr runs in
+  `fpga.worker.ts` (`--hx1k --package tq144`, no constraints); `readPlacement` turns its report and
+  placed design into resource use, maximum clock speed and port → package pin. The pin table
+  (`hx1k-tq144.json`, 96 user I/O) comes from nextpnr itself: `npm run build:fpga-pins` constrains
+  a one-pin design to each of the 144 pins in turn (and `--check`s in CI).
+- **UI** (`app/components/logic/FpgaPanel.tsx`, loaded with the tab): Place on the FPGA, download
+  progress, the fabric (colours from our tokens, its wire-list sidebar hidden), what it uses, clock
+  speed, where the ports went; Yosys's or nextpnr's own words on failure. The strip grows taller
+  for this tab.
+- **Installable:** `public/manifest.webmanifest`, icons drawn from the favicon by
+  `npm run build:icons` (Chromium, no new dependency), theme colours per scheme.
+- **Budgets:** the first FPGA placement transfers about 12 MB (budget 13 MB). The tool budgets
+  now count downloads made inside workers: the compiler's budget had been counting nothing (its
+  real first compile is about 18 MB, within its 20 MB).
+- **Release 3:** `docs/release-notes/v3.0.0.md`, CHANGELOG 3.0.0.
+- **Tests:** unit 190 (new: the flow and the pin table); e2e 97 (new: the counter placed with its
+  resources, clock speed and pins plus axe; a clockless module; the app's manifest and icons).
+
+**Left for the owner (release 3):**
+
+1. Try the FPGA tab on a few modules, and install the app from Chromium's address bar.
+2. The viewer starts a little off-centre; it can be panned and zoomed. Say if you want it fitted.
+3. Review the Pico texts (11a) and the release notes, check Safari, and tag `v3.0.0`.
 
 ## Phase 11a: what was done (22 Nov 2026)
 
