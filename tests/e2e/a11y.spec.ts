@@ -17,6 +17,9 @@ const PAGES = [
   '/mcu/chip/atmega328p?register=tccr0b&sketch=blink',
   '/mcu/chip/atmega328p?view=pinout&pin=19',
   '/mcu?tour=blink&step=4',
+  '/circuits',
+  '/circuits?lesson=serial-wires&step=1',
+  '/circuits?lesson=button-pull&step=1',
 ];
 
 for (const path of PAGES) {

@@ -1,17 +1,17 @@
 # Hardware Explorer: start here in a new session
 
-Updated 23 November 2026 (after Phase 6 delivery). This is the continuation brief for an LLM without the prior conversation.
+Updated 23 November 2026 (after Phase 7 delivery). This is the continuation brief for an LLM without the prior conversation.
 It supersedes the old session-transfer text. Detailed architecture remains in [PROJECT.md](PROJECT.md),
 historical delivery decisions in [HANDOFF.md](HANDOFF.md), and accepted circuit requirements in
 [the circuit workspace plan](circuit-workspace-plan.md).
 
 ## 1. Current position and how to resume
 
-**Circuit workspace Phases 1–6 are implemented. Phase 6 (wired UART) was delivered on
-23 November 2026 as uncommitted working-tree changes for the owner to test and commit. Phase 7 has
-not been requested.**
+**Circuit workspace Phases 1–7 are implemented; the approved plan is complete. Phase 7 (learning
+workflow) was delivered on 23 November 2026 as uncommitted working-tree changes for the owner to
+test, review (lesson content is `draft`) and commit. No further phase has been requested.**
 
-Phase 6 started from HEAD `dbb4320 mds` (after `23fdc44 Phase 5 NPN Switching V1 Completed`).
+Phase 7 started from HEAD `3599bc0 Phase 6` (owner commit).
 These are observed repository commits, not commits made by the assistant. Recheck `git status` and
 recent history in the next session; do not assume this snapshot remains current. A delivered phase
 does not authorize the next one or establish that every manual check passed.
@@ -21,7 +21,7 @@ To resume:
 1. Read the latest user request, root `AGENTS.md`, `CLAUDE.md`, and this file. Inspect working-tree
    changes before editing; preserve the owner's work.
 2. Read the circuit section of `PROJECT.md`, the approved circuit plan and the latest phase delivery.
-   For circuit work, read the latest phase document (currently [Phase 6](circuit-phase6.md)) and inspect the actual implementation.
+   For circuit work, read the latest phase document (currently [Phase 7](circuit-phase7.md)) and inspect the actual implementation.
 3. Implement only the requested phase or fix. The approved plan settles product scope; investigate
    engineering facts locally before asking questions. Raise a material scope change with the owner.
 4. Verify the changed behavior and required checks, update the relevant docs, then deliver a short
@@ -131,7 +131,7 @@ The full Q1–Q16 mapping is in [the approved plan](circuit-workspace-plan.md). 
 | 4: electrical behavior | Done. Worker-based resistors/buttons/pots/LEDs/diodes, GPIO/PWM/ADC coupling, readings, LED glow, live controls, diagnostic history and five examples.                          | [Phase 4](circuit-phase4.md)                                            |
 | 5: NPN switching       | Done and committed. Grounded-emitter switching, base/collector/emitter currents, operating points, wiring/overload diagnostics and two more examples.                           | [Phase 5](circuit-phase5.md)                                            |
 | 6: wired UART          | Delivered for owner testing. Terminal/USART0 frames through solved nets, exclusive USART0 ownership, FIFO/FE/DOR/UPE, RN4 USB-serial model, UART diagnostics, four examples.    | [Phase 6](circuit-phase6.md)                                            |
-| 7: learning workflow   | Pending. Guided working/broken examples, citations, portable fresh-browser round trips, accessibility, desktop verification, documentation and performance/resource budgets.    | Approved plan; phone checks explicitly removed                          |
+| 7: learning workflow   | Delivered for owner testing. Six guided lessons with live checks, two broken examples, accessibility, fresh-browser round trip, budgets, in-page explanation.                   | [Phase 7](circuit-phase7.md)                                            |
 
 Important files for continuation:
 
@@ -151,6 +151,7 @@ Important files for continuation:
 | NPN profile / operating diagnostics                                  | `app/lib/circuit/electrical/npn.ts`                                                     |
 | Unknown-input tracking                                               | `app/lib/circuit/electrical/inputValidity.ts`                                           |
 | Portable example projects                                            | `app/lib/circuit/electrical/examples.ts`                                                |
+| Guided lessons and checks                                            | `content/circuit/lessons/`, `app/lib/circuit/lessons.ts`, `CircuitLessonPanel.tsx`      |
 | Cited model assumptions                                              | `content/circuit/electrical.json`, `app/schemas/circuitElectrical.ts`                   |
 | Existing Uno and direct serial behavior                              | `app/lib/sim/uno.ts`, `engine.ts`                                                       |
 | Wired UART bridge / terminal panel                                   | `app/lib/circuit/electrical/uart.ts`, `app/components/circuit/CircuitTerminal.tsx`      |
@@ -205,29 +206,35 @@ The breadboard's contact topology and formed-lead footprints are explicitly soft
 claim of universal manufacturer geometry. Keep visual meshes, terminal locations and electrical
 models separate. Detailed provenance is in `modelSources.ts`, Phase 3 and PROJECT's board section.
 
-## 6. Phase 6 delivered; Phase 7 next when requested
+## 6. Phases 6–7 delivered; the approved plan is complete
 
-Wired UART is implemented as described in [Phase 6](circuit-phase6.md): the decisions table, the
-terminal specification, the USART0 envelope, the exclusive-ownership design, diagnostics, the
-visual walkthrough and the known limits. Read it before changing `uart.ts`, the runner's UART
-methods or the RN4 branch in `network.ts`. Key invariants: no direct byte path between the terminal
-and avr8js; all UART actions at absolute cycles in `CycleQueue`; receivers only see solved net
-levels; an undetermined D0 while RXEN0 is set stops execution.
+Wired UART is described in [Phase 6](circuit-phase6.md): decisions, terminal specification, USART0
+envelope, exclusive ownership, diagnostics and limits. Key invariants: no direct byte path between
+the terminal and avr8js; all UART actions at absolute cycles in `CycleQueue`; receivers only see
+solved net levels; an undetermined D0 while RXEN0 is set stops execution.
 
-Phase 7 (learning workflow) is pending: guided working/broken examples, citations, portable
-fresh-browser round trips, accessibility, desktop verification, documentation and budgets. Do not
-start it until the owner asks.
+The learning workflow is described in [Phase 7](circuit-phase7.md): lesson schema and checks,
+citations, budgets, accessibility and the fresh-browser round trip. Key invariants: lesson checks
+are exercise goals shown only in the lesson panel, never diagnostics; checks latch; after a step
+loads a circuit only later-revision snapshots count; every lesson must stay completable
+(`tests/unit/circuit-lessons.test.ts` scripts the intended actions).
+
+Open owner items from Phase 7: review the six `draft` lessons; decide whether to raise the circuit
+worker's time slice (it computes at most 10 ms per ~33 ms frame and reached 0.55–0.74× real time
+on the container); the README's original build-progress table is stale. Later scope (section 9)
+needs a new request.
 
 ## 7. Verification baseline and practical test guidance
 
-Phase 6's recorded final results:
+Phase 7's recorded final results:
 
-- **323 unit tests passed, one existing skip** across the full suite (19 new in `circuit-uart`).
-- **19 desktop circuit browser tests passed** (assembly, electrical, project, NPN, proof, UART) and
-  the explorer's 6 `simulation.spec.ts` tests passed.
+- **333 unit tests passed, one existing skip** across the full suite.
+- **43 desktop browser tests passed** (all circuit suites including circuit lessons, tours, keyboard, Uno
+  lessons, explorer simulation), the full **34-test accessibility suite** and the 3 new circuit
+  budget tests.
 - Production build, TypeScript, ESLint, cited-content checks and changed-file formatting passed.
 - `npm run check:circuit`: **32 cases / 73 checks passed**.
-- UART echo and missing-ground screenshots were inspected. Phone checks were excluded. This is a
+- The lesson panel screenshot was inspected. Phone checks were excluded. This is a
   scoped browser-suite result, not a claim that every site E2E test was rerun.
 
 Useful installed-tool commands (recheck `package.json`/Playwright configuration if changed):
@@ -240,7 +247,7 @@ npm test -- --maxWorkers=1
 npm run check:content
 npm run check:circuit
 npm run build
-npm run test:e2e -- tests/e2e/circuit-npn.spec.ts tests/e2e/circuit-electrical.spec.ts tests/e2e/circuit-project.spec.ts tests/e2e/circuit-assembly.spec.ts tests/e2e/circuit-uart.spec.ts --grep-invert 'phone|narrow screen' --workers=2
+npm run test:e2e -- tests/e2e/circuit-npn.spec.ts tests/e2e/circuit-electrical.spec.ts tests/e2e/circuit-project.spec.ts tests/e2e/circuit-assembly.spec.ts tests/e2e/circuit-uart.spec.ts tests/e2e/circuit-lessons.spec.ts --grep-invert 'phone|narrow screen' --workers=2
 ```
 
 Run the full unit suite separately from browser tests. The existing Pico UART timing test previously
@@ -249,6 +256,10 @@ names/content before broader browser selections: the grep exclusion above covers
 files, not every possible mobile test elsewhere. Use installed Prettier on changed files; avoid
 unrelated repository-wide reformatting. A documentation-only change needs documentation checks,
 not a repeat of simulation benchmarks.
+
+Quick Phase 7 visual check: **Tours** → **An LED and its resistor**; the first goal turns Met,
+then fix the LED wires and watch step 2's goal turn Met at about 10 mA. More steps:
+[Phase 7 walkthrough](circuit-phase7.md#try-it-visually).
 
 Quick Phase 6 visual check: load **UART echo**, Run; the terminal panel shows the greeting; send
 `hi` and see **You sent: hi**. More steps: [Phase 6 walkthrough](circuit-phase6.md#try-it-visually).
@@ -288,7 +299,7 @@ commit-worthy sources are the generator/tests, with commits performed by the own
 
 ## 9. Later work and unrelated open items
 
-Phase 7 completes the learning workflow described above. Beyond that, separately
+The approved circuit plan is complete. Beyond it, separately
 scoped possibilities include Pico circuit integration, multiple programmable boards with a shared
 scheduler, SPI/I²C peripherals, capacitors, MOSFETs, motors, amplification and broader analog/transient
 simulation. Wire mechanics, collision physics and destruction are outside the initial scope.

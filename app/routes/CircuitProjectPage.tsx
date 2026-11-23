@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { CircuitComponent, ComponentKind, TerminalRef } from '../schemas/circuit';
 import {
   BREADBOARD_GROUPS,
@@ -21,6 +21,8 @@ import { CircuitSession, worldPose } from '../lib/circuit/session';
 import { CircuitWorkspace } from '../components/circuit/CircuitWorkspace';
 import { CircuitSimulation } from '../components/circuit/CircuitSimulation';
 import { CircuitClient } from '../lib/circuit/electrical/client';
+import { CircuitLessonPanel } from '../components/circuit/CircuitLessonPanel';
+import { circuitLessonById, circuitLessons, loadFinished } from '../lib/circuit/lessons';
 
 function Endpoint({
   label,
@@ -223,6 +225,14 @@ export function CircuitProjectPage() {
   const { project } = state;
   const [kind, setKind] = useState<ComponentKind>('resistor');
   const [selected, setSelected] = useState('uno-1');
+  const [params, setParams] = useSearchParams();
+  const lesson = circuitLessonById.get(params.get('lesson') ?? '');
+  const lessonStep = Math.min(
+    Math.max(1, Number(params.get('step')) || 1),
+    lesson?.steps.length ?? 1,
+  );
+  const [chosenLesson, setChosenLesson] = useState(circuitLessons[0]?.id ?? '');
+  const [finished, setFinished] = useState(loadFinished);
   const initial = { component: '', terminal: '' };
   const [from, setFrom] = useState<TerminalRef>(initial),
     [to, setTo] = useState<TerminalRef>(initial);
@@ -293,7 +303,67 @@ export function CircuitProjectPage() {
         <h1>Circuit projects</h1>
         <p>Arrange, wire and simulate a 3D Arduino Uno circuit with basic electrical components.</p>
         <Link to="/mcu">Open the existing Uno explorer</Link>
+        {!lesson && (
+          <form
+            className="circuit-row circuit-lesson-start"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setParams({ lesson: chosenLesson, step: '1' });
+            }}
+          >
+            <label>
+              Lesson
+              <select value={chosenLesson} onChange={(e) => setChosenLesson(e.target.value)}>
+                {circuitLessons.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.order}. {l.title}
+                    {finished.has(l.id) ? ' (finished)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit">Start lesson (replaces draft; undo available)</button>
+          </form>
+        )}
+        <details className="circuit-about">
+          <summary>How this simulator works</summary>
+          <p>
+            The Uno runs the real compiled program, instruction by instruction. Every time a pin or
+            part changes, the circuit is solved again with simple teaching models: ideal resistors,
+            LEDs and diodes as a fixed voltage drop plus a small resistance, a grounded-emitter NPN
+            switch, and a virtual 5 V logic-level UART terminal. Voltages are measured against the
+            circuit's GND.
+          </p>
+          <p>
+            There is no capacitance, inductance, heating, damage or analog amplification, and the
+            Uno's USB, regulator and power selection are not simulated. When the model cannot give a
+            single answer (a floating input, an undriven base) it shows Unknown and explains why
+            instead of guessing. “No active findings” means no problem was detected within these
+            models, not that real hardware will behave identically.
+          </p>
+          <p>
+            Each model and its sources (datasheet pages) are listed under Electrical models, limits
+            and sources below. Every known difference from real boards is recorded in the project's
+            documentation, docs/simulation-differences.md.
+          </p>
+        </details>
       </header>
+      {lesson && (
+        <CircuitLessonPanel
+          key={lesson.id}
+          lesson={lesson}
+          index={lessonStep - 1}
+          project={project}
+          snapshot={simulation.snapshot}
+          session={session}
+          onStep={(i) => setParams({ lesson: lesson.id, step: String(i + 1) })}
+          onExit={() => {
+            setFinished(loadFinished());
+            setParams({});
+          }}
+          onSelect={setSelected}
+        />
+      )}
       <CircuitWorkspace
         key={project.id}
         session={session}

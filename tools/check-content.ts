@@ -13,7 +13,7 @@ const { errors, counts } = validateContent(root, {
 });
 
 console.log(
-  `Checked ${counts.datasheets} datasheets, ${counts.boards} boards, ${counts.parts} part cards, ${counts.pins} pin cards, ${counts.chips} chips, ${counts.lessons} lessons, ${counts.logicStarters} logic starters, ${counts.logicLessons} logic lessons, ${counts.askQuestions} Ask test questions, ${counts.sketches} sketches.`,
+  `Checked ${counts.datasheets} datasheets, ${counts.boards} boards, ${counts.parts} part cards, ${counts.pins} pin cards, ${counts.chips} chips, ${counts.lessons} lessons, ${counts.circuitLessons} circuit lessons, ${counts.logicStarters} logic starters, ${counts.logicLessons} logic lessons, ${counts.askQuestions} Ask test questions, ${counts.sketches} sketches.`,
 );
 if (errors.length) {
   console.error(`\n${errors.length} problem(s):`);

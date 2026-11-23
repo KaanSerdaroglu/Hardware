@@ -1,0 +1,117 @@
+{
+  "id": "serial-wires",
+  "title": "Serial over wires",
+  "summary": "Wire a UART terminal to the Uno: cross TX and RX, share a ground, and talk to the Serial sketch.",
+  "order": 6,
+  "status": "draft",
+  "steps": [
+    {
+      "id": "swapped",
+      "title": "Lines that don't cross",
+      "body": "D0 is the Uno's receive pin and D1 its transmit pin [1], RXD and TXD of USART0 [2]. A transmitter must drive the other side's receiver, so the lines cross: terminal TX → D0, terminal RX ← D1.\n\nHere they are wired straight: both transmitters share one wire. Read the notices, then click Run circuit: when the Uno starts sending, the two outputs fight and execution stops.",
+      "citations": [
+        {
+          "doc": "arduino-uno-rev3-pinout",
+          "page": 1,
+          "section": "Pinout",
+          "quote": "D1/TX D0/RX"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 97,
+          "section": "Table 14-9 Port D Pins Alternate Functions",
+          "quote": "PD0 RXD (USART Input Pin)"
+        }
+      ],
+      "profiles": ["uart"],
+      "load": "UART TX/RX swapped",
+      "select": "terminal",
+      "checks": [
+        {
+          "expect": "A notice reports TX and RX connected the wrong way round.",
+          "hint": "Read Simulation diagnostics.",
+          "check": { "kind": "finding", "code": "uart-crossed", "active": true }
+        }
+      ]
+    },
+    {
+      "id": "cross",
+      "title": "Cross them",
+      "body": "Disconnect the terminal's TX and RX wires and connect UART terminal TX → Arduino Uno D0 and UART terminal RX → Arduino Uno D1. Then click Run circuit (Reset simulation first if Run stays disabled).\n\nThe sketch's greeting appears in the terminal transcript. Every character travelled as voltage levels on D1, sampled by the terminal at 9600 baud.",
+      "profiles": ["uart"],
+      "checks": [
+        {
+          "expect": "TX and RX are crossed.",
+          "hint": "Terminal TX goes to D0, terminal RX to D1.",
+          "check": { "kind": "finding", "code": "uart-crossed", "active": false }
+        },
+        {
+          "expect": "The terminal received the greeting.",
+          "hint": "Run the circuit; if it stays stopped, use Reset simulation and Run.",
+          "check": {
+            "kind": "transcript",
+            "component": "terminal",
+            "contains": "Type something and press Enter."
+          }
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "title": "Talk back",
+      "body": "Type a word into Send text and click Send. The terminal transmits it on D0; the Uno's receiver decides each bit by the majority of three samples at its centre [1], and the sketch answers with what it received.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 193,
+          "section": "20.8.1 Asynchronous Clock Recovery",
+          "quote": "If two or more of these three samples have logical high levels (the majority wins)"
+        }
+      ],
+      "profiles": ["uart"],
+      "checks": [
+        {
+          "expect": "The sketch echoes your text.",
+          "hint": "Keep the line ending at LF, and keep the simulation running.",
+          "check": { "kind": "transcript", "component": "terminal", "contains": "You sent:" }
+        }
+      ]
+    },
+    {
+      "id": "ground",
+      "title": "A missing ground",
+      "body": "This version has TX and RX right but no GND wire. A voltage only means something relative to a reference, so without a shared ground the terminal's TX level is undefined to the Uno. Click Run circuit: once Serial.begin() enables the receiver, D0 has no determinate level and execution stops.",
+      "profiles": ["uart"],
+      "load": "UART missing ground",
+      "checks": [
+        {
+          "expect": "A notice reports the terminal's GND is not connected.",
+          "hint": "Read Simulation diagnostics.",
+          "check": { "kind": "finding", "code": "uart-ground", "active": true }
+        }
+      ]
+    },
+    {
+      "id": "share",
+      "title": "Share the ground",
+      "body": "Wire UART terminal GND to an Arduino Uno GND pin and click Run circuit. The greeting arrives. Every serial link needs its signal wires and a shared ground; that is why serial cables and adapters always carry GND.",
+      "profiles": ["uart"],
+      "checks": [
+        {
+          "expect": "The terminal shares the Uno's ground.",
+          "hint": "Connect UART terminal · GND to Arduino Uno · GND.",
+          "check": { "kind": "finding", "code": "uart-ground", "active": false }
+        },
+        {
+          "expect": "The terminal received the greeting.",
+          "hint": "Click Run circuit.",
+          "check": {
+            "kind": "transcript",
+            "component": "terminal",
+            "contains": "Type something and press Enter."
+          }
+        }
+      ]
+    }
+  ]
+}

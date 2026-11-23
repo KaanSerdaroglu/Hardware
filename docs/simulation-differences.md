@@ -7,7 +7,7 @@ and nothing is silently assumed. Add to it whenever something is left out or app
 
 Each entry says what differs, what a learner could notice, and where it comes from.
 
-## Circuit workspace (Phases 4–6)
+## Circuit workspace (Phases 4–7)
 
 `#/circuits` now runs the bounded quasi-static electrical models described in
 [the Phase 4 delivery](circuit-phase4.md). It supports resistors, ideal-track potentiometers,
@@ -64,6 +64,10 @@ explorers retain their previous behavior and direct Serial monitors.
   80 nonlinear iterations, 1e-9 A residual and 1e-7 V Newton step. Fractional pot sections below
   1 µΩ are rejected; exact endpoints are ideal ties. Unresolved islands retain unknown readings.
   GPIO/ADC rail comparisons allow 1e-8 V numerical roundoff only, before normalization.
+- Guided lessons (Phase 7) check declared goals against the same simulation; a met goal means the
+  model's values matched the exercise, not that real parts would. Circuit simulation is not
+  real-time: on the development container the worker reached 0.55–0.74× real time at a 4× target,
+  so serial text and PWM fades appear slower than on a board. Simulated timing is unaffected.
 - LED glow averages current over simulated time. The trace retains 512 display edges, reports
   omissions, and never feeds a truncated display stream back into the circuit. The host-time work
   budget can slow execution below the selected speed; bounded time steps show actual progress.

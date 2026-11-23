@@ -4,8 +4,10 @@ import type { CircuitProject, ComponentKind } from '../../../schemas/circuit';
 
 export const EXAMPLES = [
   'Powered LED',
+  'LED reversed',
   'Voltage divider',
   'Button and GPIO',
+  'Floating button input',
   'PWM LED',
   'Potentiometer and ADC',
   'NPN switch',
@@ -21,6 +23,8 @@ const ADC_WORDS = [
   0xe400, 0x9300, 0x007c, 0xe807, 0x9300, 0x007a, 0xec07, 0x9300, 0x007a, 0x9100, 0x007a, 0xfd06,
   0xcffc, 0x9180, 0x0078, 0x9190, 0x0079, 0xcff4,
 ];
+/** D2 (no pull-up) copied to D13: sbi DDRB,5; loop: sbic PIND,2; rjmp on; cbi PORTB,5; rjmp loop; on: sbi PORTB,5; rjmp loop. */
+const FOLLOW_WORDS = [0x9a25, 0x994a, 0xc002, 0x982d, 0xcffc, 0x9a2d, 0xcffa];
 function hexOf(words: number[]) {
   const bytes = words.flatMap((w) => [w & 255, w >> 8]);
   const lines: string[] = [];
@@ -62,7 +66,25 @@ export function electricalExample(name: Example): CircuitProject {
   const program = (id: string) => {
     p.program = { kind: 'bundled', ...PROGRAMS.find((s) => s.id === id)! };
   };
-  if (name.startsWith('UART')) {
+  if (name === 'Floating button input') {
+    // The button joins D2 to 5 V, but nothing pulls D2 low while it is released.
+    const r = add('resistor', 'series', 10, 75);
+    if (r.kind === 'resistor') r.parameters.ohms = 330;
+    add('led', 'led', 40, 75);
+    add('pushbutton', 'button', 70, 75);
+    wire('uno-1/IOH.6', 'series/a');
+    wire('series/b', 'led/anode');
+    wire('led/cathode', 'uno-1/POWER.6', '#424a48');
+    wire('uno-1/POWER.5', 'button/1', '#b8453a');
+    wire('button/3', 'uno-1/IOL.3');
+    p.program = {
+      kind: 'hex',
+      name: 'follow-d2.hex',
+      hex: hexOf(FOLLOW_WORDS),
+      source:
+        '; Phase 7 generated AVR fixture, 16 MHz Uno: D13 follows D2 (D2 has no pull-up)\nsbi 0x04, 5 ; DDRB: D13 output\nloop: sbic 0x09, 2 ; skip if PIND2 is low\nrjmp on\ncbi 0x05, 5 ; D13 low\nrjmp loop\non: sbi 0x05, 5 ; D13 high\nrjmp loop\n',
+    };
+  } else if (name.startsWith('UART')) {
     // Bundled serial-hello: greets at 9600 baud, then echoes each line it receives.
     const terminal = add('uart', 'terminal', 40, 85);
     if (terminal.kind === 'uart' && name === 'UART baud mismatch') terminal.parameters.baud = 19200;
@@ -125,9 +147,15 @@ export function electricalExample(name: Example): CircuitProject {
     const r = add('resistor', 'series', 10, 75);
     if (r.kind === 'resistor') r.parameters.ohms = 330;
     add('led', 'led', 40, 75);
-    wire('series/b', 'led/anode');
-    wire('led/cathode', 'uno-1/POWER.6', '#424a48');
-    if (name === 'Powered LED') wire('uno-1/POWER.5', 'series/a', '#b8453a');
+    if (name === 'LED reversed') {
+      wire('series/b', 'led/cathode');
+      wire('led/anode', 'uno-1/POWER.6', '#424a48');
+    } else {
+      wire('series/b', 'led/anode');
+      wire('led/cathode', 'uno-1/POWER.6', '#424a48');
+    }
+    if (name === 'Powered LED' || name === 'LED reversed')
+      wire('uno-1/POWER.5', 'series/a', '#b8453a');
     else if (name === 'PWM LED') {
       wire('uno-1/IOL.7', 'series/a');
       program('fade');

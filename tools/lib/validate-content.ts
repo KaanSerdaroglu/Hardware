@@ -38,6 +38,12 @@ import {
 import { keep } from '../../app/lib/quoteMatch';
 import { vectorByName } from '../../app/lib/sim/vectors';
 import { MESSAGE_IDS } from '../../app/lib/logic/diagnose';
+import { CircuitLessonSchema } from '../../app/schemas/circuitLesson';
+import {
+  EXAMPLES,
+  electricalExample,
+  type Example,
+} from '../../app/lib/circuit/electrical/examples';
 import { quoteOnPage, type DatasheetText } from './datasheet-text';
 
 export type ContentReport = {
@@ -49,6 +55,7 @@ export type ContentReport = {
     pins: number;
     chips: number;
     lessons: number;
+    circuitLessons: number;
     logicStarters: number;
     logicLessons: number;
     askQuestions: number;
@@ -824,6 +831,53 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
     }
   }
 
+  // Circuit lessons: cited steps, real example circuits, and checks naming their components.
+  let circuitLessons = 0;
+  for (const file of listFiles(join(root, 'circuit/lessons'), '.json')) {
+    const where = rel(file);
+    const parsed = CircuitLessonSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+    if (!parsed.success) {
+      errors.push(...formatIssues(where, parsed.error));
+      continue;
+    }
+    circuitLessons++;
+    if (!file.endsWith(`/${parsed.data.id}.json`))
+      errors.push(`${where}: the file name must be the lesson id, ${parsed.data.id}.json`);
+    let ids = new Set<string>();
+    parsed.data.steps.forEach((step, i) => {
+      const at = `${where}: step ${step.id}`;
+      checkAnyCitations(where, `steps.${i}.`, step.citations);
+      if (step.profiles.length) {
+        // Profile sources are listed under the step; markers, when present, must still resolve.
+        const used = new Set(citesIn(step.body));
+        for (const n of used)
+          if (n < 1 || n > step.citations.length)
+            errors.push(`${at}: cites [${n}], but there are ${step.citations.length} citations`);
+        for (let n = 1; n <= step.citations.length; n++)
+          if (!used.has(n)) errors.push(`${at}: citation [${n}] is never used in the text`);
+      } else checkBody(at, step.body, step.citations.length);
+      if (step.load) {
+        if (!(EXAMPLES as readonly string[]).includes(step.load))
+          errors.push(`${at}: "${step.load}" is not an example circuit`);
+        else ids = new Set(electricalExample(step.load as Example).components.map((c) => c.id));
+      }
+      const named = [
+        step.select,
+        ...step.checks.map(({ check: c }) =>
+          'component' in c
+            ? c.component
+            : c.kind === 'current'
+              ? c.branch.split(':')[0]
+              : c.kind === 'voltage'
+                ? c.terminal.split('/')[0]
+                : undefined,
+        ),
+      ].filter((id): id is string => !!id && !id.startsWith('gpio') && !id.startsWith('uart'));
+      for (const id of named)
+        if (!ids.has(id)) errors.push(`${at}: "${id}" is not a component of the loaded circuit`);
+    });
+  }
+
   const messagesPath = join(logicDir, 'messages.json');
   const electricalPath = join(root, 'circuit/electrical.json');
   if (existsSync(electricalPath)) {
@@ -860,6 +914,7 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
       pins: pinCards,
       chips: chips.size,
       lessons,
+      circuitLessons,
       askQuestions,
       sketches: sketchCount,
     },

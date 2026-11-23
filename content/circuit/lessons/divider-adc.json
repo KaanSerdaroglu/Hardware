@@ -1,0 +1,84 @@
+{
+  "id": "divider-adc",
+  "title": "Voltage dividers and the ADC",
+  "summary": "Measure a two-resistor divider, then turn a potentiometer and watch the Uno's analog-to-digital converter follow it.",
+  "order": 2,
+  "status": "draft",
+  "steps": [
+    {
+      "id": "divider",
+      "title": "Two equal resistors",
+      "body": "Two 1 kΩ resistors in series sit between 5 V and GND. The same current flows through both, so each drops half the voltage: the point between them is at 5 × 1 kΩ / 2 kΩ = 2.5 V.\n\nThat point is wired to A0. Find it in the Connected nets table, or select it with Inspect net.",
+      "profiles": ["passive", "uno"],
+      "load": "Voltage divider",
+      "checks": [
+        {
+          "expect": "The middle of the divider is at 2.5 V.",
+          "hint": "The tap is the net that joins both resistors and A0.",
+          "check": { "kind": "voltage", "terminal": "upper/b", "min": 2.45, "max": 2.55 }
+        }
+      ]
+    },
+    {
+      "id": "pot",
+      "title": "A divider you can turn",
+      "body": "A potentiometer is a divider whose tap (the wiper) slides along a resistive track. Its ends go to 5 V and GND and its wiper to A0, which is ADC input channel 0 [1].\n\nThis program starts one conversion after another. Click Run circuit: with the wiper in the middle, the result is near 512.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 96,
+          "section": "14.3.2 Alternate Functions of Port C",
+          "quote": "PC0 can also be used as ADC input Channel 0"
+        }
+      ],
+      "profiles": ["adc", "passive"],
+      "load": "Potentiometer and ADC",
+      "select": "pot",
+      "checks": [
+        {
+          "expect": "The ADC reads about half scale.",
+          "hint": "Click Run circuit, and keep the potentiometer at 50%.",
+          "check": { "kind": "adc", "min": 500, "max": 524 }
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "title": "Read a quarter turn",
+      "body": "The result is VIN × 1024 / VREF [1]: with VREF = 5 V, 0 V reads 0 and just under 5 V reads 1023 [2].\n\nMove the Potentiometer position slider (under the run controls) to 25%. The track between 5 V and the wiper is now a quarter of the total, so the wiper sits at 3.75 V and the ADC reads about 768.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 256,
+          "section": "24.7 ADC Conversion Result",
+          "quote": "VIN 1024 VREF"
+        },
+        {
+          "doc": "atmega328p",
+          "page": 246,
+          "section": "24.2 Overview",
+          "quote": "The minimum value represents GND and the maximum value represents the voltage on the AREF pin minus 1 LSB"
+        }
+      ],
+      "profiles": ["adc"],
+      "checks": [
+        {
+          "expect": "The potentiometer is near 25%.",
+          "hint": "Use the Potentiometer live position slider.",
+          "check": {
+            "kind": "parameter",
+            "component": "pot",
+            "name": "position",
+            "min": 0.2,
+            "max": 0.3
+          }
+        },
+        {
+          "expect": "The ADC reads about 768.",
+          "hint": "Keep the simulation running so a new conversion happens.",
+          "check": { "kind": "adc", "min": 720, "max": 820 }
+        }
+      ]
+    }
+  ]
+}

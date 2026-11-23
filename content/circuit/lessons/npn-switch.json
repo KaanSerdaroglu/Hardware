@@ -1,0 +1,68 @@
+{
+  "id": "npn-switch",
+  "title": "Switching with a transistor",
+  "summary": "Drive an LED through an NPN transistor: find why it barely switches, then give its base enough current.",
+  "order": 5,
+  "status": "draft",
+  "steps": [
+    {
+      "id": "weak",
+      "title": "Too little base current",
+      "body": "D13 drives the transistor's base through a resistor; the LED and its load hang from the collector. The button on D2 tells the program to switch.\n\nClick Run circuit, then Press Pushbutton. The transistor is in Limited base drive: the 100 kΩ base resistor lets through too little current for this model's 10:1 switching budget, and the LED stays off.",
+      "profiles": ["npn", "gpio"],
+      "load": "NPN weak base drive",
+      "select": "switch",
+      "checks": [
+        {
+          "expect": "The button is pressed.",
+          "hint": "Run the circuit, then use Press Pushbutton.",
+          "check": { "kind": "pressed", "component": "button" }
+        },
+        {
+          "expect": "The transistor reports Limited base drive.",
+          "hint": "See the NPN operating points table.",
+          "check": { "kind": "npn", "component": "switch", "state": "Limited base drive" }
+        }
+      ]
+    },
+    {
+      "id": "fix",
+      "title": "Give the base enough current",
+      "body": "Under Edit component, choose Base resistor, set Resistance to 2200 Ω and save. With D13 at 5 V, about (5 − 0.7) V / 2.2 kΩ ≈ 2 mA flows into the base: more than a tenth of the collector current, so the transistor saturates and the LED lights.\n\nThe edit pauses the simulation and keeps the button pressed.",
+      "profiles": ["npn"],
+      "select": "base-resistor",
+      "checks": [
+        {
+          "expect": "The base resistor is between 1 kΩ and 4.7 kΩ.",
+          "hint": "Edit component → Base resistor → Resistance (Ω).",
+          "check": {
+            "kind": "parameter",
+            "component": "base-resistor",
+            "name": "ohms",
+            "min": 1000,
+            "max": 4700
+          }
+        },
+        {
+          "expect": "The transistor is a saturated switch.",
+          "hint": "Keep the button pressed.",
+          "check": { "kind": "npn", "component": "switch", "state": "Saturated switch" }
+        }
+      ]
+    },
+    {
+      "id": "why",
+      "title": "Why use a transistor",
+      "body": "The LED's current now comes from the 5 V supply through the collector, not from the pin. D13 supplies only the small base current, well under the 20 mA limit this model uses for a pin [1].\n\nThis model is a switch, not an amplifier: emitter followers, reverse operation and analog gain are outside what it checks.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 84,
+          "section": "14.1 Overview",
+          "quote": "The pin driver is strong enough to drive LED displays"
+        }
+      ],
+      "profiles": ["npn", "gpio"]
+    }
+  ]
+}

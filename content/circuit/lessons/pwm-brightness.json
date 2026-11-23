@@ -1,0 +1,46 @@
+{
+  "id": "pwm-brightness",
+  "title": "Brightness from PWM",
+  "summary": "Watch a fading LED: D6 switches fully on and off, and the glow you see is the average current.",
+  "order": 4,
+  "status": "draft",
+  "steps": [
+    {
+      "id": "fade",
+      "title": "A fading LED",
+      "body": "The Fade program drives D6 [1], which is also OC0A, Timer0's compare output [2]. Click Run circuit and watch the LED's glow rise and fall.\n\nThe pin is never half on: Timer0 switches it between 5 V and 0 V many times per millisecond. The glow shows the average current over each display frame.",
+      "citations": [
+        { "doc": "arduino-uno-rev3-pinout", "page": 1, "section": "Pinout", "quote": "~D6" },
+        {
+          "doc": "atmega328p",
+          "page": 97,
+          "section": "Table 14-9 Port D Pins Alternate Functions",
+          "quote": "PD6 AIN0 (Analog Comparator Positive Input) OC0A (Timer/Counter0 Output Compare Match A Output)"
+        }
+      ],
+      "profiles": ["led", "gpio"],
+      "load": "PWM LED",
+      "select": "led",
+      "checks": [
+        {
+          "expect": "The LED glows partly.",
+          "hint": "Click Run circuit and wait for the fade.",
+          "check": { "kind": "glow", "component": "led", "min": 0.05, "max": 0.4 }
+        }
+      ]
+    },
+    {
+      "id": "pulses",
+      "title": "See the pulses",
+      "body": "Open Digital logic analyser and choose PD6. Each pulse is a full-current period: (5 − 1.6) V / (25 + 330 + 10) Ω ≈ 9.3 mA. The fraction of time high, the duty cycle, sets the average.\n\nThe instantaneous current in the measurements table jumps between 0 and about 9.3 mA, while the glow follows the average.",
+      "profiles": ["led", "gpio"],
+      "checks": [
+        {
+          "expect": "The LED reaches its full on-current during a pulse.",
+          "hint": "Keep it running; the table shows the current at the moment of each snapshot.",
+          "check": { "kind": "current", "branch": "led", "min": 0.009 }
+        }
+      ]
+    }
+  ]
+}

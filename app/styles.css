@@ -3135,6 +3135,40 @@ code.mono {
   max-height: 8rem;
   border-bottom: 1px solid var(--line);
 }
+.circuit-lesson {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  background: var(--panel);
+  padding: var(--space-4) var(--space-5);
+  margin-block: var(--space-4);
+  max-width: 60rem;
+}
+.circuit-lesson-checks {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-3) 0;
+}
+.circuit-lesson-checks li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.circuit-lesson-checks li[data-met='true'] strong {
+  color: var(--logic-high);
+}
+.circuit-lesson-hint {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+.circuit-lesson-start {
+  margin-top: var(--space-3);
+  max-width: 40rem;
+}
+.circuit-about {
+  margin-top: var(--space-3);
+  max-width: 60rem;
+}
 .circuit-terminal {
   border-top: 1px solid var(--line);
   margin-block: var(--space-5);

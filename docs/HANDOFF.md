@@ -12,6 +12,30 @@ the original release phases from the circuit extension and records the latest ow
 
 ## The plan
 
+### Circuit workspace extension: phase 7 (23 Nov 2026)
+
+The owner tested and committed Phase 6 and authorized Phase 7, answering a short interview (Phase 7
+Q1–Q8, recorded in [the Phase 7 delivery](circuit-phase7.md#decisions)). Six guided circuit
+lessons now load example circuits, cite datasheet pages or model profiles, and unlock each step
+when live checks (current, voltage, findings, NPN state, transcript, ADC, glow, parameters,
+presses) are met. Lesson goals appear only in the lesson panel. Two broken examples were added
+(LED reversed; floating button input with a generated AVR fixture). The page gained a Lesson
+chooser, a "How this simulator works" section and a polite diagnostics announcement; the Tours page
+lists the lessons with per-browser finished marks.
+
+Budgets: `/circuits` transfers 318 KB (limit 350), the worker reaches 0.55–0.74× real time at a 4×
+target on the container (floor 0.15×), and a long busy run stays within every cap. The circuit is
+not real-time on that machine because the worker computes for at most 10 ms per ~33 ms frame; that
+is reported to the owner rather than changed. Accessibility: axe on `/circuits` and two lessons in
+light/dark, a keyboard-only lesson completion and a fresh-browser export round trip pass.
+
+No dependency, download, mesh or project-format change. Lesson quotes reuse passages already cited
+elsewhere, because no datasheet text cache exists in the container. All lessons are `draft`.
+
+**Next action belongs to the owner:** test Phase 7, review the lesson content and commit when
+satisfied. This completes the approved circuit-workspace plan; later scope (Pico circuits, several
+boards, SPI/I²C, more components) needs a new request.
+
 ### Circuit workspace extension: phase 6 (23 Nov 2026)
 
 The owner authorized Phase 6 and answered a short design interview (Phase 6 Q1–Q11, recorded in
@@ -30,8 +54,7 @@ desktop browser tests (including 4 new UART tests) and 6 explorer simulation tes
 TypeScript, content validation, `check:circuit` (32 cases / 73 checks) and the build pass. Phone
 tests were excluded as previously requested.
 
-**Next action belongs to the owner:** test Phase 6 and commit when satisfied. **Stop here; do not
-begin Phase 7 until explicitly requested.**
+Phase 6 was tested and committed by the owner before Phase 7 began.
 
 ### Circuit workspace extension: phase 5 (23 Nov 2026)
 

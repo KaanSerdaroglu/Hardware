@@ -8,16 +8,9 @@ import { electricalExample, EXAMPLES, type Example } from '../../lib/circuit/ele
 import { endpointLabel, terminalKey } from '../../lib/circuit/catalog';
 import { compileNets } from '../../lib/circuit/project';
 import { CircuitTerminal } from './CircuitTerminal';
+import { ProfileReferences } from './ProfileReferences';
 
-function References({ source }: { source: Event['source'] }) {
-  return profiles
-    .find((p) => p.id === source)!
-    .references.map((r) => (
-      <a key={r.url + r.page} href={`${r.url}#page=${r.page}`} target="_blank" rel="noreferrer">
-        {r.title}, p. {r.page}
-      </a>
-    ));
-}
+const References = ProfileReferences;
 export function CircuitSimulation({
   client,
   session,
@@ -395,6 +388,14 @@ export function CircuitSimulation({
         </details>
       </details>
       <h3>Simulation diagnostics ({active.length} active)</h3>
+      <p className="visually-hidden" aria-live="polite" data-testid="diagnostics-announcement">
+        {active.length
+          ? `${active.length} active finding${active.length === 1 ? '' : 's'}${active.some((e) => e.severity === 'error') ? ', simulation stopped' : ''}: ${active
+              .slice(-1)
+              .map((e) => e.hint)
+              .join('')}`
+          : ''}
+      </p>
       {!loading && !error && active.length === 0 && (
         <p>No active findings from the supported checks.</p>
       )}
