@@ -3090,3 +3090,51 @@ code.mono {
     height: 360px;
   }
 }
+
+.circuit-measurements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.circuit-measurements table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.circuit-measurements th,
+.circuit-measurements td {
+  padding: 0.4rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.circuit-measurements caption {
+  text-align: left;
+  font-weight: 600;
+  padding-block: 0.5rem;
+}
+.circuit-measurements th:nth-child(2),
+.circuit-measurements td:nth-child(2),
+.circuit-measurements button {
+  white-space: nowrap;
+}
+.circuit-references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-size: 0.8rem;
+  margin-block: 0.5rem;
+}
+.circuit-sim-diagnostics > li {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.circuit-trace {
+  width: 100%;
+  max-height: 8rem;
+  border-bottom: 1px solid var(--line);
+}
+.circuit-simulation details {
+  margin-block: 0.8rem;
+}

@@ -24,6 +24,7 @@ export type SceneHandle = {
 };
 export type WorkspaceMode = 'Explore' | 'Arrange' | 'Wire';
 type Props = {
+  brightness?: Record<string, number>;
   project: CircuitProject;
   selected: string;
   mode: WorkspaceMode;
@@ -300,7 +301,11 @@ const Contents = forwardRef<SceneHandle, Props>(function Contents(props, ref) {
               if (e.delta < 5) onSelect(c.id);
             }}
           >
-            <ComponentModel component={c} selected={c.id === selected} />
+            <ComponentModel
+              component={c}
+              selected={c.id === selected}
+              brightness={props.brightness?.[c.id] ?? 0}
+            />
             <TerminalCloud
               component={c}
               arrange={mode === 'Arrange'}

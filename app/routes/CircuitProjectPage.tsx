@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import type { CircuitComponent, ComponentKind, TerminalRef } from '../schemas/circuit';
 import {
@@ -19,6 +19,8 @@ import {
 } from '../lib/circuit/project';
 import { CircuitSession, worldPose } from '../lib/circuit/session';
 import { CircuitWorkspace } from '../components/circuit/CircuitWorkspace';
+import { CircuitSimulation } from '../components/circuit/CircuitSimulation';
+import { CircuitClient } from '../lib/circuit/electrical/client';
 
 function Endpoint({
   label,
@@ -204,13 +206,19 @@ function ComponentEditor({
 }
 
 export function CircuitProjectPage() {
+  const [client] = useState(() => new CircuitClient());
   const [session] = useState(
     () =>
-      new CircuitSession({
-        getItem: (key) => window.localStorage.getItem(key),
-        setItem: (key, value) => window.localStorage.setItem(key, value),
-      }),
+      new CircuitSession(
+        {
+          getItem: (key) => window.localStorage.getItem(key),
+          setItem: (key, value) => window.localStorage.setItem(key, value),
+        },
+        client.pause,
+      ),
   );
+  useEffect(() => client.connect(session), [client, session]);
+  const simulation = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const state = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const { project } = state;
   const [kind, setKind] = useState<ComponentKind>('resistor');
@@ -283,10 +291,7 @@ export function CircuitProjectPage() {
     <div className="page circuit-page">
       <header>
         <h1>Circuit projects</h1>
-        <p>
-          Arrange and wire a 3D Arduino Uno circuit. Electrical simulation arrives in later phases;
-          this page does not run your circuit.
-        </p>
+        <p>Arrange, wire and simulate a 3D Arduino Uno circuit with basic electrical components.</p>
         <Link to="/mcu">Open the existing Uno explorer</Link>
       </header>
       <CircuitWorkspace
@@ -298,6 +303,16 @@ export function CircuitProjectPage() {
         onSelect={setSelected}
         onInspect={setInspect}
         highlighted={inspectedKeys}
+        brightness={simulation.snapshot?.brightness}
+      />
+      <CircuitSimulation
+        client={client}
+        session={session}
+        project={project}
+        {...simulation}
+        inspect={inspect}
+        onInspect={setInspect}
+        onSelect={setSelected}
       />
       <section className="circuit-section" aria-labelledby="project-title">
         <h2 id="project-title">Your project</h2>
@@ -619,8 +634,9 @@ export function CircuitProjectPage() {
       <section className="circuit-section" aria-labelledby="program-title">
         <h2 id="program-title">Saved program</h2>
         <p>
-          The project keeps a verified bundled-program reference or an uploaded HEX image. It does
-          not execute the program yet.
+          The project keeps a verified bundled-program reference or an uploaded HEX image. Run it
+          with the electrical simulation controls above. Serial programs require the later
+          wired-UART phase.
         </p>
         <label>
           Bundled program
@@ -661,8 +677,8 @@ export function CircuitProjectPage() {
           <summary>Project revisions</summary>
           <p>
             Electrical: {state.electricalRevision}. Layout: {state.layoutRevision}. Placement edits
-            preserve connection identities. Connection and parameter edits require a stopped
-            simulation when simulation becomes available.
+            preserve connection identities. Connection and component-value edits pause simulation;
+            potentiometer position changes operate live.
           </p>
         </details>
       </section>

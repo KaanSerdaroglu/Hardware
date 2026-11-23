@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import type { z } from 'zod';
 import { chipPinShortName, isPortPin } from '../../app/lib/chipPins';
+import { ElectricalProfilesSchema } from '../../app/schemas/circuitElectrical';
 import { citesIn, paragraphsOf } from '../../app/lib/citations';
 import { parseFrontmatter } from '../../app/lib/frontmatter';
 import {
@@ -824,6 +825,13 @@ export function validateContent(root: string, options: ValidateOptions = {}): Co
   }
 
   const messagesPath = join(logicDir, 'messages.json');
+  const electricalPath = join(root, 'circuit/electrical.json');
+  if (existsSync(electricalPath)) {
+    const parsed = ElectricalProfilesSchema.safeParse(
+      JSON.parse(readFileSync(electricalPath, 'utf8')),
+    );
+    if (!parsed.success) errors.push(...formatIssues(rel(electricalPath), parsed.error));
+  }
   if (existsSync(messagesPath)) {
     const where = rel(messagesPath);
     const parsed = LogicMessagesSchema.safeParse(JSON.parse(readFileSync(messagesPath, 'utf8')));

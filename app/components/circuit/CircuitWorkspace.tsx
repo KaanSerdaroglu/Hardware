@@ -43,6 +43,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 type Props = {
+  brightness?: Record<string, number>;
   session: CircuitSession;
   project: CircuitProject;
   revision: number;
@@ -60,6 +61,7 @@ export function CircuitWorkspace({
   onSelect,
   onInspect,
   highlighted,
+  brightness,
 }: Props) {
   const scene = useRef<SceneHandle>(null);
   const [mode, setMode] = useState<WorkspaceMode>('Explore');
@@ -247,6 +249,7 @@ export function CircuitWorkspace({
           <SceneBoundary>
             <Suspense fallback={<p>Loading the 3D assembly…</p>}>
               <CircuitScene
+                brightness={brightness}
                 ref={scene}
                 project={shown}
                 selected={c.id}

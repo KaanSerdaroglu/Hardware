@@ -22,7 +22,7 @@ test('creates a UART connection plan, undoes it, and round trips a portable proj
   await page.getByRole('link', { name: 'Circuit projects', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Circuit projects', exact: true })).toBeVisible();
   await expect(
-    page.getByText('this page does not run your circuit.', { exact: false }),
+    page.getByText('Arrange, wire and simulate a 3D Arduino Uno circuit', { exact: false }),
   ).toBeVisible();
   await add(page, 'uart');
   await page

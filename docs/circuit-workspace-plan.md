@@ -5,7 +5,8 @@ one delivery phase at a time. After each phase, stop, briefly explain the change
 testing steps, and wait for the owner to test and make commits. Never commit or push.
 Phase 1 supplies the isolated [feasibility harness and report](circuit-phase1.md). The owner then
 authorized phase 2, delivered as the [project and connections editor](circuit-phase2.md), followed
-by phase 3, the [3D assembly](circuit-phase3.md). Stop for owner testing before phase 4.
+by phase 3, the [3D assembly](circuit-phase3.md), and phase 4,
+[basic electrical behavior](circuit-phase4.md). Stop for owner testing before phase 5.
 Evidence: [research note](circuit-workspace-research.md).
 
 ## Agreed outcome

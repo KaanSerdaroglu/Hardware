@@ -9,6 +9,30 @@ in the dev container can continue without that conversation.
 
 ## The plan
 
+### Circuit workspace extension: phase 4 (23 Nov 2026)
+
+The owner authorized Phase 4. The circuit editor now has a separate worker running bounded
+quasi-static resistor, pot, switch, LED and diode models coupled synchronously to Uno GPIO/PWM
+and ADC. It includes Run/Pause/Step/Reset, live saved pot settings, transient button controls,
+voltage/signed-current tables, LED glow, a bounded digital trace and persistent fault history with
+hints, source-page links and affected-object selection. Five examples provide visual entry points.
+See [Phase 4 model limits and visual walkthrough](circuit-phase4.md).
+
+The Phase 1 kernel is shared with production. Device equations and nominal ratings are explicit
+teaching profiles, not manufacturer SPICE models. Unused breadboard contacts are excluded from
+solver capacity. Unknown inputs stay unknown; immediate masks and interrupt save/restore retain
+validity without changing interrupt timing. Program loading verifies hashes and rejects stale
+responses. Electrical edits pause while preserving CPU state; layout edits keep running; program
+changes/restores/Reset start fresh. This phase adds no dependencies or downloaded assets.
+
+Validation: 286 unit tests passed (one pre-existing skip), 19 targeted browser checks passed,
+including assembly, underside views, accessibility and the feasibility report. Build, TypeScript,
+ESLint and content validation pass. An unrelated Pico timing test exceeded its timeout under
+concurrent browser load; its isolated rerun and the full sequential unit run both passed.
+
+**Next action belongs to the owner:** test Phase 4 and commit when satisfied. **Stop here; do not
+begin Phase 5 until explicitly requested.** Earlier delivery notes below are historical.
+
 ### Circuit workspace extension: phase 3 (23 Nov 2026)
 
 The owner authorized phase 3 after testing/committing phase 2. `#/circuits` now includes the

@@ -42,7 +42,8 @@ const electrical = (p: CircuitProject) =>
       id,
       kind,
       definitionVersion,
-      parameters,
+      parameters:
+        kind === 'potentiometer' ? { ohms: (parameters as { ohms: number }).ohms } : parameters,
     })),
     wires: p.wires.map(({ id, from, to }) => ({ id, from, to })),
     insertions: p.insertions,
@@ -79,7 +80,7 @@ export class CircuitSession {
   private blocked = false;
   constructor(
     private storage: ProjectStorage,
-    private pause: () => void = () => {},
+    private pause: (restore?: boolean) => void = () => {},
   ) {
     this.state = {
       project: newProject(),
@@ -211,7 +212,7 @@ export class CircuitSession {
   private install(next: CircuitProject, forcePause = false) {
     const electricalChange = electrical(this.state.project) !== electrical(next);
     const layoutChange = layout(this.state.project) !== layout(next);
-    if (electricalChange || forcePause) this.pause();
+    if (electricalChange || forcePause) this.pause(forcePause);
     this.state = {
       ...this.state,
       project: next,
@@ -232,7 +233,7 @@ export class CircuitSession {
       exportProject(next); // Enforce the same size ceiling for edits, saves and imports.
       if (JSON.stringify(next) === JSON.stringify(this.state.project)) {
         if (forcePause) {
-          this.pause();
+          this.pause(true);
           this.state.running = false;
           this.save();
         }
@@ -273,8 +274,9 @@ export class CircuitSession {
     this.past.push(this.state.project);
     this.install(next);
   }
-  /** Future coordinator hook; the phase 2 UI deliberately exposes no Run control. */
+  /** Coordinator status; this is not a project edit and never changes revisions. */
   setRunning(running: boolean) {
+    if (this.state.running === running) return;
     this.state.running = running;
     this.publish();
   }

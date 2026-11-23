@@ -91,7 +91,7 @@ function UnoModel() {
     </group>
   );
 }
-function Body({ c }: { c: CircuitComponent }) {
+function Body({ c, brightness }: { c: CircuitComponent; brightness: number }) {
   switch (c.kind) {
     case 'uno':
       return <UnoModel />;
@@ -141,7 +141,12 @@ function Body({ c }: { c: CircuitComponent }) {
           <Cylinder at={[0, 6.2, 0]} radius={2.5} height={6} color={color} />
           <mesh position={[0, 9.2, 0]}>
             <sphereGeometry args={[2.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial color={color} roughness={0.25} />
+            <meshStandardMaterial
+              color={color}
+              roughness={0.25}
+              emissive={color}
+              emissiveIntensity={brightness * 3}
+            />
           </mesh>
         </>
       );
@@ -197,15 +202,17 @@ function Body({ c }: { c: CircuitComponent }) {
 export function ComponentModel({
   component: c,
   selected,
+  brightness = 0,
 }: {
   component: CircuitComponent;
   selected: boolean;
+  brightness?: number;
 }) {
   const leads = !['uno', 'breadboard', 'uart', 'junction'].includes(c.kind);
   const [w, h, d] = BODY_SIZE[c.kind];
   return (
     <>
-      <Body c={c} />
+      <Body c={c} brightness={brightness} />
       {leads &&
         terminalsOf(c).map((t) => {
           const p = localTerminal(c, t.id);

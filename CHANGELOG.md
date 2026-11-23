@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Circuit workspace Phase 4: basic electrical models coupled to Uno GPIO/PWM/ADC, live buttons
+  and potentiometers, current/voltage inspection, LED glow, diagnostic history and runnable examples.
+
 ## 3.0.0 (release 3: compile, a second board, an FPGA)
 
 Compile your own sketches in the browser, explore a second board, and put your logic-lab modules
