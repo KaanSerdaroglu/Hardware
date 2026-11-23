@@ -119,7 +119,7 @@ test('insertion highlights a tie strip and reports occupied holes without changi
   await page
     .getByRole('combobox', { name: 'Edit component', exact: true })
     .selectOption({ label: 'Resistor 1' });
-  await expect(page.getByLabel('X (mm)', { exact: true })).toHaveValue('250');
+  await expect(page.getByLabel('X (mm)', { exact: true })).toHaveValue('180');
   await expect(page.getByLabel('Z (mm)', { exact: true })).toHaveValue('-100');
   await page.reload();
   await expect(

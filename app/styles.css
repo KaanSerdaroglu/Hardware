@@ -3017,3 +3017,76 @@ code.mono {
     gap: var(--space-3);
   }
 }
+
+/* Circuit assembly viewport and its equivalent form controls. */
+.circuit-stage {
+  height: 480px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  background: var(--mat);
+}
+.circuit-stage > p {
+  padding: var(--space-4);
+}
+.circuit-stage[data-mode='Arrange'] canvas {
+  cursor: grab;
+}
+.circuit-stage[data-mode='Wire'] canvas {
+  cursor: crosshair;
+}
+.circuit-workspace button[aria-pressed='true'] {
+  border-color: var(--gold-ink);
+  background: var(--gold-wash);
+  color: var(--gold-ink);
+}
+.circuit-model-label {
+  display: block;
+  white-space: nowrap;
+  padding: 3px 7px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 13px;
+}
+.circuit-hover-label {
+  min-height: 1.5em;
+  margin: var(--space-2) 0;
+}
+.circuit-placement-preview,
+.circuit-wire-preview {
+  border-left: 3px solid var(--gold-ink);
+  padding: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0;
+  background: var(--gold-wash);
+}
+.circuit-placement-issues {
+  border-left: 3px solid var(--error);
+  padding: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0;
+}
+.circuit-page label.circuit-check {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+.circuit-check input {
+  width: 18px;
+  min-height: 18px;
+}
+.circuit-model-source {
+  margin: var(--space-4) 0;
+}
+.circuit-snap-form {
+  margin: var(--space-4) 0;
+}
+.circuit-mode-help {
+  max-width: 85ch;
+}
+@media (max-width: 760px) {
+  .circuit-stage {
+    height: 360px;
+  }
+}

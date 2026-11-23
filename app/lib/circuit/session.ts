@@ -6,6 +6,8 @@ import type {
   TerminalRef,
 } from '../../schemas/circuit';
 import { makeComponent } from './catalog';
+import { worldPose } from './geometry';
+export { worldPose } from './geometry';
 import {
   exportProject,
   importProject,
@@ -54,17 +56,6 @@ const layout = (p: CircuitProject) =>
 const uid = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 
 /** Coordinates of inserted parts are relative to their breadboard, with one parent level. */
-export function worldPose(p: CircuitProject, c: CircuitComponent): CircuitComponent['pose'] {
-  const parent = p.components.find((x) => x.id === c.pose.parent);
-  if (!parent) return { ...c.pose };
-  const angle = (parent.pose.rotation * Math.PI) / 180;
-  return {
-    x: parent.pose.x + c.pose.x * Math.cos(angle) - c.pose.z * Math.sin(angle),
-    z: parent.pose.z + c.pose.x * Math.sin(angle) + c.pose.z * Math.cos(angle),
-    rotation: (parent.pose.rotation + c.pose.rotation) % 360,
-    parent: null,
-  };
-}
 function mount(p: CircuitProject, c: CircuitComponent, board: CircuitComponent) {
   const world = worldPose(p, c),
     angle = (-board.pose.rotation * Math.PI) / 180;
@@ -289,6 +280,7 @@ export class CircuitSession {
   }
   add(kind: ComponentKind) {
     return this.edit((p) => {
+      const count = p.components.length - 2;
       p.components.push(
         makeComponent(
           kind,
@@ -296,7 +288,28 @@ export class CircuitSession {
           `${makeComponent(kind, 'label').label} ${p.components.filter((c) => c.kind === kind).length + 1}`,
         ),
       );
+      p.components.at(-1)!.pose = {
+        x: (count % 6) * 30,
+        z: 70 + Math.floor(count / 6) * 30,
+        rotation: 0,
+        parent: null,
+      };
     });
+  }
+  applyPreview(project: CircuitProject, expectedRevision: number) {
+    if (expectedRevision !== this.state.revision) {
+      this.report(
+        new ProjectError([
+          problem(
+            'stale-placement',
+            'The project changed after this preview was made.',
+            'Preview the placement again. Your newer edits have been kept.',
+          ),
+        ]),
+      );
+      return false;
+    }
+    return this.edit((p) => Object.assign(p, project));
   }
   remove(id: string) {
     return this.edit((p) => {

@@ -9,7 +9,8 @@ Each entry says what differs, what a learner could notice, and where it comes fr
 
 ## Circuit workspace feasibility harness (engineering tool only)
 
-The separate `#/circuits` page added in phase 2 is a **connection-plan editor**, not a simulation.
+The separate `#/circuits` page added in phase 2 and extended with 3D assembly in phase 3 is a
+**connection-plan editor**, not a simulation.
 It compiles fixed copper/contact connectivity but does not solve voltages/currents, run its saved
 program or transmit UART bytes. The page says this explicitly. Its diagnostics cover structural
 edits, imports and browser storage; an absence of these errors is not an electrical assessment.
@@ -17,11 +18,18 @@ The existing board explorers and their direct serial monitors are unchanged.
 
 The editor's virtual breadboard v1 has 30 rows split into A–E and F–J contacts, plus four separate
 continuous rails of 25 holes each. It is a software definition, not manufacturer-supplied geometry
-or a claim about all breadboards. Parts currently use logical lead names; lead insertions do not
-check mechanical spacing or package fit. Pushbutton contacts 1–2 and 3–4 are the fixed duplicate
-contact pairs in this virtual definition; actuated conduction is not simulated. Physical models,
-sources for chosen packages and snapping remain phase 3 work. Any different contact layout must
-use a new definition version instead of changing saved v1 projects silently.
+or a claim about all breadboards. The generated 3D representation uses 2.54 mm hole pitch and a
+7.62 mm E–F gap. New whole-part snapping checks every lead against an explicit software-defined
+formed footprint and rejects missing/occupied holes atomically. Legacy individual bindings remain
+available; incomplete or misaligned bindings show persistent warnings and dashed visual guides.
+These checks do not certify fit for arbitrary real parts. Body collisions, wire tension and lead
+flex physics are not modeled. Moving a breadboard carries its parts; wire ends follow terminals,
+while bend coordinates remain fixed in world space. Pushbutton contacts 1–2 and 3–4 are the fixed duplicate
+contact pairs in this virtual definition; actuated conduction is not simulated. Generated component
+outlines and reference-page citations are documented in [phase 3](circuit-phase3.md). They are not
+manufacturer-supplied models, and they do not establish electrical ratings or model calibration.
+Any different contact layout must use a new definition version instead of changing saved v1
+projects silently.
 
 `npm run check:circuit` exercises synthetic piecewise-linear resistor/diode/NPN models and a
 sampled 8N1 UART adapter in isolation. These models are not integrated into the learner's board

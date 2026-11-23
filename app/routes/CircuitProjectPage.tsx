@@ -18,6 +18,7 @@ import {
   ProjectError,
 } from '../lib/circuit/project';
 import { CircuitSession, worldPose } from '../lib/circuit/session';
+import { CircuitWorkspace } from '../components/circuit/CircuitWorkspace';
 
 function Endpoint({
   label,
@@ -168,7 +169,7 @@ function ComponentEditor({
         }}
       >
         <p>
-          Placement is saved for the later 3D view.{' '}
+          Placement updates the 3D assembly.{' '}
           {c.pose.parent &&
             'This part moves with its breadboard; unplug its leads to move it separately.'}
         </p>
@@ -283,11 +284,21 @@ export function CircuitProjectPage() {
       <header>
         <h1>Circuit projects</h1>
         <p>
-          Build and save a connection plan for one Arduino Uno. 3D assembly and electrical
-          simulation arrive in later phases; this page does not run your circuit.
+          Arrange and wire a 3D Arduino Uno circuit. Electrical simulation arrives in later phases;
+          this page does not run your circuit.
         </p>
         <Link to="/mcu">Open the existing Uno explorer</Link>
       </header>
+      <CircuitWorkspace
+        key={project.id}
+        session={session}
+        project={project}
+        revision={state.revision}
+        selected={selectedComponent.id}
+        onSelect={setSelected}
+        onInspect={setInspect}
+        highlighted={inspectedKeys}
+      />
       <section className="circuit-section" aria-labelledby="project-title">
         <h2 id="project-title">Your project</h2>
         <form
@@ -500,8 +511,9 @@ export function CircuitProjectPage() {
         <section className="circuit-section" aria-labelledby="insertions-title">
           <h2 id="insertions-title">Breadboard insertions ({project.insertions.length})</h2>
           <p>
-            Bind individual leads to holes. These are logical bindings; package fit and snapping
-            come with the 3D assembly phase.
+            Bind individual leads to holes. For a fitted 3D placement, use Arrange → Preview
+            insertion above. Individual bindings are preserved, with placement warnings if leads do
+            not align.
           </p>
           <form
             onSubmit={(e) => {

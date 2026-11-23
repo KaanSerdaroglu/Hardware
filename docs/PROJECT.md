@@ -68,14 +68,14 @@ learner's browser, from a static site.
 Audience: curious learners, hobbyists and students. Every explanation is tied to the page of a
 datasheet (or a schematic or source file) it came from.
 
-### Circuit projects (extension phase 2, 23 Nov 2026)
+### Circuit projects (extension phase 3, 23 Nov 2026)
 
-**Circuit projects** in the main navigation opens `#/circuits`, a lazy-loaded form editor for
-saved Uno connection plans. Add components, name them, edit parameters and placement, connect
-named terminals, bind leads to breadboard holes, inspect fixed-contact connection groups, and
-attach a bundled or uploaded HEX program. The contact map shows occupied and connected holes.
-The page explicitly does not run a simulation or display a 3D assembly yet. It does not change
-the existing explorers' simulation or serial-monitor behavior.
+**Circuit projects** in the main navigation opens `#/circuits`, a saved Uno circuit editor with
+a lazy-loaded 3D assembly and equivalent form controls. Explore selects objects/terminals;
+Arrange previews movement and whole-part breadboard snapping; Wire previews named endpoints
+before connecting them. Undoable placement, rotation, wire bends/colors, top/underside views,
+whole-circuit fitting and selected-object focusing are available. Electrical simulation and UART
+execution remain later phases. The existing explorers' simulation and serial monitors are unchanged.
 
 - `app/schemas/circuit.ts`: strict version 1 JSON format, stable IDs, versioned component
   definitions, parameters, parent-relative poses, wire endpoints/color/bends, insertions, program.
@@ -97,6 +97,20 @@ the existing explorers' simulation or serial-monitor behavior.
   saved data and detected other-tab changes block overwrite pending explicit replacement.
   Browser storage has no atomic cross-tab compare-and-swap: simultaneous writes in the narrow
   read/write interval remain a limitation. Export files remain the portable backup mechanism.
+- `app/lib/circuit/geometry.ts`: stable local/world terminal coordinates, component bounds,
+  wire paths, whole-part snapping and legacy placement diagnostics. Every inserted lead must
+  align with an available hole for a new snap. Parent rotation uses the same transform as the
+  scene, and moving an assembly never changes its existing connections. Preview application
+  checks the original revision to reject stale edits. New components spawn beside the assembly.
+- `app/components/circuit/`: Explore/Arrange/Wire controls, preview/apply/cancel, generated
+  component visuals and the existing Uno PCB/package renderer. The 400 breadboard contacts are
+  instanced per board. Terminal clicks and named forms share the same transactional model.
+  Empty-space camera gestures stay separate from Arrange drags. The floor grid is one-sided,
+  underside lighting is provided, and framing includes component bounds and wire routes.
+  WebGL loading/context failures display recovery instructions while retaining form controls.
+- `app/lib/circuit/modelSources.ts`: in-app provenance and manufacturer reference-page links.
+  Added shapes are generated illustrations, not manufacturer meshes. Formed-lead footprints
+  are explicit software definitions, not a claim that every real variant fits identically.
 - `app/routes/CircuitProjectPage.tsx`: keyboard-accessible form controls, wire preview/list,
   insertion list, contact map with equivalent named-terminal inspector, program upload, recovery
   exports and persistent edit/storage diagnostics with correction hints and resolved history.
@@ -104,16 +118,20 @@ the existing explorers' simulation or serial-monitor behavior.
 
 Saving preserves project contents, not processor state. Uploaded HEX contents and optional source
 are embedded; bundled images use an ID plus checked manifest hash. Restoring starts stopped.
-The project schema can retain wire bends/colors and optional source even though this first editor
-does not expose route drawing or source editing. Independent movement of inserted parts is blocked
-until unplugged; moving a breadboard carries them without modifying connections. Insertion is
-logical only, with physical fit/snapping deferred to the 3D phase. Diagnostics currently cover
-edit/import/storage problems; electrical fault detection comes with the simulation phases.
+Wire bends/colors have form controls and are displayed in 3D; source editing remains outside this
+page. Independent movement of inserted parts is blocked until unplugged; explicit insertion
+previews can rebind a whole part. Legacy Phase 2 logical bindings remain intact and receive visible
+placement warnings if incomplete or misaligned. Body collisions, lead flex and wire tension are
+not modeled. Diagnostics cover placement/edit/import/storage problems; electrical fault detection
+comes with the simulation phases. Wire endpoints follow terminals; bend coordinates stay in world
+space. Uncommitted previews never enter autosave/export or the undo stack.
 
-Tests: `tests/unit/circuit-project.test.ts` covers topology, occupancy, transactions, revision and
-history behavior, exact persistence and recovery; `tests/e2e/circuit-project.spec.ts` exercises
-editing, export/import, reload, invalid data recovery, breadboard movement and mobile accessibility.
-See [phase 2 visual verification](circuit-phase2.md), the
+Tests: `tests/unit/circuit-project.test.ts` covers topology, occupancy, transactions, revisions and
+persistence; `circuit-geometry.test.ts` covers transforms, snapping and stale previews.
+`tests/e2e/circuit-project.spec.ts` exercises editing, recovery and mobile accessibility;
+`circuit-assembly.spec.ts` exercises actual terminal picking, camera/drag separation, fitting,
+wire attachment, automatic snapping and graphics fallback. See
+[phase 3 visual verification and model references](circuit-phase3.md), the
 [approved delivery plan](circuit-workspace-plan.md) and [phase 1 feasibility results](circuit-phase1.md).
 
 ---
@@ -729,10 +747,10 @@ The Uno circuit workspace plan is approved in
 [`circuit-workspace-plan.md`](circuit-workspace-plan.md), with source findings in
 [`circuit-workspace-research.md`](circuit-workspace-research.md). Its first delivery is an isolated
 [feasibility harness](circuit-phase1.md). Phase 2 adds the
-[connection-plan editor and portable projects](circuit-phase2.md). Movable 3D assemblies,
-physical breadboard snapping, production external electrical simulation and wired UART execution
-remain later phases. After each delivery, the agent stops for the owner to test and commit before
-continuing.
+[connection-plan editor and portable projects](circuit-phase2.md). Phase 3 adds the
+[movable 3D assembly, virtual-footprint snapping and terminal-based wires](circuit-phase3.md).
+Production external electrical simulation and wired UART execution remain later phases. After each
+delivery, the agent stops for the owner to test and commit before continuing.
 
 ---
 

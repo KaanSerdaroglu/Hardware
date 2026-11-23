@@ -9,6 +9,34 @@ in the dev container can continue without that conversation.
 
 ## The plan
 
+### Circuit workspace extension: phase 3 (23 Nov 2026)
+
+The owner authorized phase 3 after testing/committing phase 2. `#/circuits` now includes the
+3D assembly: Explore/Arrange/Wire modes, movable/rotatable Uno and components, whole-part
+breadboard snap previews, selectable named terminals, terminal-based wires, bend/color controls,
+fit/focus/top/underside cameras and equivalent keyboard-accessible forms. Preview/apply/cancel
+keeps pointer motion out of autosave and history; applying one placement is one undoable edit.
+Moving a breadboard carries inserted components and wire endpoints without changing topology.
+
+The Uno reuses existing geometry. Other parts are generated illustrations with reference-page
+citations and explicit software-defined formed-lead footprints. No manufacturer mesh is claimed.
+The existing virtual breadboard v1 contact layout and serialized schema are unchanged; its new
+geometry is 50 × 84 × 8 mm. Old logical insertions are preserved and visibly flagged when their
+geometry does not fit. Graphics failures leave the named connection/placement forms usable.
+Electrical behavior, real component calibration and wired UART execution remain later phases.
+See [phase 3 model provenance, limits and visual walkthrough](circuit-phase3.md).
+
+Validation: 265 unit tests passed (one pre-existing skip), 16 targeted browser checks passed,
+including mobile accessibility, graphics fallback and existing board underside views. TypeScript,
+production build, ESLint, content validation and changed-code formatting checks pass. Desktop,
+underside and phone screenshots were inspected locally.
+
+Official documentation was researched online with advance announcements. No packages, source
+PDFs or model archives were added/downloaded into the repository; no commits or pushes were made.
+
+**Next action belongs to the owner:** test phase 3 and commit when satisfied. **Stop here; do not
+begin phase 4 until explicitly requested.** The phase 2 notes below are historical.
+
 ### Circuit workspace extension: phase 2 (23 Nov 2026)
 
 The owner approved all sixteen scope decisions in [the circuit workspace plan](circuit-workspace-plan.md)
