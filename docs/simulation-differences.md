@@ -7,6 +7,16 @@ and nothing is silently assumed. Add to it whenever something is left out or app
 
 Each entry says what differs, what a learner could notice, and where it comes from.
 
+## Circuit workspace feasibility harness (engineering tool only)
+
+`npm run check:circuit` exercises synthetic piecewise-linear resistor/diode/NPN models and a
+sampled 8N1 UART adapter in isolation. These models are not integrated into the learner's board
+explorer. They omit reactive effects, real transistor dynamics, calibrated component tolerances,
+full GPIO electrical behavior and hardware UART oversampling/FIFO/error flags. Unknown or failed
+solves are reported as invalid rather than converted to zero. The report labels its assumptions;
+the full equations, verification scope and timing limits are in
+[`circuit-phase1.md`](circuit-phase1.md). Do not interpret this proof as completed circuit simulation.
+
 ## Raspberry Pi Pico (RP2040, simulated with rp2040js)
 
 ### The boot ROM has no floating-point routines

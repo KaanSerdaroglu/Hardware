@@ -365,6 +365,13 @@ potentiometer for demos that need them (Uno).
 
 ### Shared pieces (`app/lib/sim/`)
 
+An isolated circuit-workspace feasibility harness lives in `tools/circuit/`. Run
+`npm run check:circuit` to validate its numerical/UART cases and generate
+`public/generated/circuit-feasibility.html`, a standalone visual report. It does not change the
+production simulator or provide a circuit editor. Model equations, measured limits and visual
+testing steps are in [`circuit-phase1.md`](circuit-phase1.md); provenance checks are in
+[`circuit-phase1-sources.md`](circuit-phase1-sources.md).
+
 - `Engine` runs a board against the wall clock at 1×, 0.1×, 0.01× or max, in slices capped at 25 ms
   (`MAX_SLICE_MS`), never holding the worker longer than a slice (a board too fast to simulate in real
   time runs slower than real time). Step one instruction or 1 ms, run to a line, step a line,
@@ -669,6 +676,13 @@ Ask improvements (section 14); Pico datasheets in Ask; Pico in-browser compiling
 GCC build like the AVR one) or MicroPython with compiler floating point; more RP2040 registers and a
 QFN pinout drawing; an iCEstick constraints option and bitstream download; fitting the FPGA view;
 3D wires and parts; Pico interrupt tracing (Events tab); more tours and lessons.
+
+The Uno circuit workspace plan is approved in
+[`circuit-workspace-plan.md`](circuit-workspace-plan.md), with source findings in
+[`circuit-workspace-research.md`](circuit-workspace-research.md). Its first delivery is an isolated
+[feasibility harness](circuit-phase1.md). Movable components, breadboard wiring, production external
+electrical simulation and a wired UART instrument remain later phases. After each delivery, the
+agent stops for the owner to test and commit before continuing.
 
 ---
 

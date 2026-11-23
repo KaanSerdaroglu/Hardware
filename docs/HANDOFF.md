@@ -9,6 +9,25 @@ in the dev container can continue without that conversation.
 
 ## The plan
 
+### Circuit workspace extension: phase 1 (23 Nov 2026)
+
+The owner approved all sixteen scope decisions in [the circuit workspace plan](circuit-workspace-plan.md)
+and authorized implementation one delivery phase at a time. **After each phase, stop, explain
+what changed and how to test it visually, then wait for the owner. The owner makes all commits.**
+
+Phase 1 adds the isolated `tools/circuit/` numerical/UART proof and `npm run check:circuit`.
+It generates `public/generated/circuit-feasibility.html` for visual inspection: working circuits,
+fault explanations/hints, measurements and sampled UART plots. The existing app is unchanged.
+See [phase 1 results, limitations and test steps](circuit-phase1.md) and
+[source audit](circuit-phase1-sources.md). The custom PWL approach is selected for the bounded
+initial scope; fixture parameters are synthetic, physical component calibration is still required,
+and ngspice has not been installed or benchmarked. No packages/assets were downloaded.
+
+**Next action belongs to the owner:** test phase 1 and commit when satisfied. Do not begin the
+project-schema/persistence phase until the owner explicitly asks to continue.
+
+### Original release plan
+
 Full brief: https://claude.ai/artifact/CHmqcPbhHWEkQkzE4vbg9j. Twelve phases in three releases;
 each ends with tests passing, then **stop and report**.
 
