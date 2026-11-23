@@ -350,6 +350,10 @@ ESLint 10 (typescript-eslint, react-hooks, react-refresh), Prettier 3.
   (`?block=`, `?register=`, `?pin=<package number>`, `?view=pinout`), running demo
   (`?sketch=`), tour (`?tour=`, `?step=`), logic module (`?module=`, `?lesson=`).
   `app/lib/sim/params.ts` (`keepSim`, `useSimLink`) keeps the demo and tour across navigation.
+- **URL changes apply at once**: `<HashRouter useTransitions={false}>` (`app/main.tsx`). With the
+  router's default, each URL change is a low-priority React transition, and the simulator's
+  per-frame updates kept restarting it: while a sketch ran, picking another sketch or starting a
+  tour changed the URL but not the page until Pause. Keep it off.
 - **Browser storage** (localStorage, every access wrapped; the app works without it):
   `hardware-explorer:welcomed`, `:tour-suggestions`, `:dock-size`, `:dock-tab`, `:reading-level`,
   `:board-view`,
@@ -461,12 +465,19 @@ code panel, when open: Code | Serial monitor | Events | Logic analyser          
   always starts closed, and Escape closes it and returns focus to the button. On narrow screens
   picking a part closes it.
 - **Right panel** (`.lab-panel`): shown only for a selected part or pin, a running tour, or the tour
-  list (`TourShelf`). Priority: tour, pin, part, tour list. Its × button or Escape closes it (a tour
-  step's panel comes back on the next step or with the Tours button). Wide screens give it a
+  list (`TourShelf`). Outside tours its × or Escape closes it. A running tour is never hidden: the
+  panel shows its step, or what the learner opened beside it (a part or pin they picked, or the
+  tour list with Tours/T) under a **tour bar** ("The Blink tour is on, at step 3 of 8", Back to the
+  tour, Exit the tour); that aside lasts until the next step. On a tour step the × is "Close and
+  exit the tour"; beside a tour it (and Escape) goes back to the step; Escape never ends a tour.
+  Wide screens give it a
   368 px grid column; at 1100 px and below it covers the board, and on phones (720 px) it is a
   sheet over the lower part of the board.
-- **Tours button** (or T) opens the tour list for the board on screen; ending a tour in the lab
-  goes back to it. A first visit on a wide screen opens on the list (unless tour suggestions are
+- **Tours button** (or T) opens the tour list for the board on screen (beside a running tour, too);
+  ending a tour in the lab goes back to it. The page is keyed by board (`McuLabPage` renders
+  `McuLab key={lab.id}`), so switching boards starts with closed panels; during a tour the board
+  switch asks first, since it ends the tour. The run bar names the boards "Uno" and "Pico" (their
+  full names are the links' accessible names). A first visit on a wide screen opens on the list (unless tour suggestions are
   off); later visits open on the board alone.
 - **Sources fold**: in the microcontroller lab (board page and chip explorer) every Sources list
   starts folded behind a "Sources" button with its count (`<details>`, so the keyboard and screen
@@ -480,7 +491,7 @@ code panel, when open: Code | Serial monitor | Events | Logic analyser          
   `tail` (Tours). The Speed dropdown sets how fast the simulated chip runs against a real one:
   real time (1×), slow motion (0.1×), very slow (0.01×), or as fast as possible. Run/Pause is the
   one dark button; a status light and a monospace readout show
-  the simulated time. A container query on `.lab-stage` (1180 px) folds the board switch, sketch
+  the simulated time. A container query on `.lab-stage` (960 px) folds the board switch, sketch
   picker, step buttons and speed into a ⋯ menu when the stage is narrow, including when the right
   panel sits beside a medium screen.
 
@@ -656,7 +667,12 @@ Only on the Uno.
 each step has cited text and actions that drive the app through the URL: show a board part or pin,
 open a chip block/register/pin, load a demo (or another demo mid-tour), run to a line, until an
 interrupt, for a time, open a strip tab, watch pins. Steps can wait for the learner (press a
-button, turn a potentiometer, send serial text). Focus moves to each step's title.
+button, turn a potentiometer, send serial text). Focus moves to each step's title. Steps replace
+each other in the browser history (and Exit replaces the last), so Back leaves the tour rather
+than walking it. A step reached other than by Next (a reload, a link to a later step, Back to an
+earlier one, "Back to this step") first catches up: the tour's demo loads afresh and the earlier
+steps' simulation actions run again at full speed, without moving the page ("Getting the board
+ready for step n…"); steps that waited for the learner are passed over.
 
 Tours: Blink, Fade, Read a sensor, Hello Serial (Uno); Blink to PIO (Pico). A unit test runs
 every tour's actions on the real simulated chip. In the lab, the Tours button opens the board's
@@ -796,7 +812,8 @@ The compiler build works in `/tmp/hardware-explorer-compiler` for reproducible p
   match, skeletons don't), the FPGA flow, Ask search and parity (skipped without an index).
 - `npm run test:e2e` (Playwright, Chromium; builds and serves the production site): board,
   chip explorer, simulation, tracer, tours, keyboard, lab layout (drag, tours and the code panel,
-  phone sheets), datasheet viewer, compiler (byte-identical in
+  phone sheets), state order (`state-order.spec.ts`: features stay reachable whatever order they
+  were used in, while running, after a reload or Back), datasheet viewer, compiler (byte-identical in
   the browser, < 10 s, offline), Pico, logic lab, lessons, FPGA, install, axe on every main view
   in both schemes, and **size budgets** (home 250 KB, chip 300 KB, `/mcu` 650 KB, `/pico` 700 KB,
   logic 650 KB; compiler 20 MB and FPGA tools 13 MB counted including worker downloads). Local runs
@@ -944,7 +961,7 @@ file, and add a line to `CHANGELOG.md` for user-visible changes.
   byte-identical tests passing, run the Compiler workflow.
 - **Change the lab layout**: `McuLabPage.tsx` decides what the right panel shows (`content`) and
   the shortcuts; styles are in the "Microcontroller lab" block at the end of `app/styles.css`
-  (breakpoints 1100 px and 720 px, the run bar's container query at 1180 px). The chip explorer
+  (breakpoints 1100 px and 720 px, the run bar's container query at 960 px). The chip explorer
   still uses the older `.workbench` grid. Update `tests/unit/mcu-lab.test.tsx`,
   `tests/e2e/lab-layout.spec.ts` and `keyboard.spec.ts`.
 - **Record a simulation difference**: add an entry to `docs/simulation-differences.md` (what, why,

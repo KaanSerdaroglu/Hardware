@@ -85,7 +85,7 @@ test.describe('guided tours', () => {
     await page.goto('/#/tours');
     await page.getByRole('link', { name: 'Blink', exact: true }).click();
     await expect(panel(page)).toContainText('The L LED');
-    await page.getByRole('button', { name: 'Exit the tour' }).click();
+    await page.getByRole('button', { name: 'Exit the tour', exact: true }).click();
     await expect(page.locator('.tour-panel')).toHaveCount(0);
   });
 });

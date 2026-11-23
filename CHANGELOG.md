@@ -12,6 +12,11 @@
   and Step line now work inside the editor. Speed is a single dropdown in the run bar.
 - Closing a part's card returns the 3D camera to the view from before the part was picked.
 - In the microcontroller lab, Sources lists fold behind a "Sources" button so cards stay short.
+- Fixed: picking a sketch or starting a tour while a sketch runs now takes effect at once; a tour
+  can no longer be hidden while it keeps the code read-only; parts and the tour list open beside
+  a running tour; reloading or linking into a later tour step catches up instead of getting stuck;
+  Back leaves a tour; the sketch picker shows My sketch while it is open; switching boards during
+  a tour asks first.
 
 - Circuit workspace Phase 5: grounded-emitter NPN switching, base/collector/emitter currents,
   operating-point readings, wiring/overload explanations and two runnable switching examples.

@@ -228,6 +228,17 @@ give their own directions for the other labs). Decisions:
   program for the visit, Discard changes, a leave-page warning; read-only during tours and on the
   Pico). `SketchEditor.tsx` was replaced by `ProgramEditor.tsx`; the editor grows with its text so
   the panel is the one scroll area (axe's scrollable-region rule).
+- Order-of-use bugs, found by scripted trial and error in the browser and then fixed: URL changes
+  did not apply while a sketch ran (router transitions starved by per-frame updates; predates
+  the redesign; `useTransitions={false}`); × and Escape could hide a running tour, leaving the
+  code read-only with nothing on screen (now × exits, Escape never hides, and anything opened
+  beside a tour sits under a tour bar); part cards and the tour list were unreachable during a
+  tour; a reload, link or Back into a later step left it stuck (now it catches up); Back walked
+  back into a finished tour (steps now replace history); the sketch picker showed the demo while
+  My sketch was open; switching boards ended a tour silently and opened the tour list (now it
+  asks, and each board gets a fresh page); the run bar folded into ⋯ beside the panel even at
+  1440 px (now at 960 px, with short board names). Not checked: Safari, Firefox, the chip
+  explorer's own tour panel, the logic lab and circuit projects.
 
 Tests: unit 339 (mcu-lab rewritten for drawer, panel, shortcuts and first visit), e2e 146 (new
 `lab-layout.spec.ts`; keyboard, board, tours, Pico and axe specs updated; axe also runs with every

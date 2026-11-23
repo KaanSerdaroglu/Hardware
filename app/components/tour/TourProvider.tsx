@@ -75,94 +75,130 @@ export function TourProvider({ children }: { children: ReactNode }) {
     [tour, stepNumber, sim],
   );
 
-  const apply = useCallback(
-    async (s: TourStep, signal: AbortSignal) => {
-      if (!tour) return;
-      for (const a of s.actions as TourAction[]) {
-        if (signal.aborted) return;
-        switch (a.type) {
-          case 'board': {
-            const sel: Record<string, string> = a.pin
-              ? { pin: a.pin }
-              : a.part
-                ? { part: a.part }
-                : {};
-            void navigate(urlFor(lab.base, sel), { replace: true });
-            if (a.view) {
-              // Let the board appear first, then turn the camera.
-              setTimeout(
-                () => window.dispatchEvent(new CustomEvent(BOARD_VIEW_EVENT, { detail: a.view })),
-                300,
-              );
-            }
-            break;
+  const runAction = useCallback(
+    async (a: TourAction, signal: AbortSignal) => {
+      if (!tour || signal.aborted) return;
+      switch (a.type) {
+        case 'board': {
+          const sel: Record<string, string> = a.pin
+            ? { pin: a.pin }
+            : a.part
+              ? { part: a.part }
+              : {};
+          void navigate(urlFor(lab.base, sel), { replace: true });
+          if (a.view) {
+            // Let the board appear first, then turn the camera.
+            setTimeout(
+              () => window.dispatchEvent(new CustomEvent(BOARD_VIEW_EVENT, { detail: a.view })),
+              300,
+            );
           }
-          case 'chip': {
-            const sel: Record<string, string> = {};
-            if (a.register) sel.register = a.register;
-            else if (a.block) sel.block = a.block;
-            else if (a.pin) sel.pin = String(a.pin);
-            if (a.view === 'pinout') sel.view = 'pinout';
-            void navigate(urlFor(`${lab.base}/chip/${lab.chipId}`, sel), { replace: true });
-            break;
-          }
-          case 'load': {
-            const id = a.sketch ?? tour.sketch;
-            const sketch = id ? lab.sketchById.get(id) : undefined;
-            if (!sketch?.hexUrl) break;
-            const current = sim.getStatus().source;
-            if (!a.fresh && current?.kind === 'demo' && current.id === sketch.id) break;
-            setBusy('Loading the sketch…');
-            const { watched, analog } = lab.demoStart(sketch);
-            await sim.loadDemo(sketch.id, sketch.hexUrl, watched, analog, sketch.lines, false);
-            // Now the demo is loaded, the URL can name it without the run bar starting it again.
-            const q = currentQuery();
-            q.set('sketch', sketch.id);
-            void navigate(`${currentPath()}?${q.toString()}`, {
-              replace: true,
-            });
-            break;
-          }
-          case 'run-to-line':
-            setBusy(`Running to line ${a.line}…`);
-            sim.runToLine(a.line);
-            await until(sim, (st) => st.pausedOn?.event === `line:${a.line}`, signal);
-            break;
-          case 'run-until':
-            setBusy(`Running until ${a.event}…`);
-            sim.setPauseOn(a.event);
-            sim.run();
-            await until(sim, (st) => st.pausedOn?.event === a.event, signal);
-            break;
-          case 'run-for': {
-            setBusy(`Running for ${a.ms} ms…`);
-            const end = sim.getStatus().timeMs + a.ms;
-            sim.run();
-            await until(sim, (st) => st.timeMs >= end, signal);
-            sim.pause();
-            break;
-          }
-          case 'run':
-            sim.run();
-            break;
-          case 'pause':
-            sim.pause();
-            break;
-          case 'tab':
-            sim.setStripTab(a.tab);
-            if (a.watch)
-              sim.setWatched(
-                a.watch.flatMap((l) => {
-                  const pin = lab.chipPinOfLabel.get(l);
-                  return pin ? [pin] : [];
-                }),
-              );
-            break;
+          break;
         }
+        case 'chip': {
+          const sel: Record<string, string> = {};
+          if (a.register) sel.register = a.register;
+          else if (a.block) sel.block = a.block;
+          else if (a.pin) sel.pin = String(a.pin);
+          if (a.view === 'pinout') sel.view = 'pinout';
+          void navigate(urlFor(`${lab.base}/chip/${lab.chipId}`, sel), { replace: true });
+          break;
+        }
+        case 'load': {
+          const id = a.sketch ?? tour.sketch;
+          const sketch = id ? lab.sketchById.get(id) : undefined;
+          if (!sketch?.hexUrl) break;
+          const current = sim.getStatus().source;
+          if (!a.fresh && current?.kind === 'demo' && current.id === sketch.id) break;
+          setBusy('Loading the sketch…');
+          const { watched, analog } = lab.demoStart(sketch);
+          await sim.loadDemo(sketch.id, sketch.hexUrl, watched, analog, sketch.lines, false);
+          // Now the demo is loaded, the URL can name it without the run bar starting it again.
+          const q = currentQuery();
+          q.set('sketch', sketch.id);
+          void navigate(`${currentPath()}?${q.toString()}`, {
+            replace: true,
+          });
+          break;
+        }
+        case 'run-to-line':
+          setBusy(`Running to line ${a.line}…`);
+          sim.runToLine(a.line);
+          await until(sim, (st) => st.pausedOn?.event === `line:${a.line}`, signal);
+          break;
+        case 'run-until':
+          setBusy(`Running until ${a.event}…`);
+          sim.setPauseOn(a.event);
+          sim.run();
+          await until(sim, (st) => st.pausedOn?.event === a.event, signal);
+          break;
+        case 'run-for': {
+          setBusy(`Running for ${a.ms} ms…`);
+          const end = sim.getStatus().timeMs + a.ms;
+          sim.run();
+          await until(sim, (st) => st.timeMs >= end, signal);
+          sim.pause();
+          break;
+        }
+        case 'run':
+          sim.run();
+          break;
+        case 'pause':
+          sim.pause();
+          break;
+        case 'tab':
+          sim.setStripTab(a.tab);
+          if (a.watch)
+            sim.setWatched(
+              a.watch.flatMap((l) => {
+                const pin = lab.chipPinOfLabel.get(l);
+                return pin ? [pin] : [];
+              }),
+            );
+          break;
       }
     },
     [tour, sim, navigate, urlFor, lab],
   );
+
+  const apply = useCallback(
+    async (s: TourStep, signal: AbortSignal) => {
+      for (const a of s.actions as TourAction[]) {
+        if (signal.aborted) return;
+        await runAction(a, signal);
+      }
+    },
+    [runAction],
+  );
+
+  /**
+   * Brings the board to where step `n` starts, for a tour entered part-way through (a reload, a
+   * link to a later step, Back, or "Back to this step"): the tour's demo loads afresh, then the
+   * earlier steps' simulation actions run again at full speed, without moving the page. A step
+   * that waited for the learner (a press, a turn, a typed line) is passed over.
+   */
+  const catchUp = async (n: number, signal: AbortSignal) => {
+    if (!tour) return;
+    const speed = sim.getStatus().speed;
+    // The tour's own load action: a fresh copy of its demo, named in the URL.
+    if (tour.sketch) await runAction({ type: 'load', sketch: tour.sketch, fresh: true }, signal);
+    if (n > 1) setBusy(`Getting the board ready for step ${n}…`);
+    if (n === 1) return;
+    sim.setSpeed('max');
+    try {
+      for (const s of tour.steps.slice(0, n - 1))
+        for (const a of s.actions as TourAction[]) {
+          if (signal.aborted) return;
+          if (a.type === 'board' || a.type === 'chip') continue;
+          await runAction(a, signal);
+        }
+      sim.pause();
+    } finally {
+      sim.setSpeed(speed);
+    }
+  };
+  // The step whose actions ran last, to tell a step reached by Next from one entered otherwise.
+  const lastApplied = useRef<{ tour: string; n: number } | null>(null);
 
   // Open a step: cancel whatever the last one was doing, then apply this one's actions.
   const key = tour && step ? `${tour.id}:${step.id}:${applied}` : null;
@@ -171,9 +207,15 @@ export function TourProvider({ children }: { children: ReactNode }) {
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
+    const prev = lastApplied.current;
+    const next = prev?.tour === tour.id && stepNumber === prev.n + 1;
+    lastApplied.current = { tour: tour.id, n: stepNumber };
     // Start after this render: the actions set state (busy, navigation) as they go.
     void Promise.resolve()
-      .then(() => apply(step, controller.signal))
+      .then(async () => {
+        if (!next) await catchUp(stepNumber, controller.signal);
+        if (!controller.signal.aborted) await apply(step, controller.signal);
+      })
       .finally(() => {
         if (!controller.signal.aborted) setBusy(null);
       });
@@ -211,7 +253,8 @@ export function TourProvider({ children }: { children: ReactNode }) {
       const q = currentQuery();
       q.set('tour', tour.id);
       q.set('step', String(n));
-      void navigate(`${currentPath()}?${q.toString()}`);
+      // Steps replace each other in the history, so Back leaves the tour instead of walking it.
+      void navigate(`${currentPath()}?${q.toString()}`, { replace: true });
     },
     [tour, navigate],
   );
@@ -234,7 +277,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
               const q = currentQuery();
               q.delete('tour');
               q.delete('step');
-              void navigate(q.toString() ? `${currentPath()}?${q.toString()}` : currentPath());
+              void navigate(q.toString() ? `${currentPath()}?${q.toString()}` : currentPath(), {
+                replace: true,
+              });
             },
           }
         : null,

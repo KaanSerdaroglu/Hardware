@@ -61,7 +61,7 @@ test.describe('lab layout', () => {
     await page.addInitScript(() => localStorage.setItem('hardware-explorer:dock-size', 'closed'));
     await page.goto('/#/mcu?tour=blink&step=1');
     await expect(page.locator('.sim-strip')).toHaveClass(/size-mid/);
-    await page.getByRole('button', { name: 'Exit the tour' }).click();
+    await page.getByRole('button', { name: 'Exit the tour', exact: true }).click();
     await expect(page.locator('.sim-strip')).toHaveCount(0);
     await expect(page.locator('.code-reveal')).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Tours' })).toBeVisible();
