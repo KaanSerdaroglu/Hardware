@@ -183,6 +183,9 @@ export function BoardViewport({
         <button type="button" onClick={() => scene.current?.topView()}>
           Top view
         </button>
+        <button type="button" onClick={() => scene.current?.bottomView()}>
+          Bottom view
+        </button>
       </div>
       <p className="viewport-scale" aria-hidden="true">
         Grid squares are 10 mm

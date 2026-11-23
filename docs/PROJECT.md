@@ -330,8 +330,10 @@ run bar + 3D board + strip | card panel (part, pin, tour or welcome).
 - `app/lib/board.ts` builds a `BoardModel` (groups, pins, nets, connections). Clicking a part
   selects its group; clicking the chip again opens the chip explorer. Pin cards show what a pin is
   wired to; supply rails are summarised.
-- `BoardScene.tsx`: camera framing per selection, angled/top views, reduced-motion aware, a 2D
-  `BoardDrawing` fallback without WebGL, test hooks (`window.__hardwareExplorer`).
+- `BoardScene.tsx`: camera framing per selection, full orbit above and below both boards, and
+  angled/top/bottom view buttons. Angled view restores the starting framing; a lower fill light
+  keeps undersides readable. Camera transitions respect reduced motion. A 2D `BoardDrawing`
+  provides a fallback without WebGL; test hooks use `window.__hardwareExplorer`.
 - Live view: header pin marks (gold high, grey low, ring for PWM) and LED glow, read every frame
   without React re-renders (`live.tsx`, `useBoardLive`).
 

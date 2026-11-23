@@ -26,6 +26,7 @@ import { usePrefersReducedMotion, useThemeColors } from './useThemeColors';
 export type BoardSceneHandle = {
   resetView: () => void;
   topView: () => void;
+  bottomView: () => void;
 };
 
 type Pointer = { x: number; y: number };
@@ -50,6 +51,7 @@ type Props = {
 /** Camera directions (not distances): the board is then fitted to the viewport. */
 const ANGLED = [0, 72, 66] as const;
 const TOP = [0, 100, 0.001] as const;
+const BOTTOM = [0, -100, 0.001] as const;
 
 function boardBox(board: BoardModel) {
   const [w, d] = board.size;
@@ -166,19 +168,25 @@ const CameraRig = forwardRef<BoardSceneHandle, RigProps>(function CameraRig(
   ref,
 ) {
   const controls = useRef<CameraControls>(null);
+  const invalidate = useThree((state) => state.invalidate);
   const animate = !reducedMotion;
 
   const view = useCallback(
     (dir: readonly [number, number, number], smooth: boolean) => {
-      if (controls.current)
-        void frameBox(controls.current, boardBox(board), new THREE.Vector3(...dir), smooth);
+      if (controls.current) {
+        // Leave room for the view buttons and scale label, including on narrow screens.
+        void frameBox(controls.current, boardBox(board), new THREE.Vector3(...dir), smooth, 1.3);
+        // Instant changes do not emit transitionstart to wake the on-demand renderer.
+        invalidate();
+      }
     },
-    [board],
+    [board, invalidate],
   );
 
   useImperativeHandle(ref, () => ({
     resetView: () => view(ANGLED, animate),
     topView: () => view(TOP, animate),
+    bottomView: () => view(BOTTOM, animate),
   }));
 
   useEffect(() => {
@@ -199,7 +207,8 @@ const CameraRig = forwardRef<BoardSceneHandle, RigProps>(function CameraRig(
     // Keep the current viewing angle, just move in on the part.
     const dir = c.camera.position.clone().sub(c.getTarget(new THREE.Vector3()));
     void frameBox(c, box, dir, animate, 1.25);
-  }, [board, focusKey, padKey, animate]);
+    invalidate();
+  }, [board, focusKey, padKey, animate, invalidate]);
 
   return (
     <CameraControls
@@ -207,7 +216,7 @@ const CameraRig = forwardRef<BoardSceneHandle, RigProps>(function CameraRig(
       makeDefault
       minDistance={18}
       maxDistance={320}
-      maxPolarAngle={Math.PI * 0.49}
+      maxPolarAngle={Math.PI}
       smoothTime={0.35}
     />
   );
@@ -230,9 +239,18 @@ function LoadedModel({ url, children }: { url: string; children: ReactNode }) {
 
 /** Lets browser tests find where a part is drawn on screen. */
 function TestHooks({ board }: { board: BoardModel }) {
-  const { camera, gl } = useThree();
+  const { camera, gl, scene } = useThree();
   useEffect(() => {
     const api = {
+      isBoardReady() {
+        return scene.getObjectByName('pcb') !== undefined;
+      },
+      cameraPosition() {
+        return { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+      },
+      cameraDirection() {
+        return camera.getWorldDirection(new THREE.Vector3()).toArray();
+      },
       screenPositionOf(refdes: string) {
         const p = board.partByRefdes.get(refdes);
         if (!p) return null;
@@ -259,7 +277,7 @@ function TestHooks({ board }: { board: BoardModel }) {
     return () => {
       delete (window as unknown as { __hardwareExplorer?: typeof api }).__hardwareExplorer;
     };
-  }, [board, camera, gl]);
+  }, [board, camera, gl, scene]);
   return null;
 }
 
@@ -348,6 +366,7 @@ export const BoardScene = forwardRef<BoardSceneHandle, Props>(function BoardScen
           shadow-bias={-0.0004}
         />
         <directionalLight position={[-70, 45, -40]} intensity={0.45} />
+        <directionalLight position={[0, -80, 35]} intensity={colors.dark ? 1.6 : 2.1} />
         <Environment resolution={128} frames={1}>
           <Lightformer
             intensity={1.6}
