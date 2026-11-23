@@ -21,3 +21,8 @@ public/models/*
 !public/models/raspberry-pi-pico.glb
 
 .claude
+
+# Agent skills installed with `npx skills add` stay local to this folder (see docs/devcontainer.md,
+# "Skills and commits"). The commit guard still asks if any are forced in. (.claude is ignored above.)
+.agents/
+skills-lock.json

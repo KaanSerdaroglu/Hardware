@@ -17,6 +17,9 @@ async function walk(page: Page, steps: number, onStep?: (n: number) => Promise<v
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.locator('.tour-panel')).toHaveCount(0);
   await expect(page).not.toHaveURL(/tour=/);
+  // A tour that ends in the lab (not on the chip page) goes back to the tour list.
+  if (/#\/(mcu|pico)(\?|$)/.test(page.url()))
+    await expect(page.getByRole('complementary', { name: 'Tours' })).toBeVisible();
 }
 
 test.describe('guided tours', () => {
@@ -72,7 +75,7 @@ test.describe('guided tours', () => {
 
   test('a tour can be left and found again, and suggestions turned off', async ({ page }) => {
     await page.goto('/#/tours');
-    await expect(page.getByRole('heading', { name: 'Guided tours' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tours and lessons' })).toBeVisible();
     const lists = page.locator('.tour-list');
     await expect(lists.nth(0).getByRole('listitem')).toHaveCount(5);
     await expect(lists.nth(1).getByRole('listitem')).toHaveCount(3);

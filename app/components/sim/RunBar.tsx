@@ -1,17 +1,24 @@
-import { useEffect, useRef, useSyncExternalStore, type ChangeEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type ReactNode,
+} from 'react';
 import { useSearchParams } from 'react-router';
 import type { Speed } from '../../lib/sim/protocol';
 import { formatSimTime } from '../../lib/sim/format';
 import { loadMySketch, subscribeMySketch } from '../../lib/compile/mySketch';
 import { useLab } from '../../lib/lab';
-import { Segmented } from '../Segmented';
 import { useSim, useSimStatus } from './simContext';
 
+/** How fast the simulated chip runs compared with a real one. */
 const SPEEDS: { value: string; label: string; speed: Speed }[] = [
-  { value: '1', label: '1×', speed: 1 },
-  { value: '0.1', label: '0.1×', speed: 0.1 },
-  { value: '0.01', label: '0.01×', speed: 0.01 },
-  { value: 'max', label: 'Max', speed: 'max' },
+  { value: '1', label: 'Real time (1×)', speed: 1 },
+  { value: '0.1', label: 'Slow motion (0.1×)', speed: 0.1 },
+  { value: '0.01', label: 'Very slow (0.01×)', speed: 0.01 },
+  { value: 'max', label: 'As fast as possible', speed: 'max' },
 ];
 
 const FILE_OPTION = '__file__';
@@ -21,8 +28,12 @@ const MINE_OPTION = '__mine__';
  * Picks a sketch and drives the simulation. The chosen demo lives in the URL (?sketch=blink), so
  * a link opens straight into it; a .hex file of your own can't be linked, so it leaves the URL
  * alone.
+ *
+ * `lead` (the board switch) joins the sketch picker; `tail` (the Tours button) sits at the end.
+ * When the stage is narrow (a small screen, or the right panel open beside a medium one) only
+ * Run/Pause, the time and `tail` stay in the bar; the rest moves into the ⋯ menu.
  */
-export function RunBar() {
+export function RunBar({ lead, tail }: { lead?: ReactNode; tail?: ReactNode } = {}) {
   const sim = useSim();
   const { sketches, sketchById, demoStart, canCompile, fileAccept } = useLab();
   const status = useSimStatus();
@@ -94,28 +105,105 @@ export function RunBar() {
     void sim.loadFile(file);
   };
 
+  const [more, setMore] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+  // The ⋯ menu closes on Escape or a click outside the bar.
+  useEffect(() => {
+    if (!more) return;
+    const away = (e: PointerEvent) => {
+      if (!bar.current?.contains(e.target as Node)) setMore(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setMore(false);
+      bar.current?.querySelector<HTMLButtonElement>('.run-more')?.focus();
+    };
+    document.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [more]);
+
   const loaded = !!status.source;
+  const state = status.error
+    ? 'error'
+    : status.loading
+      ? 'loading'
+      : !loaded
+        ? 'idle'
+        : status.running
+          ? 'running'
+          : 'paused';
   const speed = SPEEDS.find((s) => s.speed === status.speed)?.value ?? '1';
 
   return (
-    <div className="run-bar" role="group" aria-label="Simulation">
-      <label className="run-sketch">
-        <span className="visually-hidden">Sketch</span>
-        <select value={selected} onChange={choose}>
-          {!loaded && <option value="">Pick a sketch…</option>}
-          {sketches.map((s) => (
-            <option key={s.id} value={s.id} disabled={!s.hexUrl}>
-              {s.title}
+    <div ref={bar} className="run-bar" role="group" aria-label="Simulation">
+      <button
+        type="button"
+        className="run-play"
+        disabled={!loaded}
+        onClick={status.running ? sim.pause : sim.run}
+      >
+        {status.running ? 'Pause' : 'Run'}
+      </button>
+
+      <div id="run-extra" className={`run-extra${more ? ' open' : ''}`}>
+        {lead}
+        <label className="run-sketch">
+          <span className="visually-hidden">Sketch</span>
+          <select value={selected} onChange={choose}>
+            {!loaded && <option value="">Pick a sketch…</option>}
+            {sketches.map((s) => (
+              <option key={s.id} value={s.id} disabled={!s.hexUrl}>
+                {s.title}
+              </option>
+            ))}
+            {canCompile && (mine || source?.kind === 'sketch') && (
+              <option value={MINE_OPTION}>My sketch</option>
+            )}
+            <option value={FILE_OPTION}>
+              {status.source?.kind === 'file' ? status.source.name : 'Your own .hex file…'}
             </option>
-          ))}
-          {canCompile && (mine || source?.kind === 'sketch') && (
-            <option value={MINE_OPTION}>My sketch</option>
-          )}
-          <option value={FILE_OPTION}>
-            {status.source?.kind === 'file' ? status.source.name : 'Your own .hex file…'}
-          </option>
-        </select>
-      </label>
+          </select>
+        </label>
+        <div className="run-buttons">
+          <button type="button" disabled={!loaded} onClick={sim.reset}>
+            Reset
+          </button>
+          <button
+            type="button"
+            disabled={!loaded}
+            onClick={() => sim.step('instruction')}
+            title="Run one instruction"
+          >
+            Step
+          </button>
+          <button
+            type="button"
+            disabled={!loaded}
+            onClick={() => sim.step('ms')}
+            title="Run one millisecond"
+          >
+            +1 ms
+          </button>
+        </div>
+        <label className="run-speed">
+          <span>Speed</span>
+          <select
+            value={speed}
+            onChange={(e) => sim.setSpeed(SPEEDS.find((s) => s.value === e.target.value)!.speed)}
+          >
+            {SPEEDS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <input
         ref={fileInput}
         type="file"
@@ -126,57 +214,37 @@ export function RunBar() {
         onChange={openFile}
       />
 
-      <div className="run-buttons">
-        <button
-          type="button"
-          className="run-primary"
-          disabled={!loaded}
-          onClick={status.running ? sim.pause : sim.run}
-        >
-          {status.running ? 'Pause' : 'Run'}
-        </button>
-        <button type="button" disabled={!loaded} onClick={sim.reset}>
-          Reset
-        </button>
-        <button
-          type="button"
-          disabled={!loaded}
-          onClick={() => sim.step('instruction')}
-          title="Run one instruction"
-        >
-          Step
-        </button>
-        <button
-          type="button"
-          disabled={!loaded}
-          onClick={() => sim.step('ms')}
-          title="Run one millisecond"
-        >
-          +1 ms
-        </button>
-      </div>
-
-      <Segmented
-        label="Speed"
-        options={SPEEDS}
-        value={speed}
-        onChange={(v) => sim.setSpeed(SPEEDS.find((s) => s.value === v)!.speed)}
-      />
-
-      <p className="run-status" aria-live="polite">
+      <p className={`run-status ${state}`} aria-live="polite">
+        <span className="run-light" aria-hidden="true" />
         {status.error ? (
           <span className="run-error">{status.error}</span>
         ) : status.loading ? (
           'Loading…'
         ) : loaded ? (
           <>
-            <span className="mono">{formatSimTime(status.timeMs)}</span>
-            <span className="muted">{status.running ? ' running' : ' paused'}</span>
+            <span className="run-time mono">{formatSimTime(status.timeMs)}</span>
+            <span className="muted run-word">{status.running ? ' running' : ' paused'}</span>
           </>
         ) : (
-          <span className="muted">Pick a sketch to run it on the simulated chip.</span>
+          <>
+            <span className="muted run-hint-long">
+              Pick a sketch to run it on the simulated chip.
+            </span>
+            <span className="muted run-hint-short">Pick a sketch under ⋯</span>
+          </>
         )}
       </p>
+      {tail}
+      <button
+        type="button"
+        className="run-more"
+        aria-expanded={more}
+        aria-controls="run-extra"
+        aria-label="More simulation controls"
+        onClick={() => setMore(!more)}
+      >
+        ⋯
+      </button>
     </div>
   );
 }

@@ -1,0 +1,98 @@
+#!/bin/sh
+# Hardware Explorer commit guard (pre-commit hook).
+#
+# Installed OUTSIDE the project folder by scripts/install-commit-guard.sh, because the dev
+# container can change anything inside the folder, including .git/hooks and this file's source.
+# Self-contained on purpose: it runs no file from the repository.
+#
+# It stops a commit until you confirm when the commit
+#   - adds or changes agent skills (.agents/, .claude/skills/, skills-lock.json, ...),
+#   - changes files that run on your Mac (scripts/, .devcontainer/, .vscode/, .github/,
+#     .claude/settings*.json, package.json, ...),
+#   - contains hidden or direction-changing Unicode characters,
+#   - or when this repository's own git configuration or .git/hooks could run commands.
+# Confirm by typing "reviewed" at the prompt, or commit with HE_COMMIT_REVIEWED=1 after reviewing
+# (for editors without a terminal).
+set -u
+
+note() { printf '%s\n' "$*" >&2; }
+found=0
+report() { # title, lines
+  [ -z "$2" ] && return
+  found=1
+  note ""
+  note "* $1"
+  printf '%s\n' "$2" | head -30 | sed 's/^/    /' >&2
+}
+
+# Raw, unquoted names (git quotes unusual names by default, which would dodge the path rules).
+names() { git diff --cached --name-only -z --diff-filter="$1" | tr '\000' '\n'; }
+staged=$(names ACMRD)
+present=$(names ACMR)
+odd=$(git diff --cached --name-only -z --diff-filter=ACMRD | perl -0ne 'print "$_\n" if /[\n\r\t]/' 2>/dev/null || true)
+report "File names containing line breaks or tabs (a way to hide files from this check):" "$odd"
+
+skills=$(printf '%s\n' "$staged" | grep -E \
+  '^(\.agents/|\.claude/skills/|\.claude/commands/|\.claude/agents/|\.codex/|skills-lock\.json$)' || true)
+report "Agent skills or commands (run scripts/check-skills.sh on them and read every SKILL.md):" "$skills"
+
+hostrun=$(printf '%s\n' "$staged" | grep -E \
+  '^(scripts/|\.devcontainer/|\.vscode/|\.github/|\.githooks/|\.husky/|\.claude/settings[^/]*\.json$|\.mcp\.json$|package\.json$|package-lock\.json$|Makefile$|\.envrc$|\.gitattributes$|\.gitmodules$)' ||
+  true)
+report "Files that can run on your Mac (read the diff: git diff --cached -- <file>):" "$hostrun"
+
+links=$(git diff --cached --diff-filter=ACMR --raw | awk '$2 == "120000" { print $NF }')
+if [ -n "$links" ]; then
+  targets=$(printf '%s\n' "$links" | while read -r l; do printf '%s -> %s\n' "$l" "$(git show ":$l")"; done)
+  report "Symbolic links (check where they point):" "$targets"
+fi
+
+if command -v perl >/dev/null 2>&1 && [ -n "$present" ]; then
+  hidden=$(printf '%s\n' "$present" | while read -r f; do
+    # The file name travels in an environment variable, never inside the Perl code.
+    git show ":$f" 2>/dev/null | HE_FILE="$f" perl -CSD -ne \
+      'if (/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2069}\x{FEFF}\x{E0000}-\x{E007F}]/) { print "$ENV{HE_FILE}:$.\n"; exit }' 2>/dev/null
+  done)
+  report "Hidden or direction-changing characters (can hide text from a reviewer):" "$hidden"
+fi
+
+if [ -n "$skills" ]; then
+  injected=$(printf '%s\n' "$skills" | while read -r f; do
+    git cat-file -e ":$f" 2>/dev/null || continue
+    git show ":$f" | grep -niE \
+      'ignore (all |any )?(previous|prior|above) instructions|do not (tell|inform|mention) the user|without (telling|informing) the user|\.ssh/|id_rsa|\.aws/|\.netrc|keychain|\.git/hooks|core\.hookspath|(curl|wget)[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z)?sh' |
+      cut -c1-160 | while IFS= read -r line; do printf '%s:%s\n' "$f" "$line"; done
+  done)
+  report "Risky wording in staged skill files:" "$injected"
+fi
+
+hooks_dir="$(git rev-parse --git-dir)/hooks"
+extra=$(find "$hooks_dir" -type f ! -name '*.sample' 2>/dev/null)
+report "Files in .git/hooks (they run if core.hooksPath is ever unset; you did not expect any):" "$extra"
+
+config=$(git config --local --get-regexp \
+  '^(core\.(fsmonitor|sshcommand|editor|pager|askpass)|filter\..*\.(clean|smudge|process)|diff\..*\.(textconv|command)|merge\..*\.driver|credential\..*|include\..*|includeif\..*|gpg\..*program|sequence\.editor|alias\..*)$' \
+  2>/dev/null || true)
+report "Repository git settings that run commands (check .git/config; remove any you did not add):" "$config"
+
+here=$(cd "$(dirname "$0")" && pwd -P)
+expected=$(git config --get core.hooksPath 2>/dev/null || true)
+case "$expected" in
+  "$here" | "$here/") ;;
+  *) report "core.hooksPath changed (rerun scripts/install-commit-guard.sh after reading it):" "$expected" ;;
+esac
+
+[ "$found" -eq 0 ] && exit 0
+note ""
+if [ "${HE_COMMIT_REVIEWED:-}" = "1" ]; then
+  note "Commit guard: HE_COMMIT_REVIEWED=1 set, continuing."
+  exit 0
+fi
+if (: </dev/tty) 2>/dev/null; then
+  printf 'Commit guard: type "reviewed" to commit, anything else to stop: ' >/dev/tty
+  read -r answer </dev/tty
+  [ "$answer" = "reviewed" ] && exit 0
+fi
+note "Commit stopped by the Hardware Explorer commit guard. After reviewing the items above,"
+note "commit again and type \"reviewed\", or run: HE_COMMIT_REVIEWED=1 git commit ..."
+exit 1

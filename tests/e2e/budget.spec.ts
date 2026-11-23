@@ -59,10 +59,9 @@ test(`the compiler transfers at most ${COMPILER_KB} KB on the first compile`, as
   await page.goto('/#/mcu?sketch=blink');
   await expect(page.locator('.run-status')).toContainText('ms', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Code', exact: true }).click();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const bytes = countWorkerBytes(context);
-  await page.getByRole('button', { name: 'Compile and run' }).click();
-  await expect(page.getByRole('list', { name: 'Source of My sketch' })).toBeVisible({
+  await page.getByRole('button', { name: 'Save and run' }).click();
+  await expect(page.getByRole('link', { name: 'Download .hex' })).toBeVisible({
     timeout: 120_000,
   });
   expect(Math.round(bytes() / 1024), 'compiler transferred').toBeLessThanOrEqual(COMPILER_KB);

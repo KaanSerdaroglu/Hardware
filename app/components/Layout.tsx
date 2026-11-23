@@ -35,9 +35,6 @@ export function Layout() {
           <NavLink to="/circuits" className={navClass}>
             Circuit projects
           </NavLink>
-          <NavLink to="/tours" className={navClass}>
-            Tours
-          </NavLink>
           {ASK_ENABLED && (
             <NavLink to="/ask" className={navClass}>
               Ask

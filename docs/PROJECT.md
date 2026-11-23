@@ -209,6 +209,12 @@ on the project.
 - **Design**: follow the design system (section 17). Quiet and distinctive; no generic SaaS-card
   look, no all-caps labels, no decorative motion.
 - **Simulation differences** from real hardware are recorded in `docs/simulation-differences.md`.
+- **Skills and commits**: never install an agent skill without approval; scan it first with
+  `scripts/check-skills.sh`. Agents never touch `.git/hooks`, `.git/config` or `core.hooksPath`
+  and name changes to files that run on the owner's Mac. Owners install the commit guard
+  (`scripts/install-commit-guard.sh`, on the Mac; source `scripts/guard/pre-commit`), which stops
+  commits that add skills, change host-run files, hide characters, or when git config could run
+  commands. Details: `docs/devcontainer.md`, "Skills and commits".
 - Phases were built one at a time with a grilling session (clarifying questions) before each; that
   process is how decisions in `docs/HANDOFF.md` were made.
 
@@ -226,8 +232,8 @@ app/                 the React + TypeScript single-page app
     board/           2D board drawing; three/ = the 3D scene (React Three Fiber)
     mcu/             lab layout pieces: viewport, parts list, part and pin cards, card body
     chip/            chip explorer: block diagram, pinout, block/register/pin panels
-    sim/             run bar, strip (serial, code, events, logic analyser), sketch editor, parts tray
-    tour/            tour provider (drives the app), tour panel, welcome card
+    sim/             run bar, strip (code, serial, events, logic analyser), program editor, parts tray
+    tour/            tour provider (drives the app), tour panel, tour list (TourShelf)
     logic/           circuit view (DigitalJS), strip, waveforms, lessons, compare view, FPGA panel
     datasheet/       PDF.js viewer dialog
     ask/             Ask settings (paused feature)
@@ -277,6 +283,8 @@ tests/
 docs/                this file, HANDOFF, SESSION-TRANSFER, simulation-differences, ask, devcontainer,
                      release-notes/
 .devcontainer/       Docker image, firewall allowlist; scripts/devcontainer.sh drives it
+scripts/             devcontainer.sh; check-skills.sh (skill review); guard/pre-commit and
+                     install-commit-guard.sh (commit guard, installed outside the folder)
 .github/workflows/   ci.yml, compiler.yml, deploy.yml
 ```
 
@@ -334,14 +342,17 @@ ESLint 10 (typescript-eslint, react-hooks, react-refresh), Prettier 3.
   scene with the board view, PDF.js with the first opened source, DigitalJS with the first
   circuit, CodeMirror with the editor, the compiler on first compile, nextpnr on first placement,
   nextpnr-viewer with the FPGA tab.
-- `app/components/Layout.tsx`: header (Microcontroller lab, Logic lab, Tours), skip link, footer.
+- `app/components/Layout.tsx`: header (Microcontroller lab, Logic lab, Circuit projects), skip
+  link, footer. The Tours page (`#/tours`, "Tours and lessons") is no longer in the header: it is
+  linked from the home page and from the lab's tour list.
   `SimProvider` and `TourProvider` wrap the routes.
 - **State in the URL**: selected part/pin (`?part=`, `?pin=REFDES.PAD`), chip selection
   (`?block=`, `?register=`, `?pin=<package number>`, `?view=pinout`), running demo
   (`?sketch=`), tour (`?tour=`, `?step=`), logic module (`?module=`, `?lesson=`).
   `app/lib/sim/params.ts` (`keepSim`, `useSimLink`) keeps the demo and tour across navigation.
 - **Browser storage** (localStorage, every access wrapped; the app works without it):
-  `hardware-explorer:welcomed`, `:tour-suggestions`, `:reading-level`, `:board-view`,
+  `hardware-explorer:welcomed`, `:tour-suggestions`, `:dock-size`, `:dock-tab`, `:reading-level`,
+  `:board-view`,
   `:my-sketch`, `:logic:<module id>`, `:lesson:<lesson id>`, and Ask's settings.
 
 ### The lab kit (`app/lib/lab.ts`)
@@ -434,8 +445,44 @@ sets `checked`. **Nearly everything is still `draft`.**
 
 ## 7. The microcontroller lab
 
-`app/routes/McuLabPage.tsx` serves both boards. Layout: parts list (with a board switch) |
-run bar + 3D board + strip | card panel (part, pin, tour or welcome).
+`app/routes/McuLabPage.tsx` serves both boards. The board fills the page; everything else opens on
+demand (lab layout refresh, 23 Nov 2026):
+
+```text
+run bar: board switch, sketch, Run, Reset/Step/+1 ms, Speed, readout, Tours       | right panel
+[≡ Parts]                                                                          | (only when
+             3D board (the parts drawer opens over it, below the run bar)         |  needed)
+                                                                         [<> Code] |
+code panel, when open: Code | Serial monitor | Events | Logic analyser             |
+```
+
+- **Parts button and drawer**: the ≡ Parts button floats at the board's top left (`.lab-board`);
+  it (or P) opens the parts list over the board only, never over the run bar or code panel. It
+  always starts closed, and Escape closes it and returns focus to the button. On narrow screens
+  picking a part closes it.
+- **Right panel** (`.lab-panel`): shown only for a selected part or pin, a running tour, or the tour
+  list (`TourShelf`). Priority: tour, pin, part, tour list. Its × button or Escape closes it (a tour
+  step's panel comes back on the next step or with the Tours button). Wide screens give it a
+  368 px grid column; at 1100 px and below it covers the board, and on phones (720 px) it is a
+  sheet over the lower part of the board.
+- **Tours button** (or T) opens the tour list for the board on screen; ending a tour in the lab
+  goes back to it. A first visit on a wide screen opens on the list (unless tour suggestions are
+  off); later visits open on the board alone.
+- **Sources fold**: in the microcontroller lab (board page and chip explorer) every Sources list
+  starts folded behind a "Sources" button with its count (`<details>`, so the keyboard and screen
+  readers get it for free). `FoldSources` (`app/components/mcu/foldSources.ts`) is switched on by
+  `McuLabPage` and `ChipPage`; the logic lab and circuit projects keep open lists. The numbered
+  markers in the text still open each source directly.
+- **Escape** closes one layer at a time: the datasheet viewer, the ⋯ menu, the parts drawer, the
+  selection, then the panel. Single-key shortcuts (P, T, `) are ignored while typing
+(`app/lib/shortcuts.ts`).
+- **Run bar** (`RunBar.tsx`, shared with the chip explorer): takes `lead` (the board switch) and
+  `tail` (Tours). The Speed dropdown sets how fast the simulated chip runs against a real one:
+  real time (1×), slow motion (0.1×), very slow (0.01×), or as fast as possible. Run/Pause is the
+  one dark button; a status light and a monospace readout show
+  the simulated time. A container query on `.lab-stage` (1180 px) folds the board switch, sketch
+  picker, step buttons and speed into a ⋯ menu when the stage is narrow, including when the right
+  panel sits beside a medium screen.
 
 ### Boards
 
@@ -451,7 +498,9 @@ run bar + 3D board + strip | card panel (part, pin, tour or welcome).
 - `app/lib/board.ts` builds a `BoardModel` (groups, pins, nets, connections). Clicking a part
   selects its group; clicking the chip again opens the chip explorer. Pin cards show what a pin is
   wired to; supply rails are summarised.
-- `BoardScene.tsx`: camera framing per selection, full orbit above and below both boards, and
+- `BoardScene.tsx`: camera framing per selection (the view from before the first selection is
+  kept, and clearing the selection, with × or Escape, glides back to it, or to the angled view if
+  none was kept; Angled/Top/Bottom view pressed during a selection becomes the view to return to), full orbit above and below both boards, and
   angled/top/bottom view buttons. Angled view restores the starting framing; a lower fill light
   keeps undersides readable. Camera transitions respect reduced motion. A 2D `BoardDrawing`
   provides a fallback without WebGL; test hooks use `window.__hardwareExplorer`.
@@ -473,10 +522,20 @@ tables, live value and changed bits) or a pin (where it goes on the board). Two 
 | Pins         | 28 (DIP-28)                                                       | 57 entries for QFN-56 + pad                                                     |
 | Package view | DIP-28 pinout                                                     | block diagram pins only (no QFN drawing)                                        |
 
-### Strip under the board
+### Code panel under the board
 
-Serial monitor (send box), Code (source with line numbers, breakpoints, Step line, "what this line
-did"), Events (Uno only: rates, recent changes, "pause on" an interrupt), Logic analyser (up to 8
+`SimStrip.tsx`, sized by `app/lib/sim/dock.ts`. Hidden, nothing of it shows but a floating
+**Code** button at the board's bottom right, which opens it on the Code tab at the height it had
+last (focus follows; × moves focus back to the button). Open, it is medium
+(`clamp(220px, 34%, 340px)`) or tall (62 % of the stage): drag the top edge (it settles on the
+nearest height, and dragging it right down hides it) or use its arrow keys; its × (or `) hides
+it. The chip explorer shares this panel and its Code button. The height and the
+last tab are remembered; a first visit starts on Code, medium on wide screens and hidden at 1100 px
+and below. The editor opens it tall; a tour step opens a hidden panel to medium, and the end of the
+tour puts back the height from before (neither is remembered).
+
+Tabs, in order: Code (source with line numbers, breakpoints, Step line, "what this line
+did"), Serial monitor (send box), Events (Uno only: rates, recent changes, "pause on" an interrupt), Logic analyser (up to 8
 pins, 1 ms to 5 s windows, 5 s history, cursor, frequency and duty). Parts tray: Wokwi LED, button,
 potentiometer for demos that need them (Uno).
 
@@ -553,9 +612,25 @@ fetches the Arm toolchain, CMake, pico-sdk, the boot ROM source and the STEP mod
 
 ## 10. The in-browser compiler
 
-The Uno's Code tab lets a learner **Edit** (a copy of the demo, kept as "My sketch" in
-localStorage), **Compile and run**, see GCC's own messages with the lines marked, step their
-program line by line and download the `.hex`. Only on the Uno.
+On the Uno the Code tab is always an editor (`ProgramEditor.tsx`, CodeMirror through the shared
+`CodeEditor.tsx`), and edits run only once saved:
+
+- **Drafts**: typing makes an unsaved draft of that program (`app/lib/compile/drafts.ts`, one per
+  demo and one for My sketch, kept for the visit only). "Unsaved changes" and **Discard changes**
+  show while there is one; the board keeps running the saved program, and leaving the page asks
+  first. Switching sketches keeps the drafts.
+- **Save and run** (or Ctrl/⌘+S, Ctrl/⌘+Enter) compiles in the browser; on success the text becomes
+  My sketch (localStorage, `:my-sketch`) and runs. Saving a demo's text asks once if it would
+  replace a different My sketch. A failed compile marks the lines with GCC's messages and leaves
+  the running program alone.
+- **Line features in the editor**: while the text is the running program, the line the chip
+  reached is highlighted, line numbers set breakpoints (click, or F9 on the cursor's line), Step
+  line runs to the next line, and "what this line did" shows above the code. They pause while
+  there are unsaved changes. My sketch also offers **Back to the demo** and the `.hex` download.
+- **Read-only** (`CodeView.tsx`, the accessible line list): during a tour ("Editing is off during
+  a tour"), on the Pico (precompiled programs), and while the editor itself loads.
+
+Only on the Uno.
 
 - **Toolchain** (`tools/compiler/build.sh`, README there): GCC 7.3.0 with Arduino's Atmel patch and
   Atmel binutils 2.26, configured as Arduino's toolchain-avr scripts do, built with emsdk 6.0.13 to
@@ -584,8 +659,9 @@ interrupt, for a time, open a strip tab, watch pins. Steps can wait for the lear
 button, turn a potentiometer, send serial text). Focus moves to each step's title.
 
 Tours: Blink, Fade, Read a sensor, Hello Serial (Uno); Blink to PIO (Pico). A unit test runs
-every tour's actions on the real simulated chip. The welcome card offers the current board's first
-tour; a "Tour suggestions" switch turns suggestions off.
+every tour's actions on the real simulated chip. In the lab, the Tours button opens the board's
+tour list in the right panel (it replaced the welcome card); the "Tour suggestions" switch on the
+Tours page stops the list opening by itself on a first visit and hides "Take the tour" links.
 
 ---
 
@@ -681,6 +757,10 @@ Binutils, GMP, MPFR, MPC, avr-libc, Arduino core, Emscripten) with their texts a
 - **Type**: Atkinson Hyperlegible Next for reading and UI; the Mono only for real identifiers.
 - **One bold move**: gold selection (outline, footprint, pins, the wired-to chip leg). Sentence
   case, no all-caps, no decorative motion; reduced motion respected.
+- **Lab character** (bench instruments, not decoration): the run bar reads like an instrument
+  panel (one dark Run/Pause, a status light green when running, the time in the Mono); the board's
+  hidden parts come back through two quiet floating buttons, Parts and Code, at opposite corners. The only motion answers the learner:
+  the drawer slides in 12 px and the code panel eases between heights (160 ms).
 - **Accessibility**: WCAG 2.1 A/AA checked by axe in light and dark on every main view (e2e),
   keyboard paths tested, every canvas has a text equivalent (parts list, chip block list, FPGA
   tables), focus moves for tours and errors, phone widths without sideways scroll.
@@ -715,7 +795,8 @@ The compiler build works in `/tmp/hardware-explorer-compiler` for reproducible p
   preprocessing, logic starters with real Yosys and DigitalJS, diagnostics, lessons (solutions
   match, skeletons don't), the FPGA flow, Ask search and parity (skipped without an index).
 - `npm run test:e2e` (Playwright, Chromium; builds and serves the production site): board,
-  chip explorer, simulation, tracer, tours, keyboard, datasheet viewer, compiler (byte-identical in
+  chip explorer, simulation, tracer, tours, keyboard, lab layout (drag, tours and the code panel,
+  phone sheets), datasheet viewer, compiler (byte-identical in
   the browser, < 10 s, offline), Pico, logic lab, lessons, FPGA, install, axe on every main view
   in both schemes, and **size budgets** (home 250 KB, chip 300 KB, `/mcu` 650 KB, `/pico` 700 KB,
   logic 650 KB; compiler 20 MB and FPGA tools 13 MB counted including worker downloads). Local runs
@@ -861,5 +942,10 @@ file, and add a line to `CHANGELOG.md` for user-visible changes.
   to `optimizeDeps.exclude`; check the build doesn't ship unused assets (`du -sh dist`).
 - **Change the compiler**: edit `tools/compiler/build.sh` or the sysroot script, rebuild, keep the
   byte-identical tests passing, run the Compiler workflow.
+- **Change the lab layout**: `McuLabPage.tsx` decides what the right panel shows (`content`) and
+  the shortcuts; styles are in the "Microcontroller lab" block at the end of `app/styles.css`
+  (breakpoints 1100 px and 720 px, the run bar's container query at 1180 px). The chip explorer
+  still uses the older `.workbench` grid. Update `tests/unit/mcu-lab.test.tsx`,
+  `tests/e2e/lab-layout.spec.ts` and `keyboard.spec.ts`.
 - **Record a simulation difference**: add an entry to `docs/simulation-differences.md` (what, why,
   effect).

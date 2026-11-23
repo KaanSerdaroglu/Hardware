@@ -50,6 +50,9 @@ export function HomePage() {
           <span className="status">Release 2, with three build-the-peripheral lessons</span>
         </Link>
       </section>
+      <p className="home-all-tours">
+        <Link to="/tours">All tours and lessons</Link>, across the labs.
+      </p>
       <p className="home-footer muted">
         Open source under the MIT licence. <Link to="/licences">Licences</Link> of the content and
         packages it is built with.

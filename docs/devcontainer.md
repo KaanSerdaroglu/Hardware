@@ -100,6 +100,48 @@ If Codex later can't connect, chatgpt.com's addresses have changed: run
 - **Personal skills** in `~/.claude/skills` on your Mac are mounted read-only and loaded through
   the `claude-dev` wrapper (`--add-dir /home/node/host-claude`).
 - **Skills on your claude.ai account** sync automatically once you sign in with that account.
+- **Project skills** installed with `npx skills add` land in `.agents/skills/` (linked from
+  `.claude/skills/`) and are git-ignored, with `skills-lock.json`.
+
+## Skills and commits: safety routine
+
+The container protects your Mac's other files, but this project folder is shared with the Mac and
+writable from inside. A malicious skill (or anything else running in the container) could leave
+something that later runs on the Mac: a file in `.git/hooks`, a command in `.git/config`
+(`core.fsmonitor` runs on every `git status`), `.vscode/tasks.json`, `.devcontainer/`, `scripts/`
+or `package.json` scripts. It could also misuse the logins stored in the container. This routine
+narrows that.
+
+**Before installing a skill**
+
+1. Scan the source without installing it (clones into a temporary folder, runs nothing):
+   `scripts/check-skills.sh --repo OWNER/NAME`. This is a download, so agents ask first.
+2. Read every `SKILL.md` it lists and any flagged code. Exit status 2 (HIGH) means stop until each
+   finding is explained; 1 means items to read.
+3. Install, then scan what was installed: `scripts/check-skills.sh` (no arguments).
+
+Agents must not install skills on their own: `.claude/settings.json` makes them ask before any
+`npx skills` command, and CLAUDE.md requires the scan and your approval.
+
+**Before committing: the commit guard**
+
+`scripts/guard/pre-commit` stops a commit until you confirm when it adds or changes skills,
+changes files that run on your Mac, contains hidden or direction-changing characters, has
+unusual file names, or when `.git/hooks` or `.git/config` could run commands. Type `reviewed` at
+its prompt after checking (editors without a terminal: `HE_COMMIT_REVIEWED=1 git commit ...`).
+
+Install it once, **on your Mac**, after reading the two short scripts:
+
+```sh
+scripts/install-commit-guard.sh          # copies the hook outside the project and sets core.hooksPath
+scripts/install-commit-guard.sh --check  # later: compare the installed hook and core.hooksPath
+```
+
+The installed copy lives in `~/.config/hardware-explorer/git-hooks/`, outside the shared folder,
+so the container can't change it. Updating it shows the difference first. Limits: the container
+can still edit `.git/config` and point `core.hooksPath` elsewhere; the guard reports that when it
+runs, and `git config --get core.hooksPath` on the Mac should print the path above. It is a
+screening aid, not a guarantee: review the diff of host-run files before every commit.
 
 ## Continuing the claude.ai session
 

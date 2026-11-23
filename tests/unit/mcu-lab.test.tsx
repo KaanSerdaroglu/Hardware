@@ -44,20 +44,24 @@ describe('Microcontroller lab', () => {
   // These tests are about a returning visitor; the welcome card has its own test below.
   beforeEach(() => localStorage.setItem('hardware-explorer:welcomed', 'yes'));
 
-  it('lists every part group by section', () => {
+  const panel = () => screen.queryByRole('complementary', { name: 'Selected part' });
+  const openParts = () => fireEvent.click(screen.getByRole('button', { name: 'Parts' }));
+
+  it('opens on the board alone, with the parts list behind the rail', () => {
     renderLab();
+    expect(screen.queryByRole('complementary', { name: 'Parts on the board' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Tours' })).toBeNull();
+    expect(panel()).toBeNull();
+    openParts();
     const list = screen.getByRole('complementary', { name: 'Parts on the board' });
     expect(within(list).getByRole('heading', { name: 'Chips' })).toBeInTheDocument();
-    expect(within(list).getAllByRole('button')).toHaveLength(36);
-  });
-
-  it('shows a prompt until a part is picked', () => {
-    renderLab();
-    expect(screen.getByRole('heading', { name: 'Pick a part' })).toBeInTheDocument();
+    // 36 parts and the drawer's close button.
+    expect(within(list).getAllByRole('button')).toHaveLength(37);
   });
 
   it('selects a part from the list and puts it in the URL', () => {
     renderLab();
+    openParts();
     fireEvent.click(screen.getByRole('button', { name: /ATmega16U2 USB interface chip/ }));
     expect(
       screen.getByRole('heading', { level: 2, name: 'ATmega16U2 USB interface chip' }),
@@ -69,19 +73,57 @@ describe('Microcontroller lab', () => {
     );
   });
 
-  it('opens a part from a deep link and clears it with Escape', () => {
+  it('closes one layer at a time with Escape: the drawer, then the selection', () => {
     renderLab('/mcu?part=resonator');
     expect(
       screen.getByRole('heading', { level: 2, name: '16 MHz ceramic resonator' }),
     ).toBeInTheDocument();
     expect(screen.getByText('CSTCE16M0V53-R0')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'p' });
+    expect(screen.getByRole('complementary', { name: 'Parts on the board' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByRole('heading', { name: 'Pick a part' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Parts on the board' })).toBeNull();
+    expect(panel()).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(panel()).toBeNull();
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/mcu$/);
+  });
+
+  it('closes the panel with its close button', () => {
+    renderLab('/mcu?part=resonator');
+    fireEvent.click(screen.getByRole('button', { name: 'Close the panel' }));
+    expect(panel()).toBeNull();
   });
 
   it('ignores unknown parts in the URL', () => {
     renderLab('/mcu?part=flux-capacitor');
-    expect(screen.getByRole('heading', { name: 'Pick a part' })).toBeInTheDocument();
+    expect(panel()).toBeNull();
+  });
+
+  it('opens the tour list from the Tours button or T, but not while typing', () => {
+    renderLab();
+    fireEvent.click(screen.getByRole('button', { name: 'Tours' }));
+    const tours = screen.getByRole('complementary', { name: 'Tours' });
+    expect(within(tours).getByRole('link', { name: 'Blink' })).toHaveAttribute(
+      'href',
+      '/mcu?tour=blink&step=1',
+    );
+    expect(within(tours).getByRole('link', { name: 'All tours and lessons' })).toHaveAttribute(
+      'href',
+      '/tours',
+    );
+    fireEvent.keyDown(window, { key: 't' });
+    expect(screen.queryByRole('complementary', { name: 'Tours' })).toBeNull();
+    fireEvent.keyDown(window, { key: 't' });
+    expect(screen.getByRole('complementary', { name: 'Tours' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('complementary', { name: 'Tours' })).toBeNull();
+    // Typing a T into a text box is just typing.
+    const box = document.createElement('input');
+    document.body.append(box);
+    fireEvent.keyDown(box, { key: 't' });
+    expect(screen.queryByRole('complementary', { name: 'Tours' })).toBeNull();
+    box.remove();
   });
 
   it('opens a header pin from the header card and shows where it is wired', () => {
@@ -156,17 +198,22 @@ describe('Microcontroller lab', () => {
     renderLab('/mcu?part=atmega16u2');
     expect(screen.queryByRole('link', { name: 'Look inside the chip' })).not.toBeInTheDocument();
   });
-  it('welcomes a first visit, and "Explore on my own" turns tour suggestions off', () => {
+  it('opens a first visit on the tour list, and later visits on the board alone', () => {
     localStorage.clear();
-    renderLab();
-    expect(screen.getByRole('heading', { name: 'Welcome to the lab' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start with the Blink tour' })).toHaveAttribute(
-      'href',
-      '/mcu?tour=blink&step=1',
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Explore on my own' }));
-    expect(screen.getByRole('heading', { name: 'Pick a part' })).toBeInTheDocument();
-    expect(localStorage.getItem('hardware-explorer:tour-suggestions')).toBe('off');
+    const first = renderLab();
+    expect(screen.getByRole('heading', { name: 'Tours of the Uno' })).toBeInTheDocument();
+    // Opened by itself, the list leaves focus where it was.
+    expect(screen.getByRole('heading', { name: 'Tours of the Uno' })).not.toHaveFocus();
     expect(localStorage.getItem('hardware-explorer:welcomed')).toBe('yes');
+    first.unmount();
+    renderLab();
+    expect(screen.queryByRole('complementary', { name: 'Tours' })).toBeNull();
+  });
+
+  it('does not open the tour list by itself when suggestions are off', () => {
+    localStorage.clear();
+    localStorage.setItem('hardware-explorer:tour-suggestions', 'off');
+    renderLab();
+    expect(screen.queryByRole('complementary', { name: 'Tours' })).toBeNull();
   });
 });

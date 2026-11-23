@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Microcontroller lab layout: the board fills the page. Parts open in a drawer from a Parts button at the board's top left,
+  the right panel appears only when it has something to show, tours moved from the header into
+  the lab (Tours button), and the code panel under the board can be made taller by dragging; when
+  hidden it is only a Code button at the board's bottom right.
+  Shortcuts P, T and `.
+- The Uno's Code tab is always editable. Changes run only once saved (Save and run, or Ctrl/⌘+S),
+  which compiles them in the browser and keeps them as My sketch; the running line, breakpoints
+  and Step line now work inside the editor. Speed is a single dropdown in the run bar.
+- Closing a part's card returns the 3D camera to the view from before the part was picked.
+- In the microcontroller lab, Sources lists fold behind a "Sources" button so cards stay short.
+
 - Circuit workspace Phase 5: grounded-emitter NPN switching, base/collector/emitter currents,
   operating-point readings, wiring/overload explanations and two runnable switching examples.
 

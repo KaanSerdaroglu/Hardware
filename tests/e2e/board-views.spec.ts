@@ -54,13 +54,18 @@ for (const board of [
       });
 
       // Selecting a part must keep the viewing direction underneath the board.
+      await page.getByRole('button', { name: 'Parts', exact: true }).click();
       await page
         .getByRole('complementary', { name: 'Parts on the board' })
         .getByRole('button', { name: new RegExp(board.part) })
         .click();
       await expect(page.getByRole('heading', { level: 2, name: board.part })).toBeVisible();
       await expect.poll(async () => (await cameraPosition(page))!.y).toBeLessThan(-10);
+      // Escape closes the parts list, then the selection and its panel: the board is back to
+      // the width it started at.
       await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('complementary', { name: 'Selected part' })).toHaveCount(0);
 
       await page.getByRole('button', { name: 'Top view', exact: true }).click();
       await expect.poll(async () => (await cameraPosition(page))!.y).toBeGreaterThan(10);
@@ -91,3 +96,63 @@ for (const board of [
     });
   }
 }
+
+/** The camera's position once it has stopped moving. */
+async function settled(page: Page) {
+  let last = (await cameraPosition(page))!;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(150);
+    const p = (await cameraPosition(page))!;
+    if (Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z) < 0.01) return p;
+    last = p;
+  }
+  return last;
+}
+
+test('closing a part’s panel brings back the view from before it was picked', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('hardware-explorer:welcomed', 'yes'));
+  await page.goto('/#/mcu');
+  await expect.poll(() => cameraPosition(page)).toBeTruthy();
+  await page.waitForFunction(() =>
+    (window as unknown as { __hardwareExplorer: SceneApi }).__hardwareExplorer.isBoardReady(),
+  );
+  // A view of the learner's own: from the top.
+  await page.getByRole('button', { name: 'Top view', exact: true }).click();
+  await expect
+    .poll(async () => (await cameraDirection(page))[1], { timeout: 10_000 })
+    .toBeLessThan(-0.9999);
+  const chosen = await settled(page);
+  const away = async () => {
+    const p = (await cameraPosition(page))!;
+    return Math.hypot(p.x - chosen.x, p.y - chosen.y, p.z - chosen.z);
+  };
+
+  // Picking a part moves in on it; picking another keeps the view to come back to.
+  await page.getByRole('button', { name: 'Parts', exact: true }).click();
+  await page.getByRole('button', { name: /ATmega16U2 USB interface chip/ }).click();
+  await expect.poll(away).toBeGreaterThan(5);
+  await page.getByRole('button', { name: /16 MHz crystal/ }).click();
+  await page.getByRole('button', { name: 'Close the parts list' }).click();
+
+  await page.getByRole('button', { name: 'Close the panel' }).click();
+  await expect.poll(away, { timeout: 5000 }).toBeLessThan(0.5);
+});
+
+test('a part opened from a link goes back to the angled view when cleared', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('hardware-explorer:welcomed', 'yes'));
+  // The page opens on the angled view; a link then selects a part.
+  await page.goto('/#/mcu');
+  await page.waitForFunction(() =>
+    (window as unknown as { __hardwareExplorer?: SceneApi }).__hardwareExplorer?.isBoardReady(),
+  );
+  const angled = (await cameraPosition(page))!;
+  await page.goto('/#/mcu?part=resonator');
+  await page.waitForTimeout(1000);
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(async () => {
+      const p = (await cameraPosition(page))!;
+      return Math.hypot(p.x - angled.x, p.y - angled.y, p.z - angled.z);
+    })
+    .toBeLessThan(0.5);
+});
