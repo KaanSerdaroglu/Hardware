@@ -145,9 +145,10 @@ describe('Phase 4 electrical profiles and diagnostics', () => {
     const p = newProject();
     p.components.push(makeComponent('uart', 'q'));
     connect(p, 'q/GND', 'uno-1/POWER.6');
+    // Phase 6: a wired UART terminal is a supported part, not an unsupported component.
     expect(
       new ElectricalNetwork(p).solve().findings.some((f) => f.code === 'unsupported-component'),
-    ).toBe(true);
+    ).toBe(false);
     p.components.pop();
     p.wires = [];
     for (let i = 0; i < 34; i++) {
@@ -186,11 +187,13 @@ describe('synchronous Uno coupling', () => {
     validity.mark(16, 254);
     expect(validity.before(cpu)).toBe(false);
   });
-  it('rejects out-of-envelope peripheral use rather than pretending circuit UART works', () => {
+  it('rejects out-of-envelope USART modes rather than pretending they work', () => {
     const r = runner(newProject());
     r.uno!.cpu.writeData(0xc1, 0x18);
+    expect(r.step()).toBe(true); // asynchronous UART is supported from Phase 6
+    r.uno!.cpu.writeData(0xc1, 0x1c); // 9-bit characters
     expect(r.step()).toBe(false);
-    expect(activeErrors(r).some((e) => e.code === 'uart-unavailable')).toBe(true);
+    expect(activeErrors(r).some((e) => e.code === 'uart-mode')).toBe(true);
   });
   it('runs the real bundled button firmware, using pull-ups and live switch feedback', () => {
     const p = electricalExample('Button and GPIO');

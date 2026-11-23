@@ -3135,6 +3135,37 @@ code.mono {
   max-height: 8rem;
   border-bottom: 1px solid var(--line);
 }
+.circuit-terminal {
+  border-top: 1px solid var(--line);
+  margin-block: var(--space-5);
+  padding-top: var(--space-3);
+}
+.circuit-terminal-wiring {
+  margin: var(--space-2) 0;
+  padding-left: 1.1rem;
+  font-size: var(--step--1);
+  overflow-wrap: anywhere;
+}
+.circuit-terminal-log {
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: var(--space-3);
+  min-height: 6rem;
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: var(--space-2) 0;
+}
+.circuit-terminal-tx {
+  color: var(--gold-ink);
+}
+.circuit-terminal-note {
+  color: var(--ink-muted);
+  font-style: italic;
+}
 .circuit-simulation details {
   margin-block: 0.8rem;
 }

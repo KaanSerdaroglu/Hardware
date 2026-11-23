@@ -10,6 +10,10 @@ export const EXAMPLES = [
   'Potentiometer and ADC',
   'NPN switch',
   'NPN weak base drive',
+  'UART echo',
+  'UART TX/RX swapped',
+  'UART missing ground',
+  'UART baud mismatch',
 ] as const;
 export type Example = (typeof EXAMPLES)[number];
 /** Small, auditable AVR program: repeated A0 conversions; result also remains in r25:r24. */
@@ -58,7 +62,16 @@ export function electricalExample(name: Example): CircuitProject {
   const program = (id: string) => {
     p.program = { kind: 'bundled', ...PROGRAMS.find((s) => s.id === id)! };
   };
-  if (name === 'NPN switch' || name === 'NPN weak base drive') {
+  if (name.startsWith('UART')) {
+    // Bundled serial-hello: greets at 9600 baud, then echoes each line it receives.
+    const terminal = add('uart', 'terminal', 40, 85);
+    if (terminal.kind === 'uart' && name === 'UART baud mismatch') terminal.parameters.baud = 19200;
+    const swapped = name === 'UART TX/RX swapped';
+    wire('terminal/TX', swapped ? 'uno-1/IOL.2' : 'uno-1/IOL.1', '#2f6f9f');
+    wire('terminal/RX', swapped ? 'uno-1/IOL.1' : 'uno-1/IOL.2', '#b78627');
+    if (name !== 'UART missing ground') wire('terminal/GND', 'uno-1/POWER.6', '#424a48');
+    program('serial-hello');
+  } else if (name === 'NPN switch' || name === 'NPN weak base drive') {
     const base = add('resistor', 'base-resistor', 5, 75);
     base.label = 'Base resistor';
     if (base.kind === 'resistor') base.parameters.ohms = name === 'NPN switch' ? 2200 : 100000;

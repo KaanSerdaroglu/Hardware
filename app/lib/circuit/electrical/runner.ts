@@ -9,14 +9,52 @@ import {
 import type { CircuitProject } from '../../../schemas/circuit';
 import { Uno } from '../../sim/uno';
 import type { PortName } from '../../sim/constants';
-import { ElectricalNetwork, logicLevel } from './network';
+import { ElectricalNetwork, logicLevel, UNO_RXD, UNO_TXD } from './network';
 import { InputValidity } from './inputValidity';
 import { unknownNpn } from './npn';
-import { finding, type Drives, type Event, type Finding, type Snapshot } from './types';
+import {
+  finding,
+  type Drives,
+  type Event,
+  type Finding,
+  type Snapshot,
+  type TranscriptEntry,
+} from './types';
+import {
+  baudOf,
+  CycleQueue,
+  formatName,
+  LineReceiver,
+  LineTransmitter,
+  McuUart,
+  terminalFormat,
+  unsupportedUartMode,
+  type McuUartEvent,
+  type Received,
+} from './uart';
 
 class CircuitStopped extends Error {}
 const configs = { B: portBConfig, C: portCConfig, D: portDConfig };
 const eventKey = (e: Finding) => `${e.code}:${e.affected.join('|')}`;
+/** Characters the terminal transcript retains; the queue limit for text waiting to be sent. */
+export const TRANSCRIPT_CHARS = 4000,
+  TERMINAL_QUEUE = 256;
+type Terminal = {
+  transcript: TranscriptEntry[];
+  tx: LineTransmitter | null;
+  rx: LineReceiver | null;
+  received: number;
+  sent: number;
+};
+const show = (byte: number) =>
+  byte === 10
+    ? '\n'
+    : byte === 13
+      ? ''
+      : byte >= 32 && byte < 127
+        ? String.fromCharCode(byte)
+        : `⟨0x${byte.toString(16).padStart(2, '0').toUpperCase()}⟩`;
+const ms = (cycle: number) => `${(cycle / 16000).toFixed(3)} ms`;
 
 /** Deterministic coordinator: no wall-clock or rendering dependencies. */
 export class CircuitRunner {
@@ -39,10 +77,20 @@ export class CircuitRunner {
   private dirty = true;
   private inputValidity = new InputValidity();
   private predictedMaskNext: number | null = null;
+  private queue: CycleQueue | null = null;
+  private mcuUart: McuUart | null = null;
+  private terminals = new Map<string, Terminal>();
+  /** Evidence from observed UART traffic, active until the circuit or program changes. */
+  private uartEvents = new Map<string, Finding>();
+  private uartCounts = new Map<string, number>();
   constructor(project: CircuitProject) {
     this.network = new ElectricalNetwork(project);
     this.reading = this.network.solve();
     this.record(this.reading.findings);
+    this.syncTerminals();
+  }
+  private findings() {
+    return [...this.reading.findings, ...this.uartEvents.values()];
   }
   private get boardId() {
     return this.network.project.components.find((c) => c.kind === 'uno')!.id;
@@ -65,7 +113,7 @@ export class CircuitRunner {
     ];
   }
   private stop(f: Finding): never {
-    this.record([...this.reading.findings, f]);
+    this.record([...this.findings(), f]);
     this.running = false;
     throw new CircuitStopped(f.observation);
   }
@@ -100,8 +148,17 @@ export class CircuitRunner {
       this.frameAt = 0;
       this.inputValidity = new InputValidity();
       this.events = this.events.map((e) => ({ ...e, resolved: true }));
+      this.queue = null;
+      this.mcuUart = null;
+      for (const t of this.terminals.values()) {
+        if (t.transcript.length) this.append(t, 'note', '\n— simulation reset —\n');
+        t.tx = t.rx = null;
+      }
       if (this.uno) this.installHooks(this.uno);
     }
+    this.uartEvents.clear();
+    this.uartCounts.clear();
+    this.syncTerminals();
     this.pressed = new Set(
       [...this.pressed].filter((id) =>
         project.components.some((c) => c.id === id && c.kind === 'pushbutton'),
@@ -113,6 +170,7 @@ export class CircuitRunner {
   interact(project: CircuitProject, revision: number, generation: number) {
     this.integrate();
     this.network = new ElectricalNetwork(project);
+    this.syncTerminals();
     this.revision = revision;
     this.generation = generation;
     this.dirty = true;
@@ -146,6 +204,15 @@ export class CircuitRunner {
         high: state === PinState.High,
       };
     }
+    // USART pin overrides (DS40002061B p. 99): TXD is the transmitter's output while enabled;
+    // RXD is an input whatever DDD0 says, with PORTD0 still selecting the pull-up.
+    const uart = this.mcuUart;
+    if (uart?.ownsTx && drives[UNO_TXD]) drives[UNO_TXD] = { mode: 'output', high: uart.tx.level };
+    if (uart?.rxEnabled && drives[UNO_RXD])
+      drives[UNO_RXD] = {
+        mode: this.uno.cpu.data[0x2b]! & 1 && !pud ? 'pullup' : 'input',
+        high: false,
+      };
     return drives;
   }
   refresh() {
@@ -155,8 +222,9 @@ export class CircuitRunner {
       for (let turn = 0; turn < 32; turn++) {
         this.dirty = false;
         this.integrate();
-        this.reading = this.network.solve(this.drives(), this.pressed);
-        this.record(this.reading.findings);
+        this.reading = this.network.solve(this.drives(), this.pressed, this.uartLevels());
+        this.reading.findings.push(...this.uartWiring());
+        this.record(this.findings());
         if (this.reading.findings.some((f) => f.severity === 'error')) {
           this.running = false;
           return;
@@ -170,6 +238,7 @@ export class CircuitRunner {
           if (level !== null && this.uno)
             this.uno.ports[pin[1] as PortName].setPin(Number(pin[2]), level);
         }
+        this.observeLines();
         if (this.trace.length > 512) {
           this.droppedEdges += this.trace.length - 512;
           this.trace = this.trace.slice(-512);
@@ -196,7 +265,7 @@ export class CircuitRunner {
           ),
         ],
       };
-      this.record(this.reading.findings);
+      this.record(this.findings());
     } finally {
       this.solving = false;
     }
@@ -278,15 +347,18 @@ export class CircuitRunner {
       this.refresh();
       return true;
     };
-    uno.usart.onByteTransmit = () =>
-      this.stop(
-        finding(
-          'uart-unavailable',
-          [this.boardId],
-          'The program attempted serial transmission. Wired UART is not simulated in Phase 4.',
-          'Use a GPIO/ADC-only program for now. The circuit workspace never routes bytes through the explorer’s direct Serial monitor.',
-        ),
-      );
+    this.queue = new CycleQueue(cpu);
+    this.mcuUart = new McuUart(
+      uno,
+      this.queue,
+      () => logicLevel(this.reading.pins[UNO_RXD]),
+      () => {
+        this.dirty = true;
+        this.refresh();
+      },
+      (event) => this.mcuUartEvent(event),
+    );
+    this.syncTerminals();
     uno.adc.onADCRead = (input) => {
       this.requireHealthy();
       const refType = uno.adc.referenceVoltageType,
@@ -342,7 +414,7 @@ export class CircuitRunner {
         this.adc = { channel, volts, value, cycle: cpu.cycles };
         if (volts >= ref)
           this.record([
-            ...this.reading.findings,
+            ...this.findings(),
             finding(
               'adc-saturated',
               [`gpio:PC${channel}`, this.network.pinNets.get(`PC${channel}`)!],
@@ -364,6 +436,313 @@ export class CircuitRunner {
         );
       }, sampleAt);
     };
+  }
+  private baud(id: string) {
+    const c = this.network.project.components.find((x) => x.id === id);
+    return c?.kind === 'uart' ? c.parameters.baud : 9600;
+  }
+  private uartLevels() {
+    return Object.fromEntries([...this.terminals].map(([id, t]) => [id, t.tx?.level ?? true]));
+  }
+  /** Keeps one terminal state per UART component; transcripts survive edits and resets. */
+  private syncTerminals() {
+    const ids = new Set(
+      this.network.project.components.filter((c) => c.kind === 'uart').map((c) => c.id),
+    );
+    for (const id of this.terminals.keys()) if (!ids.has(id)) this.terminals.delete(id);
+    for (const id of ids) {
+      let t = this.terminals.get(id);
+      if (!t)
+        this.terminals.set(id, (t = { transcript: [], tx: null, rx: null, received: 0, sent: 0 }));
+      if (!this.queue || !this.uno || t.tx) continue;
+      const queue = this.queue,
+        cpu = this.uno.cpu,
+        state = t;
+      t.tx = new LineTransmitter(
+        queue,
+        cpu,
+        () => terminalFormat(this.baud(id)),
+        () => {
+          this.dirty = true;
+          this.refresh();
+        },
+        (value) => this.terminalSent(id, state, value),
+      );
+      t.rx = new LineReceiver(
+        queue,
+        () => {
+          const n = this.network.terminal(id);
+          return n.grounded && n.rxWired ? logicLevel(this.reading.volts[n.rx]) : null;
+        },
+        () => terminalFormat(this.baud(id)),
+        {
+          complete: (frame) => this.terminalReceived(id, state, frame),
+          unknown: (cycle, bit) => {
+            this.append(state, 'note', '⟨undetermined⟩');
+            this.uartEvent(
+              'uart-terminal-unknown',
+              [id],
+              (n) =>
+                `${this.label(id)} sampled an undetermined RX level during the ${bit} bit at ${ms(cycle)} (${n} time${n > 1 ? 's' : ''}); the character was discarded.`,
+              'Check that terminal RX is wired to Uno D1 (TX) and that the terminal GND shares the Uno ground.',
+            );
+          },
+        },
+      );
+    }
+  }
+  private label(id: string) {
+    return this.network.project.components.find((c) => c.id === id)?.label ?? id;
+  }
+  private append(t: Terminal, dir: TranscriptEntry['dir'], text: string) {
+    if (!text) return;
+    const last = t.transcript[t.transcript.length - 1];
+    if (last?.dir === dir) last.text += text;
+    else t.transcript.push({ dir, text });
+    let total = t.transcript.reduce((n, e) => n + e.text.length, 0);
+    while (total > TRANSCRIPT_CHARS && t.transcript.length) {
+      const first = t.transcript[0]!,
+        cut = Math.min(first.text.length, total - TRANSCRIPT_CHARS);
+      first.text = first.text.slice(cut);
+      total -= cut;
+      if (!first.text) t.transcript.shift();
+    }
+  }
+  /** Records (or updates the count of) evidence from observed traffic. */
+  private uartEvent(
+    code: string,
+    affected: string[],
+    observation: (count: number) => string,
+    hint: string,
+    severity: Finding['severity'] = 'warning',
+  ) {
+    const key = `${code}:${affected.join('|')}`;
+    const count = (this.uartCounts.get(key) ?? 0) + 1;
+    this.uartCounts.set(key, count);
+    this.uartEvents.set(key, finding(code, affected, observation(count), hint, 'uart', severity));
+    this.record(this.findings());
+  }
+  private clearUartEvent(code: string, affected: string[]) {
+    const key = `${code}:${affected.join('|')}`;
+    if (!this.uartEvents.delete(key)) return;
+    this.uartCounts.delete(key);
+    this.record(this.findings());
+  }
+  private observeLines() {
+    if (!this.uno) return;
+    const cycle = this.cycle;
+    this.mcuUart?.rx.observe(cycle);
+    for (const t of this.terminals.values()) t.rx?.observe(cycle);
+  }
+  /** Static wiring and configuration checks, re-evaluated with every solve. */
+  private uartWiring(): Finding[] {
+    const out: Finding[] = [];
+    const rxd = this.network.pinNets.get(UNO_RXD),
+      txd = this.network.pinNets.get(UNO_TXD);
+    const mcu = this.mcuUart;
+    for (const c of this.network.project.components) {
+      if (c.kind !== 'uart') continue;
+      const t = this.network.terminal(c.id);
+      if (t.txWired && t.tx === txd)
+        out.push(
+          finding(
+            'uart-crossed',
+            [c.id, t.tx],
+            `${c.label}: TX is connected to Uno D1, which is the Uno's own TX output.`,
+            'Cross the lines: terminal TX → Uno D0 (RX) and terminal RX ← Uno D1 (TX).',
+            'uart',
+            'warning',
+          ),
+        );
+      if (t.rxWired && t.rx === rxd)
+        out.push(
+          finding(
+            'uart-crossed',
+            [c.id, t.rx],
+            `${c.label}: RX is connected to Uno D0, which is the Uno's receive input; nothing transmits on that net.`,
+            'Cross the lines: terminal TX → Uno D0 (RX) and terminal RX ← Uno D1 (TX).',
+            'uart',
+            'warning',
+          ),
+        );
+      if (t.rxWired && t.grounded && logicLevel(this.reading.volts[t.rx]) === null)
+        out.push(
+          finding(
+            'uart-terminal-rx-level',
+            [c.id, t.rx],
+            `${c.label}: RX is at ${this.reading.volts[t.rx] == null ? 'an unknown voltage' : `${this.reading.volts[t.rx]!.toFixed(3)} V`}, not a valid logic level, so the terminal cannot receive.`,
+            'Connect terminal RX to Uno D1 (TX), and make sure nothing else pulls that net between levels.',
+            'uart',
+            'warning',
+          ),
+        );
+      const linked = mcu && ((mcu.txEnabled && t.rx === txd) || (mcu.rxEnabled && t.tx === rxd));
+      if (!linked) continue;
+      const m = mcu.format,
+        term = terminalFormat(c.parameters.baud);
+      const error = baudOf(m) / baudOf(term) - 1;
+      if (m.dataBits !== 8 || m.parity !== 'none' || Math.abs(error) > 0.02)
+        out.push(
+          finding(
+            'uart-config-mismatch',
+            [c.id, this.boardId],
+            `${c.label} uses ${formatName(term)}; the Uno's USART0 is set to ${formatName(m)} (rate difference ${(error * 100).toFixed(2)}%).`,
+            Math.abs(error) > 0.02
+              ? 'Make the terminal baud match Serial.begin(). The datasheet recommends at most ±2% receiver rate error for 8-bit frames at normal speed; small offsets may still decode, larger ones produce framing errors or wrong characters.'
+              : 'The terminal is fixed at 8 data bits, no parity, 1 stop bit. Use Serial.begin(baud) or SERIAL_8N1.',
+            'uart',
+            'warning',
+          ),
+        );
+    }
+    return out;
+  }
+  private stopUnknownRx(when: string): never {
+    const v = this.reading.pins[UNO_RXD];
+    return this.stop(
+      finding(
+        'uart-rx-unknown',
+        [`gpio:${UNO_RXD}`, this.network.pinNets.get(UNO_RXD)!],
+        `D0 (RXD) has no determinate level (${v == null ? 'unknown' : `${v.toFixed(3)} V`}) ${when}. Execution stopped before the USART used a guessed bit.`,
+        'Connect the transmitter driving D0 to the shared ground (terminal GND → Uno GND), or remove what holds D0 between logic levels.',
+        'uart',
+      ),
+    );
+  }
+  private mcuUartEvent(e: McuUartEvent) {
+    const board = this.boardId;
+    switch (e.kind) {
+      case 'transmit': {
+        const txd = this.network.pinNets.get(UNO_TXD);
+        const listening = [...this.terminals.keys()].some((id) => {
+          const t = this.network.terminal(id);
+          return t.rxWired && t.rx === txd;
+        });
+        if (listening) this.clearUartEvent('uart-mcu-unrouted', [board]);
+        else
+          this.uartEvent(
+            'uart-mcu-unrouted',
+            [board],
+            (n) =>
+              `The Uno transmitted ${n} character${n > 1 ? 's' : ''} on D1 (TX), but no UART terminal RX is connected to that net.`,
+            'Wire the terminal RX to Uno D1 (TX). The circuit workspace has no direct serial monitor.',
+          );
+        return;
+      }
+      case 'receive':
+        if (e.frame.frameError || e.frame.parityError)
+          this.uartEvent(
+            'uart-mcu-frame-error',
+            [board],
+            (n) =>
+              `The Uno received ${n} character${n > 1 ? 's' : ''} with ${e.frame.frameError ? 'a framing error (FE0: stop bit low)' : 'a parity error (UPE0)'}; the firmware sees the flag in UCSR0A.`,
+            'Match the terminal baud and frame format to Serial.begin(), and check the TX → D0 wire.',
+          );
+        else this.clearUartEvent('uart-rx-disabled', [board]);
+        return;
+      case 'overrun':
+        this.uartEvent(
+          'uart-overrun',
+          [board],
+          (n) =>
+            `Receive overrun: ${n} character${n > 1 ? 's were' : ' was'} lost because the two-character buffer and shift register were full (DOR0 set).`,
+          'Read Serial (UDR0) more often, or send less data at once. Long delays in loop() let the buffer fill.',
+        );
+        return;
+      case 'tx-disabled':
+        this.uartEvent(
+          'uart-tx-disabled',
+          [board],
+          (n) =>
+            `The program wrote ${n} character${n > 1 ? 's' : ''} to UDR0 while the transmitter was disabled (TXEN0 = 0); nothing was sent.`,
+          'Enable the transmitter first, for example with Serial.begin().',
+        );
+        return;
+      case 'tx-ignored':
+        this.uartEvent(
+          'uart-tx-ignored',
+          [board],
+          (n) =>
+            `${n} write${n > 1 ? 's' : ''} to UDR0 happened while the transmit buffer was full and ${n > 1 ? 'were' : 'was'} ignored.`,
+          'Wait for UDRE0 before writing UDR0, as Serial.write() does.',
+        );
+        return;
+      case 'rx-unknown':
+        this.stopUnknownRx(`during the ${e.bit} bit sample at ${ms(e.cycle)}`);
+    }
+  }
+  private terminalSent(id: string, t: Terminal, value: number) {
+    t.sent++;
+    this.append(t, 'tx', show(value));
+    const n = this.network.terminal(id),
+      board = this.boardId;
+    const rxd = this.network.pinNets.get(UNO_RXD);
+    const otherRx = [...this.terminals.keys()].some(
+      (other) => other !== id && this.network.terminal(other).rx === n.tx,
+    );
+    if (!n.txWired || (n.tx !== rxd && !otherRx))
+      this.uartEvent(
+        'uart-terminal-unrouted',
+        [id],
+        (k) =>
+          `${this.label(id)} sent ${k} character${k > 1 ? 's' : ''}, but its TX is not connected to Uno D0 (RX); nothing received them.`,
+        'Wire terminal TX to Uno D0 (RX), with terminal GND to Uno GND.',
+      );
+    else {
+      this.clearUartEvent('uart-terminal-unrouted', [id]);
+      if (n.tx === rxd && !this.mcuUart?.rxEnabled)
+        this.uartEvent(
+          'uart-rx-disabled',
+          [board],
+          (k) =>
+            `${k} character${k > 1 ? 's' : ''} arrived at D0 while the Uno's receiver was off (RXEN0 = 0); the firmware cannot see them.`,
+          'Call Serial.begin() before sending, or check that the program enables the receiver.',
+        );
+    }
+  }
+  private terminalReceived(id: string, t: Terminal, frame: Received) {
+    t.received++;
+    this.append(
+      t,
+      'rx',
+      frame.frameError
+        ? `⟨0x${frame.value.toString(16).padStart(2, '0').toUpperCase()} framing error⟩`
+        : show(frame.value),
+    );
+    if (frame.frameError) {
+      const m = this.mcuUart?.format;
+      this.uartEvent(
+        'uart-terminal-framing',
+        [id],
+        (n) =>
+          `${this.label(id)} saw ${n} framing error${n > 1 ? 's' : ''} (stop bit low), latest at ${ms(frame.end)}. Terminal: ${formatName(terminalFormat(this.baud(id)))}${m ? `; Uno USART0: ${formatName(m)}` : ''}.`,
+        'Set the terminal baud to the rate in Serial.begin(). Characters decoded without a framing error may still be wrong when rates differ.',
+      );
+    } else this.clearUartEvent('uart-terminal-unknown', [id]);
+  }
+  /** Text typed into the terminal: transmitted on its TX line in simulated time. */
+  uartSend(id: string, bytes: number[]) {
+    const t = this.terminals.get(id);
+    if (!t) return;
+    if (!t.tx) {
+      this.append(t, 'note', '⟨not sent: no program is loaded, so simulated time cannot advance⟩');
+      return;
+    }
+    const accepted = t.tx.send(bytes, TERMINAL_QUEUE);
+    if (accepted < bytes.length) {
+      this.append(t, 'note', `⟨${bytes.length - accepted} byte(s) not queued: queue full⟩`);
+      this.uartEvent(
+        'uart-queue-full',
+        [id],
+        (n) =>
+          `${this.label(id)}: ${bytes.length - accepted} byte(s) were refused because ${TERMINAL_QUEUE} bytes were already waiting (${n} time${n > 1 ? 's' : ''}).`,
+        'Run the simulation so queued text is transmitted, then send the rest.',
+      );
+    }
+  }
+  uartClear(id: string) {
+    const t = this.terminals.get(id);
+    if (t) t.transcript = [];
   }
   step() {
     if (!this.uno) return;
@@ -390,15 +769,19 @@ export class CircuitRunner {
             'model',
           ),
         );
-      if (cpu.data[0xc1]! & 0x18)
+      const mode = unsupportedUartMode(cpu.data);
+      if (mode)
         this.stop(
           finding(
-            'uart-unavailable',
+            'uart-mode',
             [this.boardId],
-            'The program enabled UART, which does not yet drive or sample circuit wires.',
-            'Use a GPIO/ADC-only program in Phase 4; wired UART follows in Phase 6.',
+            `The program configured USART0 for ${mode}, outside the supported asynchronous profile.`,
+            'Use asynchronous 5–8 data bits, none/even/odd parity and 1 or 2 stop bits (normal or double speed), as Serial.begin() does.',
+            'uart',
           ),
         );
+      if (this.mcuUart?.rxEnabled && logicLevel(this.reading.pins[UNO_RXD]) === null)
+        this.stopUnknownRx('while the receiver is enabled');
       if (cpu.data[0x50]! & 0x0c || cpu.data[0x6f]! & 0x20 || cpu.progMem[cpu.pc] === 0x9588)
         this.stop(
           finding(
@@ -436,7 +819,7 @@ export class CircuitRunner {
       this.running = false;
       if (!(e instanceof CircuitStopped))
         this.record([
-          ...this.reading.findings,
+          ...this.findings(),
           finding(
             'runtime-failure',
             [],
@@ -479,6 +862,30 @@ export class CircuitRunner {
       droppedEdges: this.droppedEdges,
       adc: this.adc,
       pressed: [...this.pressed],
+      uart: {
+        mcu: this.mcuUart && {
+          txEnabled: this.mcuUart.txEnabled,
+          rxEnabled: this.mcuUart.rxEnabled,
+          format:
+            this.mcuUart.txEnabled || this.mcuUart.rxEnabled
+              ? formatName(this.mcuUart.format)
+              : null,
+          buffered: this.mcuUart.buffered,
+        },
+        terminals: Object.fromEntries(
+          [...this.terminals].map(([id, t]) => [
+            id,
+            {
+              baud: this.baud(id),
+              transcript: t.transcript.map((e) => ({ ...e })),
+              queued: t.tx?.pending ?? 0,
+              sending: t.tx?.busy ?? false,
+              received: t.received,
+              sent: t.sent,
+            },
+          ]),
+        ),
+      },
     };
   }
 }

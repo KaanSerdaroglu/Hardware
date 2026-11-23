@@ -21,7 +21,14 @@ export const PROFILE = {
   potWatts: 0.1,
   ledAmps: 0.02,
   diodeAmps: 0.1,
+  /** Virtual UART terminal output resistance (Phase 6 specification, not a measured part). */
+  uartOhms: 100,
+  /** RN4 on the official Uno schematic, between D0/D1 and the USB-serial ATmega16U2. */
+  usbSerialOhms: 1000,
 } as const;
+/** Header terminals of the Uno's USART pins (official CAD nets IO0/IO1). */
+export const UNO_RXD = 'PD0',
+  UNO_TXD = 'PD1';
 export const logicLevel = (v: number | null | undefined): boolean | null =>
   v == null || v < -1e-8 || v > 5 + 1e-8 ? null : v <= 1.5 ? false : v >= 3 ? true : null;
 
@@ -43,7 +50,34 @@ export class ElectricalNetwork {
       }
     }
   }
-  solve(drives: Drives = {}, pressed = new Set<string>()): Reading {
+  /** Nets of a UART terminal and whether its GND shares the circuit ground rail. */
+  private terminals = new Map<string, ReturnType<ElectricalNetwork['describeTerminal']>>();
+  terminal(id: string) {
+    let t = this.terminals.get(id);
+    if (!t) this.terminals.set(id, (t = this.describeTerminal(id)));
+    return t;
+  }
+  private describeTerminal(id: string) {
+    const net = (t: string) => this.netOf.get(`${id}/${t}`)!;
+    const wired = (t: string) => this.connected.has(net(t));
+    const board = this.project.components.find((c) => c.kind === 'uno')!;
+    const ground = [...unoBoard.pinById.values()]
+      .filter((p) => p.net === 'GND')
+      .map((p) => this.netOf.get(`${board.id}/${p.id}`));
+    return {
+      tx: net('TX'),
+      rx: net('RX'),
+      gnd: net('GND'),
+      txWired: wired('TX'),
+      rxWired: wired('RX'),
+      grounded: ground.includes(net('GND')),
+    };
+  }
+  solve(
+    drives: Drives = {},
+    pressed = new Set<string>(),
+    uartTx: Record<string, boolean> = {},
+  ): Reading {
     const findings: Finding[] = [];
     const transistors: Reading['transistors'] = Object.fromEntries(
       this.project.components.filter((c) => c.kind === 'npn').map((c) => [c.id, unknownNpn()]),
@@ -109,7 +143,19 @@ export class ElectricalNetwork {
     }
     for (const [n, volts] of rails) sources.push({ id: `rail:${n}`, node: n, volts });
     sources.push({ id: 'drive:5', node: '@5', volts: 5 }, { id: 'drive:0', node: '0', volts: 0 });
-    const drivers = new Map<string, { pin: string; high: boolean }[]>();
+    // The powered, idle USB-serial chip holds its TXD high and reaches D0 through RN4 (1 kΩ).
+    // Its RXD on D1 is treated as a high-impedance input, so it adds no branch.
+    const rxd = this.pinNets.get(UNO_RXD);
+    if (rxd)
+      resistor(
+        'usb-serial:d0',
+        '@5',
+        root(rxd),
+        PROFILE.usbSerialOhms,
+        'USB-serial chip TXD (idle high) → D0 through RN4 1 kΩ',
+      );
+    const unknownNodes = new Set<string>();
+    const drivers = new Map<string, { id: string; name: string; high: boolean }[]>();
     for (const [pin, original] of this.pinNets) {
       const n = root(original),
         d = drives[pin];
@@ -122,7 +168,45 @@ export class ElectricalNetwork {
         output ? PROFILE.outputOhms : PROFILE.pullupOhms,
         `${pin} driver → header (negative means sinking)`,
       );
-      if (output) drivers.set(n, [...(drivers.get(n) ?? []), { pin, high: d.high }]);
+      if (output)
+        drivers.set(n, [
+          ...(drivers.get(n) ?? []),
+          { id: `gpio:${pin}`, name: `Uno ${pin}`, high: d.high },
+        ]);
+    }
+    for (const c of this.project.components) {
+      if (c.kind !== 'uart') continue;
+      const t = this.terminal(c.id);
+      if (!t.txWired && !t.rxWired) continue;
+      if (!t.grounded)
+        findings.push(
+          finding(
+            'uart-ground',
+            [c.id, root(t.gnd)],
+            `${c.label}: GND is not connected to the circuit ground, so its TX has no defined voltage relative to the Uno and its RX cannot measure the line.`,
+            'Wire the terminal GND to an Uno GND pin (or a ground rail tied to it). Every serial link needs a shared reference.',
+            'uart',
+            'warning',
+          ),
+        );
+      if (!t.txWired) continue;
+      const tx = root(t.tx);
+      if (!t.grounded) {
+        unknownNodes.add(tx);
+        continue;
+      }
+      const high = uartTx[c.id] ?? true;
+      resistor(
+        `uart:${c.id}:tx`,
+        high ? '@5' : '0',
+        tx,
+        PROFILE.uartOhms,
+        `${c.label} TX driver → TX net (negative means sinking)`,
+      );
+      drivers.set(tx, [
+        ...(drivers.get(tx) ?? []),
+        { id: `uart:${c.id}:tx`, name: `${c.label} TX`, high },
+      ]);
     }
     for (const [n, list] of drivers)
       if (
@@ -132,14 +216,34 @@ export class ElectricalNetwork {
         findings.push(
           finding(
             'driver-conflict',
-            [n, ...list.map((d) => `gpio:${d.pin}`)],
-            'An output is fighting another output or a fixed supply.',
-            'Disconnect the conflicting drivers; configure receivers as inputs.',
-            'gpio',
+            [
+              n,
+              ...list.map((d) => d.id),
+              ...list.filter((d) => d.id.startsWith('uart:')).map((d) => d.id.split(':')[1]!),
+            ],
+            `An output is fighting another output or a fixed supply: ${list.map((d) => `${d.name} (${d.high ? 'high' : 'low'})`).join(', ')}${rails.has(n) ? ` on the ${rails.get(n)} V rail` : ''}.`,
+            list.some((d) => d.id.startsWith('uart:'))
+              ? 'Serial lines must cross: terminal TX → Uno D0 (RX), terminal RX ← Uno D1 (TX). Never connect TX to TX or to a supply.'
+              : 'Disconnect the conflicting drivers; configure receivers as inputs.',
+            list.some((d) => d.id.startsWith('uart:')) ? 'uart' : 'gpio',
           ),
         );
     for (const c of this.project.components) {
       if (['uno', 'breadboard', 'junction'].includes(c.kind)) continue;
+      if (c.kind === 'uart') {
+        if (!terminalsOf(c).some((t) => this.connected.has(this.netOf.get(`${c.id}/${t.id}`)!)))
+          findings.push(
+            finding(
+              'unconnected-part',
+              [c.id],
+              `${c.label} has no external connections.`,
+              'Wire TX → Uno D0 (RX), RX → Uno D1 (TX) and GND → Uno GND to use it.',
+              'uart',
+              'warning',
+            ),
+          );
+        continue; // its TX driver was added above; its RX is a high-impedance input
+      }
       const connected = terminalsOf(c).some((t) =>
         this.connected.has(this.netOf.get(`${c.id}/${t.id}`)!),
       );
@@ -278,7 +382,7 @@ export class ElectricalNetwork {
               'unsupported-component',
               [c.id],
               `${c.label}: ${c.kind} simulation is not available in this phase.`,
-              'Disconnect this part to run the circuit. Wired UART is the next phase.',
+              'Disconnect this part to run the circuit.',
             ),
           );
       }
@@ -337,10 +441,13 @@ export class ElectricalNetwork {
         devices: branches,
         probes: [...group],
       });
-      for (const n of group) solved[n] = result.volts?.[n] ?? null;
+      for (const n of group) solved[n] = unknownNodes.has(n) ? null : (result.volts?.[n] ?? null);
       branches.forEach((d) => {
         deviceBranches(d).forEach((branch) => {
-          amps[branch.id] = result.amps?.[branch.id] ?? null;
+          amps[branch.id] =
+            unknownNodes.has(branch.a) || unknownNodes.has(branch.b)
+              ? null
+              : (result.amps?.[branch.id] ?? null);
         });
         if (d.kind === 'npn') {
           const ib = amps[`${d.id}:base`],

@@ -7,8 +7,8 @@ Phase 1 supplies the isolated [feasibility harness and report](circuit-phase1.md
 authorized phase 2, delivered as the [project and connections editor](circuit-phase2.md), followed
 by phase 3, the [3D assembly](circuit-phase3.md), and phase 4,
 [basic electrical behavior](circuit-phase4.md), and phase 5,
-[NPN switching](circuit-phase5.md). Phase 5 is delivered and committed; wait for an explicit request
-before beginning phase 6. Current continuation context: [SESSION-TRANSFER.md](SESSION-TRANSFER.md).
+[NPN switching](circuit-phase5.md), and phase 6, [wired UART](circuit-phase6.md). Phase 6 is
+delivered for owner testing; wait for an explicit request before beginning phase 7. Current continuation context: [SESSION-TRANSFER.md](SESSION-TRANSFER.md).
 Evidence: [research note](circuit-workspace-research.md).
 
 ## Agreed outcome

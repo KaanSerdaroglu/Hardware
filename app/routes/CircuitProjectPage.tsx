@@ -149,7 +149,7 @@ function ComponentEditor({
         )}
         {c.kind === 'uart' && (
           <label>
-            Baud rate (saved setting)
+            Baud rate (8N1)
             <select name="baud" defaultValue={c.parameters.baud}>
               {[9600, 19200, 38400, 57600, 115200].map((baud) => (
                 <option key={baud}>{baud}</option>

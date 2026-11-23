@@ -1,7 +1,7 @@
 [
   {
     "id": "uno",
-    "text": "The Uno is already powered: ideal 5 V and 3.3 V rails relative to GND. GPIO is limited to 20 mA and the 3.3 V rail to 50 mA, following the official pinout. This teaching model additionally caps external 5 V loads at 200 mA; this is an app budget, not a regulator rating. USB, VIN, RESET, external AREF, the USB-interface MCU and power selection are not simulated.",
+    "text": "The Uno is already powered: ideal 5 V and 3.3 V rails relative to GND. GPIO is limited to 20 mA and the 3.3 V rail to 50 mA, following the official pinout. This teaching model additionally caps external 5 V loads at 200 mA; this is an app budget, not a regulator rating. USB, VIN, RESET, external AREF and power selection are not simulated. The USB-interface MCU is modeled only as a powered, idle TXD holding D0 high through RN4 (1 kΩ); there is no USB host, no USB data and no direct serial path in the circuit workspace.",
     "references": [
       {
         "title": "Arduino UNO Rev3 schematic",
@@ -110,6 +110,42 @@
         "url": "https://www.onsemi.com/pdf/datasheet/2n3904-d.pdf",
         "page": 2,
         "revision": "3, October 2024"
+      }
+    ]
+  },
+  {
+    "id": "uart",
+    "text": "The UART terminal is a virtual logic-level instrument, not RS-232 or USB. Its TX drives 0 V or 5 V relative to its own GND through a virtual 100 Ω; its RX draws no current and uses the GPIO thresholds (low at or below 1.5 V, high at or above 3 V). Without its GND on circuit ground, its TX is Unknown and it cannot receive. It is fixed at 8 data bits, no parity, 1 stop bit, at 9600–115200 baud. USART0 supports asynchronous 5–8 data bits, none/even/odd parity, 1 or 2 stop bits, normal or double speed; 9-bit, synchronous, master-SPI and multi-processor modes stop. While enabled, TXD (PD1) is the transmitter's output and RXD (PD0) is an input whose pull-up PORTD0 still selects. Every receiver starts a frame on a high-to-low transition and decides each bit by the majority of three samples at its centre; only the first stop bit is checked. USART0 holds two received characters plus one in the shift register; FE0, UPE0 and DOR0 are visible in UCSR0A. A mismatch warning appears above a 2% rate difference, the datasheet's recommended limit for 8-bit frames at normal speed. A frame starts on the UDR0 write; UDRE0 follows avr8js and stays clear for the whole frame. Events execute at instruction boundaries. The PD1 waveform is generated from the transmitted byte and frame settings.",
+    "references": [
+      {
+        "title": "ATmega328P: alternate functions of Port D (RXD/TXD override)",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 99,
+        "revision": "DS40002061B"
+      },
+      {
+        "title": "ATmega328P: asynchronous clock recovery and data recovery",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 193,
+        "revision": "DS40002061B"
+      },
+      {
+        "title": "ATmega328P: asynchronous operational range",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 194,
+        "revision": "DS40002061B"
+      },
+      {
+        "title": "ATmega328P: UCSR0A receive error flags",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 200,
+        "revision": "DS40002061B"
+      },
+      {
+        "title": "Arduino UNO Rev3 schematic: RN4 between D0/D1 and the ATmega16U2",
+        "url": "https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf",
+        "page": 1,
+        "revision": "Rev3"
       }
     ]
   },

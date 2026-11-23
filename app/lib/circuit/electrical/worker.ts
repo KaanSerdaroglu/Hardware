@@ -37,6 +37,12 @@ self.onmessage = (event: MessageEvent<Command>) => {
       case 'button':
         runner?.button(m.id, m.pressed);
         break;
+      case 'uart-send':
+        runner?.uartSend(m.id, m.bytes);
+        break;
+      case 'uart-clear':
+        runner?.uartClear(m.id);
+        break;
       case 'pause':
         cancel();
         if (runner) {

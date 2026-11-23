@@ -7,6 +7,7 @@ export const ELECTRICAL_PROFILES = [
   'led',
   'diode',
   'npn',
+  'uart',
   'model',
 ] as const;
 export const ElectricalProfilesSchema = z

@@ -54,7 +54,7 @@ export const MODEL_SOURCES: Record<
   },
   uart: {
     description:
-      'Purpose-built virtual UART instrument, with TX, RX and GND terminals. Its appearance is generated, and communication remains a later phase.',
+      'Purpose-built virtual UART instrument, with TX, RX and GND terminals. Its appearance is generated; it communicates only through its wired terminals (Phase 6 logic-level specification).',
     title: 'Virtual instrument',
   },
   junction: {

@@ -7,7 +7,7 @@ export type Finding = {
   affected: string[];
   observation: string;
   hint: string;
-  source: 'uno' | 'gpio' | 'adc' | 'passive' | 'led' | 'diode' | 'npn' | 'model';
+  source: 'uno' | 'gpio' | 'adc' | 'passive' | 'led' | 'diode' | 'npn' | 'uart' | 'model';
 };
 export type Event = Finding & { cycle: number; revision: number; resolved: boolean };
 export type NpnReading = {
@@ -24,6 +24,24 @@ export type Reading = {
   findings: Finding[];
   transistors: Record<string, NpnReading>;
 };
+export type TranscriptEntry = { dir: 'rx' | 'tx' | 'note'; text: string };
+export type TerminalView = {
+  baud: number;
+  transcript: TranscriptEntry[];
+  queued: number;
+  sending: boolean;
+  received: number;
+  sent: number;
+};
+export type UartView = {
+  mcu: {
+    txEnabled: boolean;
+    rxEnabled: boolean;
+    format: string | null;
+    buffered: number;
+  } | null;
+  terminals: Record<string, TerminalView>;
+};
 export type Snapshot = {
   generation: number;
   revision: number;
@@ -36,6 +54,7 @@ export type Snapshot = {
   droppedEdges: number;
   adc: { channel: number; volts: number; value: number; cycle: number } | null;
   pressed: string[];
+  uart: UartView;
 };
 export type Command =
   | {
@@ -50,7 +69,9 @@ export type Command =
   | { type: 'button'; id: string; pressed: boolean }
   | { type: 'run'; speed: number }
   | { type: 'pause'; generation?: number }
-  | { type: 'step'; cycles: number };
+  | { type: 'step'; cycles: number }
+  | { type: 'uart-send'; id: string; bytes: number[] }
+  | { type: 'uart-clear'; id: string };
 export const finding = (
   code: string,
   affected: string[],

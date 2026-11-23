@@ -196,4 +196,11 @@ export class CircuitClient {
   button(id: string, pressed: boolean) {
     this.send({ type: 'button', id, pressed });
   }
+  /** Queues bytes on a terminal's TX line; they travel through the wired circuit only. */
+  uartSend(id: string, bytes: number[]) {
+    if (!this.state.loading && !this.state.error) this.send({ type: 'uart-send', id, bytes });
+  }
+  uartClear(id: string) {
+    this.send({ type: 'uart-clear', id });
+  }
 }

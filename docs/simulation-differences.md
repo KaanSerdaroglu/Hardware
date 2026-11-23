@@ -7,15 +7,30 @@ and nothing is silently assumed. Add to it whenever something is left out or app
 
 Each entry says what differs, what a learner could notice, and where it comes from.
 
-## Circuit workspace (Phases 4–5)
+## Circuit workspace (Phases 4–6)
 
 `#/circuits` now runs the bounded quasi-static electrical models described in
 [the Phase 4 delivery](circuit-phase4.md). It supports resistors, ideal-track potentiometers,
 1 Ω pressed switches, PWL LEDs/diodes, already-powered Uno supply rails, nominal GPIO drive and
-pull-ups, single A0–A5 ADC conversions and grounded-emitter NPN switching. These are teaching approximations, not manufacturer
-SPICE models. No capacitive/inductive behavior, heating, destruction, reverse breakdown, power
-selection or wired UART is simulated. The existing explorers retain their previous
-behavior and direct Serial monitors.
+pull-ups, single A0–A5 ADC conversions, grounded-emitter NPN switching and a wired virtual UART
+terminal. These are teaching approximations, not manufacturer SPICE models. No capacitive/inductive
+behavior, heating, destruction, reverse breakdown or power selection is simulated. The existing
+explorers retain their previous behavior and direct Serial monitors.
+
+- Wired UART ([Phase 6](circuit-phase6.md)): the terminal is a virtual 5 V logic-level instrument
+  (100 Ω TX, high-impedance RX, fixed 8N1), not RS-232 or USB. USART0 supports asynchronous 5–8
+  data bits, parity and 1/2 stop bits at normal/double speed; 9-bit, synchronous, master-SPI and
+  multi-processor modes stop. Frames start at the UDR0 write instead of the next baud tick; the
+  receiver starts on the solved edge rather than a 1/16-bit sampling clock; events land on
+  instruction boundaries. UDRE0 stays clear for the whole frame (avr8js timing), so back-to-back
+  transmission waits for each frame rather than using the real write buffer early. DOR0 reads as 1
+  from an overrun until the next UDR0 read, a simplification of its FIFO position. Changing the
+  baud or format during a frame does not affect that frame. The PD1 waveform is generated from the
+  byte and frame settings.
+- The Uno's USB-serial chip (ATmega16U2) is modeled only as a powered, idle TXD holding D0 high
+  through RN4 (1 kΩ, official schematic); its RXD on D1 draws no current. There is no USB host or
+  data, and the 16U2's own output resistance is omitted. A floating D0 therefore reads high, and D0
+  driven low sinks 5 mA through RN4. The circuit workspace has no direct Serial monitor.
 
 - NPN behavior is an authored conservative switch profile, not an imported manufacturer model:
   IB = max(0, (VBE − 0.65)/50), IC = min(10 IB, max(0, (VCE − 0.1)/2)), IE = IB + IC (A/V/Ω).
@@ -41,8 +56,8 @@ behavior and direct Serial monitors.
   voltage is validated before quantization; no impedance/noise/reference-settling model is provided.
   Only single conversions at prescaler 128 with AVCC/internal 1.1 V are supported. Other requested
   ADC modes stop visibly. Channel and reference are captured at conversion start.
-- Enabled UART/SPI/I²C, comparator coupling, capture interrupts, changed CPU prescaler and sleep
-  are rejected when detected. This is a bounded peripheral profile, not validation of arbitrary AVR
+- Enabled SPI/I²C, unsupported USART modes, comparator coupling, capture interrupts, changed CPU
+  prescaler and sleep are rejected when detected. This is a bounded peripheral profile, not validation of arbitrary AVR
   programs. Other inherited avr8js limitations remain; not every possible unsupported operation is
   detected. Passing the supported checks is not a claim of hardware equivalence.
 - Circuit propagation has a 32-round bound per timestamp. Numerical limits are 32 nodes/64 branches,

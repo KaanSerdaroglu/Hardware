@@ -71,15 +71,16 @@ learner's browser, from a static site.
 Audience: curious learners, hobbyists and students. Every explanation is tied to the page of a
 datasheet (or a schematic or source file) it came from.
 
-### Circuit projects (extension phase 5, 23 Nov 2026)
+### Circuit projects (extension phase 6, 23 Nov 2026)
 
 **Circuit projects** in the main navigation opens `#/circuits`, a saved Uno circuit editor with
 a lazy-loaded 3D assembly and equivalent form controls. Explore selects objects/terminals;
 Arrange previews movement and whole-part breadboard snapping; Wire previews named endpoints
 before connecting them. Undoable placement, rotation, wire bends/colors, top/underside views,
 whole-circuit fitting and selected-object focusing are available. Phase 4 runs basic resistive
-electrical circuits coupled to the Uno; Phase 5 adds grounded-emitter NPN switching. Wired UART
-remains the next phase. The existing explorers' simulation and serial monitors are unchanged.
+electrical circuits coupled to the Uno; Phase 5 adds grounded-emitter NPN switching; Phase 6 makes
+the virtual UART terminal communicate through its wires. The existing explorers' simulation and
+serial monitors are unchanged.
 
 - `app/schemas/circuit.ts`: strict version 1 JSON format, stable IDs, versioned component
   definitions, parameters, parent-relative poses, wire endpoints/color/bends, insertions, program.
@@ -135,6 +136,11 @@ generation checks and verified program loading; `worker.ts` bounds execution wor
 couples real Uno instructions to GPIO transitions and delayed ADC samples; `network.ts` adapts
 project nets to versioned teaching profiles; `solver.ts` is shared with the Phase 1 harness.
 `npn.ts` defines the conservative grounded-emitter switching profile and its operating-point checks.
+`uart.ts` is the wired UART bridge: `McuUart` exclusively owns USART0 (its byte callbacks and UDR0/
+UCSR0A hooks), `LineTransmitter` schedules frame levels at simulated cycles, `LineReceiver` samples
+solved net levels with three-sample majority, and `CycleQueue` keeps every UART action at absolute
+cycles behind one avr8js clock event. The network adds the terminal's 100 Ω TX driver (Unknown when
+its GND is not on circuit ground) and the idle USB-serial chip's RN4 1 kΩ branch on D0.
 The network includes both base/emitter and collector/emitter KCL branches, sums emitter current for
 display, and counts both independent branches toward capacity and supply-current accounting.
 `inputValidity.ts` tracks partially unknown port reads through immediate masks and interrupt
@@ -143,7 +149,9 @@ from official CAD nets, excluding RESET/PC6. Unused breadboard contacts do not c
 
 `CircuitSimulation.tsx` provides Run/Pause/Step/Reset, live buttons and saved pot positions, voltage
 and signed-current tables, LED glow, a bounded digital trace, persistent simulation diagnostics,
-and seven examples, including normal and weak-base-drive NPN switches.
+eleven examples, including normal and weak-base-drive NPN switches and four UART circuits, and
+`CircuitTerminal.tsx`, one panel per UART terminal (wiring/USART0 status, transcript, Send with line
+ending, Clear).
 `content/circuit/electrical.json` contains model assumptions and revisioned
 source-page links, checked by `ElectricalProfilesSchema` during content validation. The ADC example
 is a small generated AVR assembly fixture embedded as portable HEX/source; it does not use Serial.
@@ -151,12 +159,17 @@ is a small generated AVR assembly fixture embedded as portable HEX/source; it do
 Electrical edits pause before worker configuration and preserve CPU state; program changes,
 imports, New and Reset restart it. Layout changes leave execution untouched. Pot position edits
 are saved and undoable live interactions; resistance changes still pause. Buttons and CPU state
-are transient. No circuit Serial monitor bypass exists. See [Phase 4](circuit-phase4.md) for the
+are transient. Serial reaches the firmware only through the wired terminal's TX line and is read
+only from its RX line; the worker has no direct serial command. See [Phase 4](circuit-phase4.md) for the
 basic envelope, source verification, numerical tolerances and visual test steps.
 [Phase 5](circuit-phase5.md) adds NPN state/VBE/VCE/power readings, current/power envelope checks,
 terminal diagnostics and a cited onsemi 2N3904 switching reference. The generated model is not a
 manufacturer SPICE model; limited base drive is an approximate switch estimate, not amplifier
 validation. Floating transistor operating points stop explicitly, without synthetic leakage.
+[Phase 6](circuit-phase6.md) adds wired UART: the terminal specification, USART0 envelope
+(async 5–8 bits, parity, 1/2 stop, U2X; FE0/DOR0/UPE0 and a two-character FIFO), pin ownership,
+UART diagnostics, examples and the USB-serial (RN4) model. Tests: `tests/unit/circuit-uart.test.ts`
+and `tests/e2e/circuit-uart.spec.ts`.
 
 Tests: `tests/unit/circuit-project.test.ts` covers topology, occupancy, transactions, revisions and
 persistence; `circuit-geometry.test.ts` covers transforms, snapping and stale previews.
@@ -783,7 +796,8 @@ The Uno circuit workspace plan is approved in
 [movable 3D assembly, virtual-footprint snapping and terminal-based wires](circuit-phase3.md).
 Phase 4 adds [basic electrical behavior, GPIO/ADC coupling and fault diagnostics](circuit-phase4.md).
 Phase 5 adds [grounded-emitter NPN switching and fault explanations](circuit-phase5.md).
-Wired UART execution remains Phase 6. After each
+Phase 6 adds [wired UART through the circuit](circuit-phase6.md). Phase 7 (learning workflow)
+remains. After each
 delivery, the agent stops for the owner to test and commit before continuing.
 
 ---

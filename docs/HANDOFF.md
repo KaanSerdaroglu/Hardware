@@ -12,6 +12,27 @@ the original release phases from the circuit extension and records the latest ow
 
 ## The plan
 
+### Circuit workspace extension: phase 6 (23 Nov 2026)
+
+The owner authorized Phase 6 and answered a short design interview (Phase 6 Q1–Q11, recorded in
+[the Phase 6 delivery](circuit-phase6.md#decisions)). The UART terminal now communicates through the
+project's wires: terminal and USART0 transmitters schedule frame levels at simulated cycles, the
+network solves them, and both receivers sample solved net levels with three-sample majority.
+`McuUart` exclusively owns USART0 in the circuit runner (two-character FIFO, firmware-visible FE0/
+DOR0/UPE0, pin ownership); the explorer's direct serial path is never used there. Wiring, ground,
+contention, mismatch, framing, overrun and unrouted-traffic problems have persistent diagnostics.
+Four examples use the bundled `serial-hello` firmware. At the owner's request (Q11) the idle
+USB-serial chip is modeled on D0 through RN4 1 kΩ, so a floating D0 now reads high.
+
+No dependency, download, mesh or project-format change was added. Two Phase 4 tests that asserted
+UART was unsupported were updated. Validation: 323 unit tests passed (one existing skip); 19 circuit
+desktop browser tests (including 4 new UART tests) and 6 explorer simulation tests passed; lint,
+TypeScript, content validation, `check:circuit` (32 cases / 73 checks) and the build pass. Phone
+tests were excluded as previously requested.
+
+**Next action belongs to the owner:** test Phase 6 and commit when satisfied. **Stop here; do not
+begin Phase 7 until explicitly requested.**
+
 ### Circuit workspace extension: phase 5 (23 Nov 2026)
 
 The owner authorized Phase 5 and explicitly discontinued phone-display checks. The existing NPN
@@ -37,8 +58,8 @@ Validation: 304 unit tests passed (one existing skip), 14 desktop browser tests 
 build, TypeScript, ESLint, content validation, changed-file formatting and the shared feasibility
 harness (32 cases / 73 checks) pass.
 
-**Next action belongs to the owner:** test Phase 5 and commit when satisfied. **Stop here; do not
-begin Phase 6 until explicitly requested.** Earlier delivery notes below are historical.
+Phase 5 was tested and committed by the owner before Phase 6 began. Earlier delivery notes below
+are historical.
 
 ### Circuit workspace extension: phase 4 (23 Nov 2026)
 
