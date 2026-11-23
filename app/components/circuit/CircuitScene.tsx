@@ -1,6 +1,6 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { CameraControls, Grid, Html, Line } from '@react-three/drei';
+import { CameraControls, CameraControlsImpl, Grid, Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import type { CircuitProject, TerminalRef } from '../../schemas/circuit';
 import {
@@ -21,6 +21,7 @@ export type SceneHandle = {
   focus: () => void;
   top: () => void;
   bottom: () => void;
+  zoom: (direction: 'in' | 'out') => void;
 };
 export type WorkspaceMode = 'Explore' | 'Arrange' | 'Wire';
 type Props = {
@@ -110,7 +111,63 @@ const Contents = forwardRef<SceneHandle, Props>(function Contents(props, ref) {
     void controls.current?.setLookAt(...position.toArray(), ...center.toArray(), smooth);
     invalidate();
   };
+  const zoom = useCallback(
+    (factor: number, pointer?: { x: number; y: number }) => {
+      const control = controls.current;
+      if (!control || !control.enabled) return;
+      const target = control.getTarget(new THREE.Vector3(), true);
+      const position = control.getPosition(new THREE.Vector3(), true);
+      const distance = position.distanceTo(target);
+      const nextDistance = THREE.MathUtils.clamp(
+        distance * factor,
+        control.minDistance,
+        control.maxDistance,
+      );
+      if (pointer) {
+        // Anchor the point under the pointer on the orbit-target plane. Use the pending
+        // camera position so consecutive trackpad events accumulate during smoothing.
+        const view = camera.clone();
+        view.position.copy(position);
+        view.lookAt(target);
+        view.updateMatrixWorld();
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(new THREE.Vector2(pointer.x, pointer.y), view);
+        const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(
+          view.getWorldDirection(new THREE.Vector3()),
+          target,
+        );
+        const anchor = ray.ray.intersectPlane(plane, new THREE.Vector3());
+        if (anchor) {
+          target.lerp(anchor, 1 - nextDistance / distance);
+          void control.moveTo(...target.toArray(), !reduced);
+        }
+      }
+      void control.dollyTo(nextDistance, !reduced);
+      invalidate();
+    },
+    [camera, invalidate, reduced],
+  );
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const wheel = (event: WheelEvent) => {
+      if (!controls.current?.enabled) return;
+      event.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      // Normalize pixel, line and page deltas without OS-specific multipliers.
+      // Trackpad pinch (ctrl+wheel) follows the same bounded dolly as the wheel;
+      // it never changes the lens zoom, so Fit and Focus remain predictable.
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
+      const delta = THREE.MathUtils.clamp(event.deltaY * unit, -120, 120);
+      zoom(Math.exp(delta * 0.0005), {
+        x: ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        y: 1 - ((event.clientY - rect.top) / rect.height) * 2,
+      });
+    };
+    canvas.addEventListener('wheel', wheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', wheel);
+  }, [gl, zoom]);
   useImperativeHandle(ref, () => ({
+    zoom: (direction) => zoom(direction === 'in' ? 1 / 1.15 : 1.15),
     fit: () => fit([0, 1, 0.8]),
     top: () => fit([0, 1, 0.0001]),
     bottom: () => fit([0, -1, 0.0001]),
@@ -123,8 +180,11 @@ const Contents = forwardRef<SceneHandle, Props>(function Contents(props, ref) {
   }));
   const fitRef = useRef(fit);
   fitRef.current = fit;
+  const framed = useRef(false);
   useEffect(() => {
+    if (framed.current || !size.width || !size.height) return;
     fitRef.current([0, 1, 0.8], undefined, false);
+    framed.current = true;
   }, [size.width, size.height]);
   useEffect(() => {
     const cancel = () => {
@@ -138,7 +198,7 @@ const Contents = forwardRef<SceneHandle, Props>(function Contents(props, ref) {
       e.preventDefault();
       cancel();
       onFailure(
-        'The 3D graphics context was lost. Your project is intact; use the forms below or reload to restore the view.',
+        'The 3D graphics context was lost. Your project is intact; use the forms in Tools or reload to restore the view.',
       );
     };
     window.addEventListener('keydown', escape);
@@ -164,6 +224,8 @@ const Contents = forwardRef<SceneHandle, Props>(function Contents(props, ref) {
     const api = {
       ready: () => !!scene.getObjectByName(`component:${project.components[0]!.id}`),
       cameraPosition: () => camera.position.toArray(),
+      cameraTarget: () => controls.current?.getTarget(new THREE.Vector3()).toArray(),
+      cameraZoom: () => camera.zoom,
       cameraDirection: () => camera.getWorldDirection(new THREE.Vector3()).toArray(),
       componentPosition: (id: string) => {
         scene.updateMatrixWorld(true);
@@ -373,7 +435,16 @@ const Contents = forwardRef<SceneHandle, Props>(function Contents(props, ref) {
       <CameraControls
         ref={controls}
         makeDefault
-        minDistance={5}
+        minDistance={12}
+        mouseButtons={{
+          left: CameraControlsImpl.ACTION.ROTATE,
+          middle: CameraControlsImpl.ACTION.DOLLY,
+          right: CameraControlsImpl.ACTION.TRUCK,
+          wheel: CameraControlsImpl.ACTION.NONE,
+        }}
+        dollyToCursor
+        dollySpeed={0.25}
+        draggingSmoothTime={reduced ? 0 : 0.12}
         maxDistance={100000}
         minPolarAngle={0}
         maxPolarAngle={Math.PI}
@@ -394,7 +465,9 @@ export const CircuitScene = forwardRef<SceneHandle, Props>(function CircuitScene
       style={{ background: colors.mat, touchAction: 'none' }}
       aria-hidden="true"
       fallback={
-        <p>3D graphics are unavailable. Use the equivalent component and connection forms below.</p>
+        <p>
+          3D graphics are unavailable. Use the equivalent component and connection forms in Tools.
+        </p>
       }
     >
       <Contents ref={ref} {...props} />

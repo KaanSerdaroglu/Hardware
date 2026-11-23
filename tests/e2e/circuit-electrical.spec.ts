@@ -1,3 +1,4 @@
+import { openCircuitTool } from './helpers/circuit';
 import { expect, test, type Page } from '@playwright/test';
 
 async function example(page: Page, name: string) {
@@ -19,6 +20,7 @@ test('solves the LED example, reports a short, resolves it with undo, and restor
   await page.screenshot({ path: testInfo.outputPath('phase4-measurements.png') });
   await page.getByRole('button', { name: 'Run circuit', exact: true }).click();
   await expect(page.getByTestId('circuit-run-state')).toContainText('Running');
+  await openCircuitTool(page, /^Wires/);
   // Use spare power/ground header contacts: occupancy still applies to simulation examples.
   await page.getByRole('combobox', { name: 'From component', exact: true }).selectOption('uno-1');
   await page.getByRole('combobox', { name: 'From terminal', exact: true }).selectOption('ICSP.2');
@@ -52,6 +54,7 @@ test('runs the ADC fixture, operates the saved pot live, preserves layout execut
   });
   await expect(page.getByTestId('adc-sample')).toContainText('1.2500 V → 256');
   await expect(page.getByTestId('circuit-run-state')).toContainText('Running');
+  await openCircuitTool(page, 'Your project');
   await page.getByRole('textbox', { name: 'Project name', exact: true }).fill('ADC layout test');
   await page.getByRole('button', { name: 'Rename project', exact: true }).click();
   await page.getByRole('button', { name: 'Arrange', exact: true }).click();

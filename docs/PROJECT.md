@@ -114,6 +114,15 @@ explorers' simulation and serial monitors are unchanged.
   Empty-space camera gestures stay separate from Arrange drags. The floor grid is one-sided,
   underside lighting is provided, and framing includes component bounds and wire routes.
   WebGL loading/context failures display recovery instructions while retaining form controls.
+  The desktop workspace puts Run/Pause/Step and example controls above the assembly, with a
+  scrolling tools panel alongside it. Components are open initially; wires, individual insertions,
+  connection inspection, saved programs and project files use native keyboard-accessible disclosures.
+  Undo/Redo, export, autosave status and recovery actions remain visible in the page header.
+  Wheel and trackpad-pinch zoom use the same pointer-centered camera dolly: normalized pixel/line/page
+  deltas, about 5% distance change per 100 pixels, and a ±120-pixel per-event cap. The lens stays fixed;
+  +/− buttons provide reversible 15% distance steps. Touch dolly sensitivity is also reduced. Camera
+  distance is bounded (12–100,000 scene units), reduced-motion preferences suppress interpolation,
+  and resizing preserves the chosen view; Fit circuit explicitly restores whole-assembly framing.
 - `app/lib/circuit/modelSources.ts`: in-app provenance and manufacturer reference-page links.
   Added shapes are generated illustrations, not manufacturer meshes. Formed-lead footprints
   are explicit software definitions, not a claim that every real variant fits identically.
@@ -121,6 +130,9 @@ explorers' simulation and serial monitors are unchanged.
   insertion list, contact map with equivalent named-terminal inspector, program upload, recovery
   exports and persistent edit/storage diagnostics with correction hints and resolved history.
   Undo history and resolved messages last for this page session; project contents persist.
+  Desktop zoom, resize preservation, keyboard controls and light/dark accessibility regressions are
+  covered by `tests/e2e/circuit-camera.spec.ts`; the existing circuit workflows exercise the folded
+  tool sections.
 
 Saving preserves project contents, not processor state. Uploaded HEX contents and optional source
 are embedded; bundled images use an ID plus checked manifest hash. Restoring starts stopped.

@@ -1,3 +1,4 @@
+import { openCircuitTool } from './helpers/circuit';
 import { expect, test, type Page } from '@playwright/test';
 
 async function example(page: Page, name: string) {
@@ -78,6 +79,7 @@ test('disconnecting an emitter reports the affected transistor and unknown readi
   page,
 }) => {
   await example(page, 'NPN switch');
+  await openCircuitTool(page, /^Wires/);
   await page.getByRole('button', { name: /^Disconnect NPN switch · Emitter/ }).click();
   await expect(page.getByTestId('npn-state-switch')).toContainText('Unknown');
   await expect(page.locator('.circuit-sim-diagnostics')).toContainText(

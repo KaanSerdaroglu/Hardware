@@ -1,3 +1,4 @@
+import { openCircuitTool } from './helpers/circuit';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
@@ -7,6 +8,10 @@ async function add(page: Page, kind: string) {
   await page.getByRole('button', { name: 'Add component', exact: true }).click();
 }
 async function endpoint(page: Page, label: string, component: string, terminal: string) {
+  await openCircuitTool(
+    page,
+    label === 'Lead' || label === 'Hole' ? /^Breadboard insertions/ : /^Wires/,
+  );
   await page
     .getByRole('combobox', { name: `${label} component`, exact: true })
     .selectOption({ label: component });
@@ -25,6 +30,7 @@ test('creates a UART connection plan, undoes it, and round trips a portable proj
     page.getByText('Arrange, wire and simulate a 3D Arduino Uno circuit', { exact: false }),
   ).toBeVisible();
   await add(page, 'uart');
+  await openCircuitTool(page, /^Wires/);
   await page
     .getByRole('combobox', { name: 'From component', exact: true })
     .selectOption({ label: 'Arduino Uno' });
@@ -43,6 +49,7 @@ test('creates a UART connection plan, undoes it, and round trips a portable proj
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Wires (1)', exact: true })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Saved in this browser');
+  await openCircuitTool(page, 'Saved program');
   await page
     .getByRole('combobox', { name: 'Bundled program', exact: true })
     .selectOption({ index: 1 });
@@ -53,6 +60,7 @@ test('creates a UART connection plan, undoes it, and round trips a portable proj
   const exported = JSON.parse(text);
   expect(exported.wires).toHaveLength(1);
   expect(exported.program.kind).toBe('bundled');
+  await openCircuitTool(page, 'Your project');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Components (2)', exact: true })).toBeVisible();
   await page.getByLabel('Import project', { exact: true }).setInputFiles({
@@ -82,6 +90,7 @@ test('insertion highlights a tie strip and reports occupied holes without changi
 }) => {
   await page.goto('/#/circuits');
   await add(page, 'resistor');
+  await openCircuitTool(page, 'Inspect connections');
   await endpoint(page, 'Lead', 'Resistor 1', 'a');
   await endpoint(page, 'Hole', 'Virtual breadboard', 'A1');
   await page.getByRole('button', { name: 'Insert lead', exact: true }).click();

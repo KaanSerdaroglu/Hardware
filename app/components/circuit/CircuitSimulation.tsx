@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import profiles from '../../../content/circuit/electrical.json';
 import type { CircuitProject, TerminalRef } from '../../schemas/circuit';
 import type { CircuitSession } from '../../lib/circuit/session';
@@ -21,7 +21,9 @@ export function CircuitSimulation({
   inspect,
   onInspect,
   onSelect,
+  children,
 }: {
+  children?: ReactNode;
   client: CircuitClient;
   session: CircuitSession;
   project: CircuitProject;
@@ -90,12 +92,10 @@ export function CircuitSimulation({
     .join(' ');
   return (
     <section className="circuit-section circuit-simulation" aria-labelledby="simulation-title">
-      <h2 id="simulation-title">Electrical simulation</h2>
-      <p>
-        Quasi-static teaching models. The Uno is already powered. Grounded-emitter NPN switching and
-        a wired virtual UART terminal are supported.
-      </p>
-      <div className="circuit-row">
+      <h2 id="simulation-title" className="visually-hidden">
+        Electrical simulation
+      </h2>
+      <div className="circuit-row circuit-example-bar">
         <label>
           Example circuit
           <select value={example} onChange={(e) => setExample(e.target.value as Example)}>
@@ -107,10 +107,13 @@ export function CircuitSimulation({
         <button
           onClick={() => session.edit((p) => Object.assign(p, electricalExample(example)), true)}
         >
-          Load example (replaces draft; undo available)
+          Load example <span className="visually-hidden">(replaces draft; undo available)</span>
         </button>
+        <span className="circuit-muted circuit-example-note">
+          Replaces draft; Undo restores it.
+        </span>
       </div>
-      <div className="circuit-row">
+      <div className="circuit-row circuit-run-bar">
         <button
           disabled={
             loading || !!error || !!snapshot?.running || active.some((e) => e.severity === 'error')
@@ -159,16 +162,24 @@ export function CircuitSimulation({
         Simulated time: {((snapshot?.cycle ?? 0) / 16000).toFixed(3)} ms · {snapshot?.cycle ?? 0}{' '}
         cycles.
       </p>
-      <p className="circuit-muted">
-        Speed is a target; large circuits may run slower. Instruction steps finish one instruction;
-        time steps are bounded and may advance less than 1 ms. Electrical edits pause; movement
-        preserves execution. Reset restarts the program and releases buttons. Restored projects
-        start paused.
-      </p>
+      {children}
+      <details className="circuit-run-help">
+        <summary>Simulation controls and limits</summary>
+        <p>
+          Quasi-static teaching models. The Uno is already powered. Grounded-emitter NPN switching
+          and a wired virtual UART terminal are supported.
+        </p>
+        <p className="circuit-muted">
+          Speed is a target; large circuits may run slower. Instruction steps finish one
+          instruction; time steps are bounded and may advance less than 1 ms. Electrical edits
+          pause; movement preserves execution. Reset restarts the program and releases buttons.
+          Restored projects start paused.
+        </p>
+      </details>
       {project.program.kind === 'none' && (
         <p>
-          No MCU program selected. DC measurements and live controls work; choose a program below to
-          execute instructions.
+          No MCU program selected. DC measurements and live controls work; open Saved program in
+          Tools to execute instructions.
         </p>
       )}
       {error && <p role="alert">{error}</p>}

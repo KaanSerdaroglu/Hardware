@@ -1,3 +1,4 @@
+import { openCircuitTool } from './helpers/circuit';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
@@ -42,6 +43,7 @@ test('LED lesson completed with the keyboard only, from the Tours page', async (
 
   await expect(panel(page)).toContainText('step 2 of 4');
   await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
+  await openCircuitTool(page, /^Wires/, true);
   await keyPress(page.getByRole('button', { name: /^Disconnect Resistor · B to LED · Cathode$/ }));
   await keyPress(page.getByRole('button', { name: /^Disconnect LED · Anode to Arduino Uno/ }));
   await wireByKeyboard(page, ['Resistor', /^B$/], ['LED', /^Anode$/]);
@@ -63,6 +65,7 @@ test('LED lesson completed with the keyboard only, from the Tours page', async (
   await expect(panel(page)).toContainText('step 4 of 4');
   await keyPress(page.getByRole('button', { name: 'Finish', exact: true }));
   await expect(panel(page)).toHaveCount(0);
+  await keyPress(page.locator('.circuit-lessons-menu > summary'));
   await expect(
     page.getByRole('combobox', { name: 'Lesson', exact: true }).locator('option').first(),
   ).toContainText('(finished)');
@@ -76,6 +79,7 @@ test('serial lesson: the fix is checked against the live terminal', async ({ pag
   await page.goto('/#/circuits?lesson=serial-wires&step=1');
   await expect(status(page)).toContainText('Goal met', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await openCircuitTool(page, /^Wires/);
   await page.getByRole('button', { name: /^Disconnect UART terminal · TX/ }).click();
   await page.getByRole('button', { name: /^Disconnect UART terminal · RX/ }).click();
   for (const [terminal, pin] of [
@@ -118,6 +122,7 @@ test('an exported project reopens identically in a fresh browser', async ({ page
     const fresh = await browser.newContext();
     const other = await fresh.newPage();
     await other.goto('/#/circuits');
+    await openCircuitTool(other, 'Your project');
     await other.getByLabel('Import project', { exact: true }).setInputFiles({
       name: 'shared.circuit.json',
       mimeType: 'application/json',

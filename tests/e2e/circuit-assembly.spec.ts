@@ -1,9 +1,12 @@
+import { openCircuitTool } from './helpers/circuit';
 import { expect, test, type Page } from '@playwright/test';
 import type { CircuitProject, TerminalRef } from '../../app/schemas/circuit';
 
 type SceneApi = {
   ready(): boolean;
   cameraPosition(): number[];
+  cameraTarget(): number[];
+  cameraZoom(): number;
   cameraDirection(): number[];
   screenComponent(id: string): { x: number; y: number };
   screenTerminal(ref: TerminalRef): { x: number; y: number };
@@ -106,6 +109,7 @@ test('wires actual picked terminals, reshapes a route and follows a moved Uno', 
   await page.getByRole('button', { name: 'Fit circuit', exact: true }).click();
   await page.getByRole('button', { name: 'Top view', exact: true }).click();
   await page.getByRole('button', { name: 'Wire', exact: true }).click();
+  await openCircuitTool(page, /^Wires/);
   await page
     .getByRole('combobox', { name: 'From component', exact: true })
     .selectOption({ label: 'Arduino Uno' });

@@ -35,7 +35,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
     return this.state.failed ? (
       <p role="alert">
         The 3D view could not be loaded. Your project is intact. Use the component and connection
-        forms below, or reload to retry.
+        forms in the tools panel, or reload to retry.
       </p>
     ) : (
       this.props.children
@@ -213,30 +213,41 @@ export function CircuitWorkspace({
   const source = MODEL_SOURCES[c.kind];
   return (
     <section className="circuit-section circuit-workspace" aria-labelledby="assembly-title">
-      <h2 id="assembly-title">3D assembly</h2>
-      <div className="circuit-actions" role="group" aria-label="Workspace mode">
-        {(['Explore', 'Arrange', 'Wire'] as const).map((name) => (
-          <button
-            key={name}
-            aria-pressed={mode === name}
-            onClick={() => {
-              cancel();
-              setMode(name);
-            }}
-          >
-            {name}
-          </button>
-        ))}
+      <div className="circuit-workspace-bar">
+        <h2 id="assembly-title">3D assembly</h2>
+        <div className="circuit-actions" role="group" aria-label="Workspace mode">
+          {(['Explore', 'Arrange', 'Wire'] as const).map((name) => (
+            <button
+              key={name}
+              aria-pressed={mode === name}
+              onClick={() => {
+                cancel();
+                setMode(name);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
       </div>
       <p className="circuit-mode-help">
         {mode === 'Explore'
           ? 'Select an object or terminal to inspect it.'
           : mode === 'Arrange'
             ? 'Drag a component to preview its placement, then apply. Inserted parts move with their breadboard.'
-            : 'Click a start terminal, then an end terminal. Review the preview and connect.'}{' '}
-        Drag empty space to orbit; scroll or pinch to zoom. Escape cancels a preview.
+            : 'Click a start terminal, then an end terminal. Review the preview and connect.'}
       </p>
-      <div className="circuit-actions">
+      <div
+        className="circuit-actions circuit-view-controls"
+        role="group"
+        aria-label="Assembly camera"
+      >
+        <button aria-label="Zoom in" title="Zoom in" onClick={() => scene.current?.zoom('in')}>
+          +
+        </button>
+        <button aria-label="Zoom out" title="Zoom out" onClick={() => scene.current?.zoom('out')}>
+          −
+        </button>
         <button onClick={() => scene.current?.fit()}>Fit circuit</button>
         <button onClick={() => scene.current?.focus()}>Focus selected</button>
         <button onClick={() => scene.current?.top()}>Top view</button>
@@ -281,10 +292,13 @@ export function CircuitWorkspace({
           </SceneBoundary>
         )}
       </div>
+      <p className="circuit-camera-help">
+        Drag to orbit. Right-drag to pan. Scroll or pinch to zoom toward the pointer.
+      </p>
       <p className="circuit-hover-label">
         {validRef(hover)
           ? endpointLabel(project.components, hover!)
-          : `Selected: ${c.label}. All scene actions also have form controls below.`}
+          : `Selected: ${c.label}. Escape cancels a preview.`}
       </p>
       {rejectedEdit && (
         <p className="circuit-placement-issues" role="alert">
@@ -359,10 +373,6 @@ export function CircuitWorkspace({
           Rotate +90°
         </button>
       </div>
-      <p className="circuit-muted">
-        Use the X, Z and rotation fields under Components for precise keyboard placement. Moving or
-        rotating a breadboard carries its inserted parts.
-      </p>
       {mode === 'Arrange' && (
         <>
           <label className="circuit-check">
@@ -475,10 +485,7 @@ export function CircuitWorkspace({
         ) : (
           <p>{source.title}</p>
         )}
-        <p>
-          These generated representations are not manufacturer-supplied 3D models. Electrical
-          behavior is not simulated yet.
-        </p>
+        <p>These generated representations are not manufacturer-supplied 3D models.</p>
       </details>
       <details open={!!selectedWire}>
         <summary>Wire routing</summary>

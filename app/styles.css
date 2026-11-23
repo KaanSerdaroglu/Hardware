@@ -2853,15 +2853,11 @@ code.mono {
   text-align: right;
 }
 
-/* Circuit project editor. Geometry and simulation are separate later phases. */
+/* Circuit project editor. */
 .circuit-page {
-  max-width: 1240px;
+  max-width: none;
   margin: 0 auto;
-  padding-bottom: var(--space-7);
-}
-.circuit-page > header {
-  max-width: 760px;
-  margin-bottom: var(--space-6);
+  padding: var(--space-4) var(--space-5) var(--space-6);
 }
 .circuit-page h2 {
   font-size: var(--step-2);
@@ -2888,8 +2884,8 @@ code.mono {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 3px;
-  padding: 8px 10px;
-  min-height: 40px;
+  padding: 5px 9px;
+  min-height: 34px;
   max-width: 100%;
 }
 .circuit-page input,
@@ -2911,11 +2907,6 @@ code.mono {
   border-top: 1px solid var(--line);
   padding: var(--space-5) 0;
   min-width: 0;
-}
-.circuit-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-6);
 }
 .circuit-row,
 .circuit-actions {
@@ -3008,13 +2999,6 @@ code.mono {
   outline-offset: -2px;
 }
 @media (max-width: 760px) {
-  .circuit-columns {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .circuit-page {
-    padding: var(--space-4);
-  }
   .app-nav {
     gap: var(--space-3);
   }
@@ -3022,7 +3006,7 @@ code.mono {
 
 /* Circuit assembly viewport and its equivalent form controls. */
 .circuit-stage {
-  height: 480px;
+  height: clamp(320px, calc(100dvh - 550px), 600px);
   border: 1px solid var(--line);
   border-radius: 4px;
   overflow: hidden;
@@ -3087,7 +3071,203 @@ code.mono {
 .circuit-mode-help {
   max-width: 85ch;
 }
+
+/* Circuit desk: keep the assembly beside its tools, like the board explorer. */
+.circuit-page > .circuit-header {
+  max-width: none;
+  margin-bottom: var(--space-3);
+}
+.circuit-heading,
+.circuit-project-bar,
+.circuit-workspace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.circuit-heading {
+  justify-content: space-between;
+}
+.circuit-heading h1 {
+  font-size: var(--step-2);
+  margin: 0;
+}
+.circuit-heading a,
+.circuit-project-bar > p,
+.circuit-tools-heading span,
+.circuit-camera-help {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+.circuit-project-bar > p {
+  margin: 0;
+}
+.circuit-project-name {
+  overflow-wrap: anywhere;
+}
+.circuit-help-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-2) var(--space-5);
+  font-size: var(--step--1);
+}
+.circuit-help-row details {
+  margin: 0;
+  max-width: 75ch;
+}
+.circuit-page summary {
+  cursor: pointer;
+}
+.circuit-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: var(--space-5);
+  align-items: start;
+}
+.circuit-main {
+  min-width: 0;
+}
+.circuit-main > .circuit-simulation {
+  padding-top: var(--space-2);
+}
+.circuit-example-note {
+  font-size: var(--step--1);
+  align-self: center;
+}
+.circuit-example-bar label {
+  flex: 0 1 240px;
+  flex-direction: row;
+  align-items: center;
+  white-space: nowrap;
+}
+.circuit-example-bar select {
+  min-width: 100px;
+}
+.circuit-run-bar {
+  gap: var(--space-1);
+}
+.circuit-run-bar label {
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: center;
+  margin-left: auto;
+}
+.circuit-run-bar select {
+  width: auto;
+}
+.circuit-simulation > [data-testid='circuit-run-state'] {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+  margin: var(--space-2) 0;
+}
+.circuit-workspace {
+  padding: var(--space-2) 0;
+}
+.circuit-workspace-bar {
+  justify-content: space-between;
+}
+.circuit-workspace-bar h2,
+.circuit-workspace-bar .circuit-actions {
+  margin: 0;
+}
+.circuit-workspace-bar h2 {
+  font-size: var(--step-1);
+}
+.circuit-mode-help {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+  margin: var(--space-2) 0;
+}
+.circuit-view-controls {
+  margin: var(--space-2) 0;
+  gap: var(--space-1);
+}
+.circuit-view-controls button {
+  font-size: var(--step--1);
+}
+.circuit-camera-help {
+  margin: var(--space-1) 0;
+}
+.circuit-workspace > .circuit-row {
+  max-width: 440px;
+}
+.circuit-workspace > .circuit-row label {
+  flex-direction: row;
+  align-items: center;
+  white-space: nowrap;
+}
+.circuit-workspace > .circuit-row select {
+  min-width: 100px;
+}
+.circuit-tools {
+  position: sticky;
+  top: calc(var(--header-h) + var(--space-3));
+  max-height: calc(100dvh - 210px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 0 var(--space-4);
+  min-width: 0;
+}
+.circuit-tools-heading {
+  padding: var(--space-3) 0;
+}
+.circuit-tools-heading h2 {
+  font-size: var(--step-1);
+  margin: 0;
+}
+.circuit-tool {
+  border-top: 1px solid var(--line);
+}
+.circuit-tool > summary {
+  padding: var(--space-3) 0;
+}
+.circuit-tool > summary h2 {
+  display: inline;
+  font-size: var(--step-0);
+  margin: 0;
+}
+.circuit-tool > .circuit-section {
+  border: 0;
+  padding: 0 0 var(--space-4);
+}
+.circuit-tools p {
+  font-size: var(--step--1);
+}
+.circuit-tools .circuit-row {
+  gap: var(--space-2);
+}
+.circuit-tools .circuit-row label {
+  min-width: 65px;
+}
+.circuit-tools input[type='file'] {
+  font-size: var(--step--1);
+}
+.circuit-tools .circuit-breadboard {
+  overflow-x: auto;
+}
+.circuit-tools .circuit-endpoint {
+  padding: var(--space-2);
+}
+@media (max-width: 1000px) {
+  .circuit-page {
+    padding: var(--space-3);
+  }
+  .circuit-desk {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: var(--space-3);
+  }
+}
 @media (max-width: 760px) {
+  .circuit-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .circuit-tools {
+    position: static;
+    max-height: none;
+  }
   .circuit-stage {
     height: 360px;
   }
