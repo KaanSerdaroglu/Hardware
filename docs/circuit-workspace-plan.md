@@ -3,8 +3,9 @@
 Status: approved by the owner on 23 November 2026 after Q1–Q16. Implementation is authorized
 one delivery phase at a time. After each phase, stop, briefly explain the changes and visual
 testing steps, and wait for the owner to test and make commits. Never commit or push.
-Phase 1 supplies the isolated [feasibility harness and report](circuit-phase1.md); subsequent
-phases must wait for owner feedback. Evidence: [research note](circuit-workspace-research.md).
+Phase 1 supplies the isolated [feasibility harness and report](circuit-phase1.md). The owner then
+authorized phase 2, delivered as the [project and connections editor](circuit-phase2.md).
+Stop for owner testing before phase 3. Evidence: [research note](circuit-workspace-research.md).
 
 ## Agreed outcome
 

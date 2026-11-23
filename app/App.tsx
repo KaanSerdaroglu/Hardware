@@ -16,12 +16,23 @@ const LicencesPage = lazy(() =>
   import('./routes/LicencesPage').then((m) => ({ default: m.LicencesPage })),
 );
 const ChipPage = lazy(() => import('./routes/ChipPage').then((m) => ({ default: m.ChipPage })));
+const CircuitProjectPage = lazy(() =>
+  import('./routes/CircuitProjectPage').then((m) => ({ default: m.CircuitProjectPage })),
+);
 
 export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route
+          path="circuits"
+          element={
+            <Suspense fallback={<p className="page placeholder">Loading circuit projects…</p>}>
+              <CircuitProjectPage />
+            </Suspense>
+          }
+        />
         <Route
           path="mcu/*"
           element={

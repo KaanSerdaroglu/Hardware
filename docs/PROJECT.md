@@ -68,6 +68,54 @@ learner's browser, from a static site.
 Audience: curious learners, hobbyists and students. Every explanation is tied to the page of a
 datasheet (or a schematic or source file) it came from.
 
+### Circuit projects (extension phase 2, 23 Nov 2026)
+
+**Circuit projects** in the main navigation opens `#/circuits`, a lazy-loaded form editor for
+saved Uno connection plans. Add components, name them, edit parameters and placement, connect
+named terminals, bind leads to breadboard holes, inspect fixed-contact connection groups, and
+attach a bundled or uploaded HEX program. The contact map shows occupied and connected holes.
+The page explicitly does not run a simulation or display a 3D assembly yet. It does not change
+the existing explorers' simulation or serial-monitor behavior.
+
+- `app/schemas/circuit.ts`: strict version 1 JSON format, stable IDs, versioned component
+  definitions, parameters, parent-relative poses, wire endpoints/color/bends, insertions, program.
+  Bounds: one Uno, 64 components, 512 wires, 512 insertions, 32 bends per wire, 1 MB serialized
+  project, 150 KB HEX text and optional 100 KB source. These are editor/storage limits, not
+  validated solver capacity. Uploaded program data must fit the Uno's existing 32 KB HEX parser.
+- `app/lib/circuit/catalog.ts`: named terminals, Uno header IDs and copper nets from the existing
+  official-CAD board model; a software-defined breadboard v1 with 30 rows of two five-hole strips
+  and four isolated continuous 25-hole rails. Other parts currently have logical terminal names,
+  not calibrated package geometry. Resistors/semiconductors do not merge their terminals.
+- `app/lib/circuit/project.ts`: structural validation and deterministic fixed-contact net
+  compilation. Explicit wires and insertion bindings join groups; crossings and layout do not.
+  A physical terminal accepts one wire or lead; explicit junctions allow branches. Unknown
+  fields, versions, endpoints, stale bundled checksums and invalid HEX are rejected visibly.
+- `app/lib/circuit/session.ts`: validated atomic edits, separate electrical/layout revisions,
+  coordinator pause hook for electrical edits, parent-relative breadboard movement, deletion
+  cleanup, 50-edit undo/redo and autosave. Revision numbers remain monotonic across undo/redo.
+  `localStorage` key: `hardware-explorer:circuit:v1`. Errors preserve the current draft; corrupt
+  saved data and detected other-tab changes block overwrite pending explicit replacement.
+  Browser storage has no atomic cross-tab compare-and-swap: simultaneous writes in the narrow
+  read/write interval remain a limitation. Export files remain the portable backup mechanism.
+- `app/routes/CircuitProjectPage.tsx`: keyboard-accessible form controls, wire preview/list,
+  insertion list, contact map with equivalent named-terminal inspector, program upload, recovery
+  exports and persistent edit/storage diagnostics with correction hints and resolved history.
+  Undo history and resolved messages last for this page session; project contents persist.
+
+Saving preserves project contents, not processor state. Uploaded HEX contents and optional source
+are embedded; bundled images use an ID plus checked manifest hash. Restoring starts stopped.
+The project schema can retain wire bends/colors and optional source even though this first editor
+does not expose route drawing or source editing. Independent movement of inserted parts is blocked
+until unplugged; moving a breadboard carries them without modifying connections. Insertion is
+logical only, with physical fit/snapping deferred to the 3D phase. Diagnostics currently cover
+edit/import/storage problems; electrical fault detection comes with the simulation phases.
+
+Tests: `tests/unit/circuit-project.test.ts` covers topology, occupancy, transactions, revision and
+history behavior, exact persistence and recovery; `tests/e2e/circuit-project.spec.ts` exercises
+editing, export/import, reload, invalid data recovery, breadboard movement and mobile accessibility.
+See [phase 2 visual verification](circuit-phase2.md), the
+[approved delivery plan](circuit-workspace-plan.md) and [phase 1 feasibility results](circuit-phase1.md).
+
 ---
 
 ## 2. Working rules
@@ -680,9 +728,11 @@ QFN pinout drawing; an iCEstick constraints option and bitstream download; fitti
 The Uno circuit workspace plan is approved in
 [`circuit-workspace-plan.md`](circuit-workspace-plan.md), with source findings in
 [`circuit-workspace-research.md`](circuit-workspace-research.md). Its first delivery is an isolated
-[feasibility harness](circuit-phase1.md). Movable components, breadboard wiring, production external
-electrical simulation and a wired UART instrument remain later phases. After each delivery, the
-agent stops for the owner to test and commit before continuing.
+[feasibility harness](circuit-phase1.md). Phase 2 adds the
+[connection-plan editor and portable projects](circuit-phase2.md). Movable 3D assemblies,
+physical breadboard snapping, production external electrical simulation and wired UART execution
+remain later phases. After each delivery, the agent stops for the owner to test and commit before
+continuing.
 
 ---
 

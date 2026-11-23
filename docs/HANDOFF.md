@@ -9,7 +9,7 @@ in the dev container can continue without that conversation.
 
 ## The plan
 
-### Circuit workspace extension: phase 1 (23 Nov 2026)
+### Circuit workspace extension: phase 2 (23 Nov 2026)
 
 The owner approved all sixteen scope decisions in [the circuit workspace plan](circuit-workspace-plan.md)
 and authorized implementation one delivery phase at a time. **After each phase, stop, explain
@@ -23,8 +23,33 @@ See [phase 1 results, limitations and test steps](circuit-phase1.md) and
 initial scope; fixture parameters are synthetic, physical component calibration is still required,
 and ngspice has not been installed or benchmarked. No packages/assets were downloaded.
 
-**Next action belongs to the owner:** test phase 1 and commit when satisfied. Do not begin the
-project-schema/persistence phase until the owner explicitly asks to continue.
+The owner then authorized **phase 2: project and connections**. The app now has a lazy-loaded
+`#/circuits` page, reached through **Circuit projects** in the main navigation. It provides a
+form-based connection editor, component settings and saved placement, explicit lead insertions,
+contact-map highlighting and connection-group inspection. This page deliberately has no Run
+control or 3D scene: geometry belongs to phase 3, electrical behavior to phases 4–5, wired UART
+execution to phase 6. The virtual UART can be added and wired as a saved connection plan now.
+
+The version 1 schema, fixed-contact net compiler and transactional session live in
+`app/schemas/circuit.ts` and `app/lib/circuit/`. Edits are validated before publication, retain
+stable terminal identities, distinguish layout/electrical revisions and support 50-step undo/redo.
+Breadboard movement carries inserted parts using relative transforms. Deleting a breadboard
+detaches its parts at their world positions. Wire crossings never create implicit junctions.
+
+Browser autosave uses `hardware-explorer:circuit:v1`; strict JSON export/import includes programs
+(manifest ID + checksum for bundled images, embedded text for uploaded HEX). Invalid imports
+preserve the project. Storage errors remain visible; unreadable saved data and conflicting
+other-tab writes block autosave until explicit replacement. Recovery export preserves the saved
+copy. Imported/reopened projects are stopped; history and resolved diagnostics are session-local.
+
+The breadboard is an explicitly **virtual v1 definition** (30 split rows, four separate continuous
+25-hole rails), not the candidate BB400 or a downloaded manufacturer model. Lead insertion is a
+logical binding only in this phase; physical fit is not checked. Preserve this version's semantics
+if later geometry adopts a different manufacturer layout. No new dependencies, web requests,
+downloads or commits were made.
+
+**Next action belongs to the owner:** visually test [the phase 2 walkthrough](circuit-phase2.md)
+and commit when satisfied. **Stop here. Do not begin phase 3 until explicitly requested.**
 
 ### Original release plan
 
