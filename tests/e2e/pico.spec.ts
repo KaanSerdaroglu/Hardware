@@ -33,6 +33,7 @@ test.describe('the Raspberry Pi Pico', () => {
 
   test('Hello prints over UART0 and echoes what is typed', async ({ page }) => {
     await openPico(page, 'hello');
+    await page.getByRole('button', { name: 'Serial monitor' }).click();
     const log = page.getByLabel('Serial output');
     await expect(log).toContainText('Hello from the Pico! (0)', { timeout: 10_000 });
     await expect(log)
@@ -62,7 +63,8 @@ test.describe('the Raspberry Pi Pico', () => {
     const at = (await pinAt())!;
     await page.mouse.click(at.x, at.y);
     await expect(page.getByRole('heading', { name: 'GP0', exact: true })).toBeVisible();
-    await expect(page.locator('.workbench-card')).toContainText('UART0 TX');
+    await expect(page.locator('.lab-panel')).toContainText('UART0 TX');
+    await page.getByRole('button', { name: 'Parts', exact: true }).click();
     await page
       .getByRole('complementary', { name: 'Parts on the board' })
       .getByRole('button', { name: /RP2040 microcontroller/ })
@@ -105,6 +107,8 @@ test.describe('the Raspberry Pi Pico', () => {
       .getByRole('link', { name: 'Arduino Uno' })
       .click();
     await expect(page).toHaveURL(/#\/mcu$/);
-    await expect(page.getByRole('button', { name: /ATmega328P microcontroller/ })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /^Microcontroller lab: Arduino Uno/ }),
+    ).toBeAttached();
   });
 });

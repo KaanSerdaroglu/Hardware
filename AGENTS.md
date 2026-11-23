@@ -3,6 +3,7 @@
 ## Project Structure & Module Organization
 
 Hardware Explorer is a browser-only React/TypeScript application built with Vite.
+
 - `app/routes/` contains pages; `app/components/` contains UI; `app/lib/` contains simulation, compiler, and other logic.
 - `app/schemas/` defines Zod schemas for teaching material in `content/`.
 - `public/` holds static models, datasheets, sketches, and WebAssembly assets.
@@ -34,4 +35,4 @@ History uses short descriptive subjects such as `Add openai to container` and ph
 
 ## Agent & Content Rules
 
-Follow `CLAUDE.md`: agents must not commit or push. Obtain approval before downloads; use official sources and review new dependencies. Learner-facing explanations require source-page citations; board facts cite official schematics or pinouts. Preserve the established quiet visual design.
+Follow `CLAUDE.md`: agents must not commit or push. Never install agent skills without the owner's approval; scan them first with `scripts/check-skills.sh` and read each `SKILL.md`. Never change `.git/hooks`, `.git/config` or `core.hooksPath`, and name any change to files that run on the owner's Mac (see `docs/devcontainer.md`, "Skills and commits"). Obtain approval before downloads; use official sources and review new dependencies. Learner-facing explanations require source-page citations; board facts cite official schematics or pinouts. Preserve the established quiet visual design.

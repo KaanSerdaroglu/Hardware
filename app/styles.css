@@ -1651,9 +1651,6 @@ button.button-primary {
 
 /* Code tab: the learner's own sketch */
 
-.sim-strip.editing {
-  height: min(62vh, 560px);
-}
 .sim-editor {
   display: flex;
   flex-direction: column;
@@ -1663,9 +1660,18 @@ button.button-primary {
   margin-bottom: 0;
 }
 .sim-editor .code-editor-host {
-  flex: 1 0 9rem;
+  flex: none;
+  min-height: 9rem;
   border: 1px solid var(--line);
   border-radius: 6px;
+}
+/* The editor grows with its text and the panel scrolls, as in the logic lab: one scroll area,
+   reachable from the keyboard through the buttons above the code. */
+.sim-editor .cm-editor {
+  height: auto;
+}
+.sim-editor .cm-scroller {
+  overflow: visible;
 }
 .sim-editor-status {
   color: var(--ink-muted);
@@ -2223,16 +2229,16 @@ button.code-gutter:hover {
     flex-direction: column;
     overflow-y: auto;
   }
-  .viewport {
+  .workbench .viewport {
     order: 1;
     flex: none;
     height: 56vh;
   }
-  .lab-stage {
+  .workbench .lab-stage {
     order: 1;
     flex: none;
   }
-  .lab-stage > .viewport {
+  .workbench .lab-stage > .viewport {
     order: 0;
     flex: none;
   }
@@ -2242,9 +2248,6 @@ button.code-gutter:hover {
   .sim-code {
     padding-left: var(--space-4);
     padding-right: var(--space-4);
-  }
-  .run-status {
-    margin-left: 0;
   }
   .analyser-row {
     grid-template-columns: 3.5rem minmax(0, 1fr) auto auto;
@@ -2771,10 +2774,9 @@ code.mono {
 /* Which board the microcontroller lab shows */
 
 .board-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) var(--space-4) 0;
+  display: inline-flex;
+  gap: var(--space-3);
+  padding-right: var(--space-2);
   font-size: var(--step--1);
 }
 .board-switch a {
@@ -3202,4 +3204,502 @@ code.mono {
 }
 .circuit-simulation details {
   margin-block: 0.8rem;
+}
+
+/*
+ * Microcontroller lab: the board fills the page. The Parts button opens the parts drawer; the
+ * right panel appears only when it has something to show; the code panel sits under the board.
+ */
+
+.lab {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'view';
+}
+.lab.panel-open {
+  grid-template-columns: minmax(0, 1fr) 368px;
+  grid-template-areas: 'view card';
+}
+
+/* The board area: the 3D view, with the Parts button and drawer over it */
+.lab-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.lab-board > .viewport {
+  flex: 1;
+}
+
+/* Buttons that bring back what is hidden: Parts at the board's top left, Code at its bottom right */
+.board-reveal {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 10px 18px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--step-1);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -12px rgb(23 32 29 / 45%);
+}
+.board-reveal:hover {
+  border-color: var(--ink-muted);
+  background: var(--mat);
+}
+.board-reveal svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.parts-reveal {
+  top: var(--space-4);
+  left: var(--space-4);
+}
+.lab-stage {
+  position: relative;
+}
+.code-reveal {
+  right: var(--space-4);
+  bottom: var(--space-4);
+}
+
+.lab-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  width: 300px;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  box-shadow: 10px 0 24px -18px rgb(23 32 29 / 45%);
+  animation: lab-drawer-in 140ms ease-out;
+}
+.lab-drawer:focus {
+  outline: none;
+}
+.lab-drawer .part-list > :first-child {
+  padding-right: 40px;
+}
+@keyframes lab-drawer-in {
+  from {
+    transform: translateX(-12px);
+    opacity: 0;
+  }
+}
+
+.lab-panel {
+  grid-area: card;
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+.lab-panel .part-card > :first-child {
+  padding-right: 36px;
+}
+
+.panel-close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.panel-close:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* The tour list in the right panel */
+
+.tour-shelf h2 {
+  font-size: var(--step-2);
+}
+.tour-shelf-intro {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+}
+.tour-shelf-list {
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+.tour-shelf-list li {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.tour-shelf-list a {
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.tour-shelf-list p {
+  margin: 2px 0 0;
+}
+.tour-shelf-list .muted {
+  font-size: var(--step--1);
+}
+
+/* Run bar as an instrument panel: one main button, a status light and a time readout */
+
+.run-extra {
+  display: contents;
+}
+.run-bar .board-switch {
+  order: 0;
+}
+.run-sketch {
+  order: 1;
+}
+.run-play {
+  order: 2;
+  min-width: 4.5rem;
+  padding: 4px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--step--1);
+  font-weight: 700;
+  cursor: pointer;
+}
+.run-play:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 85%, var(--gold));
+}
+.run-play:disabled {
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink-muted);
+  cursor: default;
+}
+.run-extra > .run-buttons {
+  order: 3;
+}
+.run-speed {
+  order: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+.run-sketch select,
+.run-speed select {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.run-status {
+  order: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+.run-time {
+  font-weight: 700;
+}
+.run-light {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--logic-x);
+}
+.run-status.paused .run-light {
+  background: var(--ink-muted);
+}
+.run-status.running .run-light {
+  background: var(--logic-high);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--logic-high) 22%, transparent);
+}
+.run-status.error .run-light {
+  background: var(--error);
+}
+.run-hint-short {
+  display: none;
+}
+.run-tours {
+  order: 6;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--step--1);
+  font-weight: 700;
+  cursor: pointer;
+}
+.run-tours:hover,
+.run-tours[aria-pressed='true'] {
+  border-color: var(--ink-muted);
+  background: var(--mat);
+}
+.run-more {
+  order: 7;
+  display: none;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--step-1);
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* The code panel: three heights, a drag handle on its top edge */
+
+.sim-strip {
+  position: relative;
+}
+.sim-strip.size-mid {
+  height: clamp(220px, 34%, 340px);
+}
+.sim-strip.size-tall {
+  height: 62%;
+}
+.sim-strip.size-closed {
+  height: auto;
+}
+.lab .sim-strip:not(.dragging) {
+  transition: height 160ms ease;
+}
+.dock-handle {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 10px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.dock-handle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.dock-handle:hover::after,
+.dock-handle:focus-visible::after,
+.sim-strip.dragging .dock-handle::after {
+  background: var(--ink-muted);
+}
+.dock-handle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.dock-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dock-close:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.home-all-tours {
+  margin-top: var(--space-5);
+}
+
+/*
+ * A narrow stage (a small screen, or the right panel open beside a medium one): the run bar keeps
+ * Run/Pause, the readout and Tours, and folds the rest into the ⋯ menu instead of wrapping.
+ */
+.lab-stage {
+  container: stage / inline-size;
+}
+@container stage (max-width: 1180px) {
+  .run-bar {
+    position: relative;
+    flex-wrap: nowrap;
+  }
+  .run-more {
+    display: inline-block;
+  }
+  .run-extra {
+    display: none;
+  }
+  .run-extra.open {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 8;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 10px 24px -18px rgb(23 32 29 / 45%);
+  }
+  .run-status {
+    min-width: 0;
+    margin: 0 auto 0 0;
+    white-space: nowrap;
+  }
+  .run-hint-long {
+    display: none;
+  }
+  .run-hint-short {
+    display: inline;
+  }
+}
+/* Very narrow: the light says running or paused; the word stays for screen readers. */
+@container stage (max-width: 480px) {
+  .run-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .run-bar {
+    gap: var(--space-2);
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+  .sim-strip-bar .segmented {
+    overflow-x: auto;
+    min-width: 0;
+  }
+  .sim-strip-bar .segmented button {
+    white-space: nowrap;
+  }
+  .sim-strip-bar {
+    gap: var(--space-2);
+  }
+}
+
+/* Narrower screens: the board stays whole and both side panels cover it when open. */
+@media (max-width: 1100px) {
+  .lab,
+  .lab.panel-open {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'view';
+  }
+  .lab-drawer {
+    width: min(300px, 88%);
+  }
+  .lab-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    width: min(380px, 92%);
+    box-shadow: -10px 0 24px -18px rgb(23 32 29 / 45%);
+  }
+}
+
+@media (max-width: 720px) {
+  .lab-drawer {
+    width: 88%;
+  }
+  /* On a phone the right panel is a sheet over the lower part of the board. */
+  .lab-panel {
+    top: auto;
+    left: 0;
+    width: auto;
+    max-height: 68%;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -10px 24px -18px rgb(23 32 29 / 45%);
+  }
+}
+
+/* Code tab: unsaved changes are marked, quietly */
+.sim-editor-status.dirty {
+  color: var(--gold-ink);
+}
+
+/* Microcontroller lab: Sources fold behind a button so cards stay short */
+.sources.folded summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 0;
+  font-size: var(--step-0);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.sources.folded summary::-webkit-details-marker {
+  display: none;
+}
+.sources.folded summary::before {
+  content: '';
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+}
+.sources.folded details[open] > summary::before {
+  transform: rotate(45deg);
+}
+.sources.folded summary:hover > span:first-child {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-underline-offset: 0.2em;
+}
+.sources-count {
+  min-width: 1.5em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--mat);
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: 400;
+  text-align: center;
+}
+.sources.folded details[open] > ol {
+  margin-top: var(--space-2);
 }

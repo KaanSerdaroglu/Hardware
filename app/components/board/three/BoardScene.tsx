@@ -170,12 +170,22 @@ const CameraRig = forwardRef<BoardSceneHandle, RigProps>(function CameraRig(
   const controls = useRef<CameraControls>(null);
   const invalidate = useThree((state) => state.invalidate);
   const animate = !reducedMotion;
+  // The view from before the first selection, to go back to when the selection is cleared.
+  const before = useRef<{ position: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  const focused = useRef(false);
+  /** Where the camera is heading (its end values, if it is still moving). */
+  const heading = (c: CameraControls) => ({
+    position: c.getPosition(new THREE.Vector3(), true),
+    target: c.getTarget(new THREE.Vector3(), true),
+  });
 
   const view = useCallback(
     (dir: readonly [number, number, number], smooth: boolean) => {
       if (controls.current) {
         // Leave room for the view buttons and scale label, including on narrow screens.
         void frameBox(controls.current, boardBox(board), new THREE.Vector3(...dir), smooth, 1.3);
+        // A view chosen while a part is selected is the one to go back to afterwards.
+        if (focused.current) before.current = heading(controls.current);
         // Instant changes do not emit transitionstart to wake the on-demand renderer.
         invalidate();
       }
@@ -197,7 +207,23 @@ const CameraRig = forwardRef<BoardSceneHandle, RigProps>(function CameraRig(
   const padKey = focusPads.join(',');
   useEffect(() => {
     const c = controls.current;
-    if ((!focusKey && !padKey) || !c) return;
+    if (!c) return;
+    if (!focusKey && !padKey) {
+      // Selection cleared: back to the view from before it, or the angled view.
+      if (!focused.current) return;
+      focused.current = false;
+      const saved = before.current;
+      before.current = null;
+      if (saved) {
+        const { position: p, target: t } = saved;
+        void c.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, animate);
+        invalidate();
+      } else view(ANGLED, animate);
+      return;
+    }
+    // The first selection remembers the view; moving between parts keeps that one.
+    if (!focused.current) before.current = heading(c);
+    focused.current = true;
     const box = partsBox(
       board,
       focusKey ? focusKey.split(',') : [],
@@ -208,7 +234,7 @@ const CameraRig = forwardRef<BoardSceneHandle, RigProps>(function CameraRig(
     const dir = c.camera.position.clone().sub(c.getTarget(new THREE.Vector3()));
     void frameBox(c, box, dir, animate, 1.25);
     invalidate();
-  }, [board, focusKey, padKey, animate, invalidate]);
+  }, [board, focusKey, padKey, animate, invalidate, view]);
 
   return (
     <CameraControls

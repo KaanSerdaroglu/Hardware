@@ -22,10 +22,15 @@ test.describe('chip explorer', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: 'ATmega328P microcontroller' }),
     ).toBeVisible();
-    await page.mouse.move(pos!.x + 1, pos!.y + 1);
+    // The camera glides to the chip it selected: find the chip again once it has settled.
+    await page.waitForTimeout(800);
+    const again = (await page.evaluate(() =>
+      (window as unknown as { __hardwareExplorer: Api }).__hardwareExplorer.screenPositionOf('ZU4'),
+    ))!;
+    await page.mouse.move(again.x + 1, again.y + 1);
     await expect(page.locator('.viewport-tip')).toContainText('click again to look inside');
 
-    await page.mouse.click(pos!.x, pos!.y);
+    await page.mouse.click(again.x, again.y);
     await expect(page).toHaveURL(/#\/mcu\/chip\/atmega328p$/);
     await expect(page.getByRole('heading', { name: 'Inside the ATmega328P' })).toBeVisible();
     await expect(page.locator('.chip-block')).toHaveCount(18);
@@ -56,15 +61,17 @@ test.describe('chip explorer', () => {
   }) => {
     await page.goto('/#/mcu/chip/atmega328p?register=tccr0a');
     const sources = page.getByRole('region', { name: 'Sources' });
+    // In the microcontroller lab the list starts folded behind its Sources button.
+    await expect(sources.getByRole('link', { name: /page 113/ })).toHaveCount(0);
+    await sources.getByText('Sources', { exact: true }).click();
     const link = sources.getByRole('link', { name: /page 113/ });
     await expect(link).toHaveAttribute('href', /DS40002061B\.pdf#page=113$/);
 
     // A chip pin's wiring cites Arduino's schematic, which opens in the app's viewer.
     await page.goto('/#/mcu/chip/atmega328p?pin=19');
-    await page
-      .getByRole('region', { name: 'Sources' })
-      .getByRole('button', { name: /schematic, page 1/ })
-      .click();
+    const pinSources = page.getByRole('region', { name: 'Sources' });
+    await pinSources.getByText('Sources', { exact: true }).click();
+    await pinSources.getByRole('button', { name: /schematic, page 1/ }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.locator('.quote-mark').first()).toBeVisible({ timeout: 15_000 });
   });
@@ -84,7 +91,7 @@ test.describe('chip explorer', () => {
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
       'Microcontroller lab',
       'Logic lab',
-      'Tours',
+      'Circuit projects',
     ]);
     await expect(page.getByRole('link', { name: 'Ask about this block' })).toHaveCount(0);
   });

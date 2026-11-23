@@ -1,3 +1,4 @@
+import { loadDockTab } from './dock';
 import { HexError, parseHex } from './hex';
 import type { FromWorker, Speed, ToWorker } from './protocol';
 import type { StopReport, Trace } from './trace';
@@ -93,7 +94,7 @@ export class SimSession {
     line: null,
     breakpoints: [],
     lastStop: null,
-    stripTab: 'serial',
+    stripTab: loadDockTab(),
     serialSent: 0,
     editing: false,
   };

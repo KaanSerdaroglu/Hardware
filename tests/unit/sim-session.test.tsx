@@ -73,7 +73,7 @@ describe('Simulation session and run bar', () => {
     expect(screen.getByText(/Pick a sketch to run it/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
     expect(
-      screen.queryByRole('region', { name: 'Serial monitor, code, events and logic analyser' }),
+      screen.queryByRole('region', { name: 'Code, serial monitor, events and logic analyser' }),
     ).toBeNull();
   });
 
@@ -95,6 +95,8 @@ describe('Simulation session and run bar', () => {
     act(() => worker.emit({ type: 'frame', frame: frame({ serialOut: 'Hi\n' }), running: true }));
     expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled();
     expect(screen.getByText('12.5 ms')).toBeInTheDocument();
+    // The panel opens on Code; the serial monitor is one tab along.
+    fireEvent.click(screen.getByRole('button', { name: 'Serial monitor' }));
     expect(screen.getByLabelText('Serial output')).toHaveTextContent('Hi');
     // No source for a .hex file of your own.
     fireEvent.click(screen.getByRole('button', { name: 'Code' }));
@@ -107,11 +109,12 @@ describe('Simulation session and run bar', () => {
       await session.loadFile(new File([HEX], 'mine.hex'));
     });
     act(() => worker.emit({ type: 'frame', frame: frame(), running: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Serial monitor' }));
     fireEvent.change(screen.getByLabelText('Send to the sketch'), { target: { value: 'ping' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     fireEvent.click(screen.getByRole('button', { name: '+1 ms' }));
-    fireEvent.click(screen.getByRole('button', { name: '0.01×' }));
+    fireEvent.change(screen.getByLabelText('Speed'), { target: { value: '0.01' } });
     expect(worker.sent.slice(5)).toEqual([
       { type: 'serial', text: 'ping\n' },
       { type: 'pause' },
@@ -143,7 +146,7 @@ describe('Simulation session and run bar', () => {
 
   it('lists the demos, and puts the chosen one in the URL', () => {
     renderSim('/mcu?part=atmega328p');
-    const picker = screen.getByRole('combobox');
+    const picker = screen.getByRole('combobox', { name: 'Sketch' });
     expect(
       within(picker)
         .getAllByRole('option')

@@ -1,7 +1,8 @@
-import { Fragment, useId, type ReactNode } from 'react';
+import { Fragment, useContext, useId, type ReactNode } from 'react';
 import { keepUnits, paragraphsOf, piecesOf } from '../../lib/citations';
 import { codeUrl, externalUrl, getCodeSource, getDatasheet, isHosted } from '../../lib/datasheets';
 import { isCodeCitation, type AnyCitation, type Citation } from '../../schemas';
+import { FoldSources } from './foldSources';
 
 type OpenCitation = (citation: Citation) => void;
 
@@ -75,47 +76,62 @@ export function Sources({
   title?: string;
 }) {
   const id = useId();
-  return (
-    <section className="sources" aria-labelledby={id}>
-      <h3 id={id}>{title}</h3>
-      <ol>
-        {citations.map((c, i) => {
-          if (isCodeCitation(c)) {
-            const source = getCodeSource(c.source);
-            if (!source) return null;
-            return (
-              <li key={i}>
-                <span className="source-number">{i + 1}</span>
-                <span className="source-text">
-                  <CiteLink citation={c} n={i + 1} marker={false} onOpenCitation={onOpenCitation}>
-                    {source.title} {source.version}, <span className="mono">{c.file}</span>, lines{' '}
-                    {c.lines[0]}–{c.lines[1]}
-                  </CiteLink>
-                  {c.quote && <q className="source-quote mono">{c.quote}</q>}
-                  <span className="source-note">Opens the code on GitHub in a new tab</span>
-                </span>
-              </li>
-            );
-          }
-          const doc = getDatasheet(c.doc);
-          if (!doc) return null;
+  const fold = useContext(FoldSources);
+  const list = (
+    <ol>
+      {citations.map((c, i) => {
+        if (isCodeCitation(c)) {
+          const source = getCodeSource(c.source);
+          if (!source) return null;
           return (
             <li key={i}>
               <span className="source-number">{i + 1}</span>
               <span className="source-text">
                 <CiteLink citation={c} n={i + 1} marker={false} onOpenCitation={onOpenCitation}>
-                  {doc.title}, page {c.page}
+                  {source.title} {source.version}, <span className="mono">{c.file}</span>, lines{' '}
+                  {c.lines[0]}–{c.lines[1]}
                 </CiteLink>
-                {c.section && <span className="source-section">{c.section}</span>}
-                {c.quote && <q className="source-quote">{c.quote}</q>}
-                {!isHosted(doc) && (
-                  <span className="source-note">Opens the full PDF in a new tab</span>
-                )}
+                {c.quote && <q className="source-quote mono">{c.quote}</q>}
+                <span className="source-note">Opens the code on GitHub in a new tab</span>
               </span>
             </li>
           );
-        })}
-      </ol>
+        }
+        const doc = getDatasheet(c.doc);
+        if (!doc) return null;
+        return (
+          <li key={i}>
+            <span className="source-number">{i + 1}</span>
+            <span className="source-text">
+              <CiteLink citation={c} n={i + 1} marker={false} onOpenCitation={onOpenCitation}>
+                {doc.title}, page {c.page}
+              </CiteLink>
+              {c.section && <span className="source-section">{c.section}</span>}
+              {c.quote && <q className="source-quote">{c.quote}</q>}
+              {!isHosted(doc) && (
+                <span className="source-note">Opens the full PDF in a new tab</span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+  if (fold)
+    return (
+      <section className="sources folded" aria-labelledby={id}>
+        <details>
+          <summary>
+            <span id={id}>{title}</span> <span className="sources-count">{citations.length}</span>
+          </summary>
+          {list}
+        </details>
+      </section>
+    );
+  return (
+    <section className="sources" aria-labelledby={id}>
+      <h3 id={id}>{title}</h3>
+      {list}
     </section>
   );
 }

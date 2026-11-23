@@ -56,6 +56,7 @@ test.describe('live tracer', () => {
   });
   test('AnalogRead reads its potentiometer even when opened on the chip page', async ({ page }) => {
     await page.goto('/#/mcu/chip/atmega328p?sketch=analog-read');
+    await page.getByRole('button', { name: 'Serial monitor' }).click();
     await expect(page.getByLabel('Serial output')).toContainText(/A0 = 51\d/);
   });
 });

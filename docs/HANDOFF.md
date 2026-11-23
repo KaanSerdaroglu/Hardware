@@ -198,6 +198,45 @@ each ends with tests passing, then **stop and report**.
 | 10    | In-browser compiling (avr-gcc built to WebAssembly)                    | **Done, awaiting owner review**         |
 | 11    | Pico (11a); FPGA view, installable app, release 3 (11b)                | **Done, awaiting review and tag**       |
 
+### Lab layout refresh (23 Nov 2026)
+
+The owner asked for an easier, roomier microcontroller lab with more character, and settled the
+design in a two-round interview (scope: the microcontroller lab only, both boards; the owner will
+give their own directions for the other labs). Decisions:
+
+- The board is the page. The parts list became a drawer (always starts closed); the
+  right panel appears only for a part, a pin, a tour or the tour list, and closes with × or Escape.
+  On narrow screens both cover the board, and the right panel is a sheet on phones.
+- Tours left the header. The lab's Tours button (and T) opens "Tours of the Uno/Pico" in the right
+  panel, replacing the welcome card; the Tours page stays as "Tours and lessons", linked from the
+  home page and the list.
+- The code panel stays under the board (not on the left, so tours keep code, board and step text
+  visible together) with three heights, a drag handle, Taller/Smaller, and Code as the first tab.
+  Height and tab are remembered. Tours open it and restore the learner's height afterwards.
+- Shortcuts P, T and ` (never while typing); Escape closes one layer at a time.
+- Personality within the existing design system: an instrument-style run bar (status light,
+  readout). No new colours, typefaces or dependencies.
+- Later the same day the left rail and the hidden code panel's bar gave way to two floating
+  buttons on the board: Parts at its top left (the drawer now covers the board only) and Code at
+  its bottom right (opens the code panel on the Code tab at its last height).
+- The run bar folds into a ⋯ menu by the stage's width (container query), so it never wraps when
+  the right panel is open.
+- Follow-ups the same day: the speed buttons became one "Speed" dropdown (real time, slow motion,
+  very slow, as fast as possible). The Uno's Code tab became editable by default, with edits
+  running only once saved (second interview: one editor with the line features built in; Save
+  and run compiles and keeps My sketch, asking before replacing a different one; drafts per
+  program for the visit, Discard changes, a leave-page warning; read-only during tours and on the
+  Pico). `SketchEditor.tsx` was replaced by `ProgramEditor.tsx`; the editor grows with its text so
+  the panel is the one scroll area (axe's scrollable-region rule).
+
+Tests: unit 339 (mcu-lab rewritten for drawer, panel, shortcuts and first visit), e2e 146 (new
+`lab-layout.spec.ts`; keyboard, board, tours, Pico and axe specs updated; axe also runs with every
+panel open). Known failures that predate this work: the `/` (284 KB vs 250) and chip page (306 KB
+vs 300) transfer budgets fail on the previous commit too; `/mcu` sits near its 650 KB limit and
+passes or fails depending on whether the 3D files arrive in the 3 s window; the unit test
+`circuit-budgets` can exceed its 5 s timeout when the whole suite runs in parallel (it passes on
+its own in about 4.3 s).
+
 Phase details ("Build" and "Done when") are in the brief's **Build plan** section.
 
 ## Decisions already made

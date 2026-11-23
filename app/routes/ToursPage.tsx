@@ -13,7 +13,7 @@ export function ToursPage() {
   const [finished] = useState(loadFinished);
   return (
     <div className="page tours-page">
-      <h1>Guided tours</h1>
+      <h1>Tours and lessons</h1>
       <p className="tours-intro">
         Each tour follows one sketch line by line, from the board to the chip and back, and shows
         what every line makes the ATmega328P do.

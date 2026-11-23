@@ -22,6 +22,7 @@ test.describe('board explorer', () => {
   });
 
   test('selects a part from the list', async ({ page }) => {
+    await page.getByRole('button', { name: 'Parts', exact: true }).click();
     await page.getByRole('button', { name: /ATmega16U2 USB interface chip/ }).click();
     await expect(
       page.getByRole('heading', { level: 2, name: 'ATmega16U2 USB interface chip' }),
@@ -40,17 +41,22 @@ test.describe('board explorer', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: 'ATmega328P microcontroller' }),
     ).toBeVisible();
+    await page.keyboard.press('p');
     await expect(page.getByRole('button', { name: /ATmega328P microcontroller/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
   });
 
-  test('clears the selection with Escape', async ({ page }) => {
+  test('Escape closes the parts list, then the selection', async ({ page }) => {
+    await page.getByRole('button', { name: 'Parts', exact: true }).click();
     await page.getByRole('button', { name: /Reset button/ }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Reset button' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('heading', { name: 'Pick a part' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Parts on the board' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Parts', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('complementary', { name: 'Selected part' })).toHaveCount(0);
   });
 
   test('selects a single header pin on the 3D board', async ({ page }) => {

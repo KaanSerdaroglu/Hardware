@@ -8,6 +8,7 @@ import {
   ChipPinPanel,
   RegisterView,
 } from '../components/chip/ChipPanels';
+import { FoldSources } from '../components/mcu/foldSources';
 import { Segmented } from '../components/Segmented';
 import { ChipPinout } from '../components/chip/ChipPinout';
 import { RunBar } from '../components/sim/RunBar';
@@ -125,128 +126,134 @@ export function ChipPage() {
       : [];
 
   return (
-    <div className="workbench chip-workbench">
-      <h1 className="visually-hidden">Chip explorer: {chip.name}</h1>
-      <aside className="workbench-list" aria-label="Blocks">
-        <BlockList
-          index={index}
-          selectedBlock={pin ? null : (block?.id ?? null)}
-          blockStates={blockStates}
-          onSelect={selectBlock}
-          onHover={setHovered}
-        />
-      </aside>
+    <FoldSources.Provider value={true}>
+      <div className="workbench chip-workbench">
+        <h1 className="visually-hidden">Chip explorer: {chip.name}</h1>
+        <aside className="workbench-list" aria-label="Blocks">
+          <BlockList
+            index={index}
+            selectedBlock={pin ? null : (block?.id ?? null)}
+            blockStates={blockStates}
+            onSelect={selectBlock}
+            onHover={setHovered}
+          />
+        </aside>
 
-      <div className="viewport chip-viewport" role="region" aria-label={`Inside the ${chip.name}`}>
-        <div className="chip-bar">
-          <Link className="inline-link" to={backTo}>
-            Back to the board
-          </Link>
-          <p className="chip-bar-name">
-            <span className="mono">{chip.name}</span>
-            <span className="muted">
-              {' '}
-              {chip.package}
-              {part ? `, ${part.refdes} on the board` : ''}
-            </span>
-          </p>
-          <div className="chip-bar-switches">
-            <Segmented
-              label="Show"
-              options={[
-                { value: 'blocks', label: 'Blocks' },
-                { value: 'pinout', label: 'Pinout' },
-              ]}
-              value={view}
-              onChange={setView}
-            />
-            <Segmented
-              label="Reading level"
-              options={[
-                { value: 'basics', label: 'Basics' },
-                { value: 'depth', label: 'In depth' },
-              ]}
-              value={level}
-              onChange={changeLevel}
-            />
+        <div
+          className="viewport chip-viewport"
+          role="region"
+          aria-label={`Inside the ${chip.name}`}
+        >
+          <div className="chip-bar">
+            <Link className="inline-link" to={backTo}>
+              Back to the board
+            </Link>
+            <p className="chip-bar-name">
+              <span className="mono">{chip.name}</span>
+              <span className="muted">
+                {' '}
+                {chip.package}
+                {part ? `, ${part.refdes} on the board` : ''}
+              </span>
+            </p>
+            <div className="chip-bar-switches">
+              <Segmented
+                label="Show"
+                options={[
+                  { value: 'blocks', label: 'Blocks' },
+                  { value: 'pinout', label: 'Pinout' },
+                ]}
+                value={view}
+                onChange={setView}
+              />
+              <Segmented
+                label="Reading level"
+                options={[
+                  { value: 'basics', label: 'Basics' },
+                  { value: 'depth', label: 'In depth' },
+                ]}
+                value={level}
+                onChange={changeLevel}
+              />
+            </div>
           </div>
+          <RunBar />
+          <div className="chip-canvas">
+            {view === 'pinout' ? (
+              <ChipPinout
+                index={index}
+                arduino={arduino}
+                levels={levels}
+                selectedBlock={pin ? null : (block?.id ?? null)}
+                selectedPin={pin?.number ?? null}
+                onSelectPin={selectPin}
+              />
+            ) : (
+              <ChipDiagram
+                index={index}
+                arduino={arduino}
+                levels={levels}
+                blockStates={blockStates}
+                pulse={tracing?.version}
+                lastVector={tracing?.lastVector}
+                selectedBlock={pin ? null : (block?.id ?? null)}
+                selectedPin={pin?.number ?? null}
+                hoveredBlock={hovered}
+                onSelectBlock={selectBlock}
+                onSelectPin={selectPin}
+                onHoverBlock={setHovered}
+              />
+            )}
+          </div>
+          <SimStrip onOpenCitation={setCitation} />
         </div>
-        <RunBar />
-        <div className="chip-canvas">
-          {view === 'pinout' ? (
-            <ChipPinout
+
+        <aside className="workbench-card" aria-label="Selected block" aria-live="polite">
+          {tour ? (
+            <TourPanel onOpenCitation={setCitation} />
+          ) : pin ? (
+            <ChipPinPanel
               index={index}
-              arduino={arduino}
-              levels={levels}
-              selectedBlock={pin ? null : (block?.id ?? null)}
-              selectedPin={pin?.number ?? null}
+              pinNumber={pin.number}
+              board={board}
+              refdes={part?.refdes}
+              boardCitations={wiringSources}
+              onSelectBlock={selectBlock}
+              onOpenCitation={setCitation}
+              onClear={clear}
+            />
+          ) : register ? (
+            <RegisterView
+              key={register.id}
+              index={index}
+              reg={register}
+              level={level}
+              live={liveOf(register.id)}
+              onBack={() => selectBlock(register.block)}
+              onOpenCitation={setCitation}
+            />
+          ) : block ? (
+            <BlockPanel
+              index={index}
+              block={block}
+              level={level}
+              liveValue={tracing ? (id) => tracing.value(id) : undefined}
+              onSelectRegister={selectRegister}
               onSelectPin={selectPin}
+              onOpenCitation={setCitation}
+              onClear={clear}
             />
           ) : (
-            <ChipDiagram
-              index={index}
-              arduino={arduino}
-              levels={levels}
-              blockStates={blockStates}
-              pulse={tracing?.version}
-              lastVector={tracing?.lastVector}
-              selectedBlock={pin ? null : (block?.id ?? null)}
-              selectedPin={pin?.number ?? null}
-              hoveredBlock={hovered}
-              onSelectBlock={selectBlock}
-              onSelectPin={selectPin}
-              onHoverBlock={setHovered}
-            />
+            <ChipOverview index={index} />
           )}
-        </div>
-        <SimStrip onOpenCitation={setCitation} />
-      </div>
+        </aside>
 
-      <aside className="workbench-card" aria-label="Selected block" aria-live="polite">
-        {tour ? (
-          <TourPanel onOpenCitation={setCitation} />
-        ) : pin ? (
-          <ChipPinPanel
-            index={index}
-            pinNumber={pin.number}
-            board={board}
-            refdes={part?.refdes}
-            boardCitations={wiringSources}
-            onSelectBlock={selectBlock}
-            onOpenCitation={setCitation}
-            onClear={clear}
-          />
-        ) : register ? (
-          <RegisterView
-            key={register.id}
-            index={index}
-            reg={register}
-            level={level}
-            live={liveOf(register.id)}
-            onBack={() => selectBlock(register.block)}
-            onOpenCitation={setCitation}
-          />
-        ) : block ? (
-          <BlockPanel
-            index={index}
-            block={block}
-            level={level}
-            liveValue={tracing ? (id) => tracing.value(id) : undefined}
-            onSelectRegister={selectRegister}
-            onSelectPin={selectPin}
-            onOpenCitation={setCitation}
-            onClear={clear}
-          />
-        ) : (
-          <ChipOverview index={index} />
+        {citation && (
+          <Suspense fallback={null}>
+            <DatasheetViewer citation={citation} onClose={() => setCitation(null)} />
+          </Suspense>
         )}
-      </aside>
-
-      {citation && (
-        <Suspense fallback={null}>
-          <DatasheetViewer citation={citation} onClose={() => setCitation(null)} />
-        </Suspense>
-      )}
-    </div>
+      </div>
+    </FoldSources.Provider>
   );
 }
