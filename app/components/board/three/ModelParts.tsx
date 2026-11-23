@@ -40,7 +40,7 @@ export function ModelBoard({ soldermask }: { soldermask: string }) {
   const geometry = meshes?.get('BOARD');
   if (!geometry) return null;
   return (
-    <mesh geometry={geometry} receiveShadow raycast={() => null}>
+    <mesh name="pcb" geometry={geometry} receiveShadow raycast={() => null}>
       <meshStandardMaterial color={soldermask} roughness={0.7} />
     </mesh>
   );
