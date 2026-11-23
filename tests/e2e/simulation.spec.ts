@@ -48,7 +48,7 @@ test.describe('simulation', () => {
     await page.getByLabel('Send to the sketch').fill('ping');
     await page.getByLabel('Send to the sketch').press('Enter');
     await expect(log).toContainText('You sent: ping');
-    await page.getByRole('button', { name: 'Code' }).click();
+    await page.getByRole('button', { name: 'Code', exact: true }).click();
     await expect(page.locator('.sim-strip .cm-content')).toContainText('Serial.begin(9600);');
   });
 

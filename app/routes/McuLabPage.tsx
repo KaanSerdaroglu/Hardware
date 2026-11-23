@@ -34,6 +34,12 @@ const isWide = () =>
  * at a time.
  */
 export function McuLabPage() {
+  // A fresh page per board: switching boards never carries a panel or tour state across.
+  const lab = useLab();
+  return <McuLab key={lab.id} />;
+}
+
+function McuLab() {
   const lab = useLab();
   const board = lab.board;
   const [params, setParams] = useSearchParams();
@@ -50,31 +56,44 @@ export function McuLabPage() {
     () => loadSuggestions() && !loadWelcomed() && isWide(),
   );
   const [shelfFocus, setShelfFocus] = useState(false);
-  // The right panel's content the learner closed (a tour step stays closed until the next one).
-  const [dismissed, setDismissed] = useState<string | null>(null);
+  // During a tour, what the learner opened beside it: a part or pin they picked, or the tour
+  // list. The tour stays on, and a bar at the top of the panel leads back to it.
+  // It belongs to one tour step: a new step (or the end of the tour) brings the tour back.
+  const [asideOf, setAsideOf] = useState<{ step: string; kind: 'part' | 'tours' } | null>(null);
   const partsButton = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLElement>(null);
   useEffect(() => saveWelcomed(), []);
 
+  const tour = useTour();
+  const touring = !!tour;
+  const stepKey = tour ? `${tour.tour.id}:${tour.stepNumber}` : null;
+  const aside = asideOf && asideOf.step === stepKey ? asideOf.kind : null;
+  const setAside = useCallback(
+    (kind: 'part' | 'tours' | null) => setAsideOf(kind && stepKey ? { step: stepKey, kind } : null),
+    [stepKey],
+  );
   const select = useCallback(
     (groupId: string | null) => {
-      if (groupId) setToursOpen(false);
+      if (groupId) {
+        setToursOpen(false);
+        if (touring) setAside('part');
+      }
       setParams((prev) => keepSim(prev, groupId ? { part: groupId } : {}), { replace: false });
     },
-    [setParams],
+    [setParams, touring, setAside],
   );
 
   const selectPin = useCallback(
     (pinId: string) => {
       setToursOpen(false);
+      if (touring) setAside('part');
       setParams((prev) => keepSim(prev, { pin: pinId }));
     },
-    [setParams],
+    [setParams, touring, setAside],
   );
   const sim = useSim();
   const live = useBoardLive();
   const simLink = useSimLink();
-  const tour = useTour();
 
   const chipOfGroup = useCallback(
     (groupId: string | null | undefined) =>
@@ -121,31 +140,43 @@ export function McuLabPage() {
     return conns.length > RAIL_THRESHOLD ? [] : conns.map((c) => `${c.refdes}.${c.pad}`);
   }, [board, selectedPin]);
 
-  // What the right panel shows, by priority; null keeps it closed.
+  // What the right panel shows. A tour always shows something: its step, or what the learner
+  // opened beside it. Outside tours: the picked pin or part, else the tour list, else nothing.
+  const picked = selectedPin ? `pin:${selectedPin}` : selectedId ? `part:${selectedId}` : null;
   const content = tour
-    ? `tour:${tour.tour.id}:${tour.stepNumber}`
-    : selectedPin
-      ? `pin:${selectedPin}`
-      : selectedId
-        ? `part:${selectedId}`
-        : toursOpen
-          ? 'tours'
-          : null;
-  const panelOpen = content !== null && content !== dismissed;
+    ? aside === 'tours'
+      ? 'tours'
+      : aside === 'part' && picked
+        ? picked
+        : 'tour'
+    : (picked ?? (toursOpen ? 'tours' : null));
+  const panelOpen = content !== null;
+  const besideTour = !!tour && content !== 'tour';
 
-  const openTours = useCallback(() => {
-    setDismissed(null);
-    if (tour) return; // The running tour's panel comes back.
+  /** The Tours button and T: the tour list, or back from it. */
+  const toggleTours = useCallback(() => {
+    if (tour) {
+      setAside(aside === 'tours' ? null : 'tours');
+      setShelfFocus(true);
+      return;
+    }
+    if (content === 'tours') {
+      setToursOpen(false);
+      return;
+    }
     setShelfFocus(true);
     if (selectedPin || selectedId) select(null);
     setToursOpen(true);
-  }, [tour, selectedPin, selectedId, select]);
+  }, [tour, aside, setAside, content, selectedPin, selectedId, select]);
 
+  /** The panel's ×: ends a tour, steps back to a tour, or closes what is shown. */
   const closePanel = useCallback(() => {
-    if (tour) setDismissed(content);
-    else if (selectedPin || selectedId) select(null);
+    if (tour) {
+      if (besideTour) setAside(null);
+      else tour.exit();
+    } else if (selectedPin || selectedId) select(null);
     else setToursOpen(false);
-  }, [tour, content, selectedPin, selectedId, select]);
+  }, [tour, besideTour, setAside, selectedPin, selectedId, select]);
 
   const openParts = useCallback((open: boolean) => {
     setPartsOpen(open);
@@ -172,9 +203,11 @@ export function McuLabPage() {
       // While a source is open, Escape closes the viewer (a modal dialog) instead.
       if (citation) return;
       if (e.key === 'Escape') {
+        // One layer at a time; Escape never ends a tour (its × and Exit the tour do).
         if (partsOpen) openParts(false);
+        else if (besideTour) setAside(null);
         else if (selectedPin || selectedId) select(null);
-        else if (panelOpen) closePanel();
+        else if (panelOpen && !tour) closePanel();
         return;
       }
       if (!isShortcut(e)) return;
@@ -183,8 +216,7 @@ export function McuLabPage() {
         openParts(!partsOpen);
       } else if (e.key === 't' || e.key === 'T') {
         e.preventDefault();
-        if (content === 'tours' && panelOpen) setToursOpen(false);
-        else openTours();
+        toggleTours();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -198,8 +230,10 @@ export function McuLabPage() {
     selectedId,
     panelOpen,
     closePanel,
-    content,
-    openTours,
+    besideTour,
+    setAside,
+    tour,
+    toggleTours,
   ]);
 
   const selectedRefdes = useMemo(
@@ -226,8 +260,24 @@ export function McuLabPage() {
             lead={
               <nav className="board-switch" aria-label="Board">
                 {LABS.map((l) => (
-                  <Link key={l.id} to={l.base} aria-current={l.id === lab.id ? 'page' : undefined}>
-                    {l.name}
+                  <Link
+                    key={l.id}
+                    to={l.base}
+                    aria-current={l.id === lab.id ? 'page' : undefined}
+                    aria-label={l.name}
+                    onClick={(e) => {
+                      // Another board ends the tour: ask first.
+                      if (
+                        tour &&
+                        l.id !== lab.id &&
+                        !window.confirm(
+                          `Switching to the ${l.name} ends the ${tour.tour.title} tour. Switch anyway?`,
+                        )
+                      )
+                        e.preventDefault();
+                    }}
+                  >
+                    {l.id === 'pico' ? 'Pico' : 'Uno'}
                   </Link>
                 ))}
               </nav>
@@ -236,11 +286,9 @@ export function McuLabPage() {
               <button
                 type="button"
                 className="run-tours"
-                aria-pressed={panelOpen && (content === 'tours' || !!tour)}
+                aria-pressed={content === 'tours'}
                 title="Tours (T)"
-                onClick={() =>
-                  content === 'tours' && panelOpen ? setToursOpen(false) : openTours()
-                }
+                onClick={toggleTours}
               >
                 Tours
               </button>
@@ -306,20 +354,52 @@ export function McuLabPage() {
         {panelOpen && (
           <aside
             className="lab-panel"
-            aria-label={tour ? 'Tour' : content === 'tours' ? 'Tours' : 'Selected part'}
+            aria-label={
+              content === 'tour' ? 'Tour' : content === 'tours' ? 'Tours' : 'Selected part'
+            }
             aria-live="polite"
           >
             <button
               type="button"
               className="panel-close"
-              aria-label="Close the panel"
-              title="Close (Esc)"
+              aria-label={
+                content === 'tour'
+                  ? 'Close and exit the tour'
+                  : besideTour
+                    ? 'Back to the tour'
+                    : 'Close the panel'
+              }
+              title={
+                content === 'tour'
+                  ? 'Close and exit the tour'
+                  : besideTour
+                    ? 'Back to the tour (Esc)'
+                    : 'Close (Esc)'
+              }
               onClick={closePanel}
             >
               ×
             </button>
-            {tour ? (
+            {tour && besideTour && (
+              <div className="tour-bar" role="status">
+                <p>
+                  The {tour.tour.title} tour is on, at step {tour.stepNumber} of{' '}
+                  {tour.tour.steps.length}.
+                </p>
+                <p className="tour-bar-actions">
+                  <button type="button" className="inline-link" onClick={() => setAside(null)}>
+                    Back to the tour
+                  </button>
+                  <button type="button" className="inline-link" onClick={tour.exit}>
+                    Exit the tour
+                  </button>
+                </p>
+              </div>
+            )}
+            {content === 'tour' ? (
               <TourPanel onOpenCitation={setCitation} />
+            ) : content === 'tours' ? (
+              <TourShelf focusOnOpen={shelfFocus} />
             ) : selectedPin ? (
               <PinCardPanel
                 board={board}
@@ -337,9 +417,7 @@ export function McuLabPage() {
                 onOpenCitation={setCitation}
                 onClear={() => select(null)}
               />
-            ) : (
-              <TourShelf focusOnOpen={shelfFocus} />
-            )}
+            ) : null}
           </aside>
         )}
         {citation && (

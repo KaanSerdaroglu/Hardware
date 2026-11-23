@@ -12,7 +12,7 @@ if (!root) throw new Error('#root element missing from index.html');
 // Hash routing keeps deep links working on GitHub Pages, which has no server-side rewrites.
 createRoot(root).render(
   <StrictMode>
-    <HashRouter>
+    <HashRouter useTransitions={false}>
       <App />
     </HashRouter>
   </StrictMode>,

@@ -3551,7 +3551,7 @@ code.mono {
 .lab-stage {
   container: stage / inline-size;
 }
-@container stage (max-width: 1180px) {
+@container stage (max-width: 960px) {
   .run-bar {
     position: relative;
     flex-wrap: nowrap;

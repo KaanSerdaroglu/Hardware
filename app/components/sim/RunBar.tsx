@@ -62,8 +62,10 @@ export function RunBar({ lead, tail }: { lead?: ReactNode; tail?: ReactNode } = 
   }, [wanted, sim, status.source, status.loading, sketchById, demoStart]);
 
   const source = status.source;
-  const selected =
-    source?.kind === 'file'
+  // My sketch open in the editor shows as My sketch, even before it runs.
+  const selected = status.editing
+    ? MINE_OPTION
+    : source?.kind === 'file'
       ? FILE_OPTION
       : source?.kind === 'sketch'
         ? MINE_OPTION
@@ -81,6 +83,9 @@ export function RunBar({ lead, tail }: { lead?: ReactNode; tail?: ReactNode } = 
       return;
     }
     const sketch = sketchById.get(value);
+    // Leaving My sketch in the editor for a demo: back to the demo's code (and the demo itself,
+    // if it is the one running already).
+    if (status.editing) sim.setEditing(false);
     // From the learner's own sketch, the demo loads here: the URL may already name it.
     if (source?.kind === 'sketch' && sketch?.hexUrl) {
       const { watched, analog } = demoStart(sketch);
@@ -161,7 +166,7 @@ export function RunBar({ lead, tail }: { lead?: ReactNode; tail?: ReactNode } = 
                 {s.title}
               </option>
             ))}
-            {canCompile && (mine || source?.kind === 'sketch') && (
+            {canCompile && (mine || source?.kind === 'sketch' || status.editing) && (
               <option value={MINE_OPTION}>My sketch</option>
             )}
             <option value={FILE_OPTION}>
@@ -227,9 +232,7 @@ export function RunBar({ lead, tail }: { lead?: ReactNode; tail?: ReactNode } = 
           </>
         ) : (
           <>
-            <span className="muted run-hint-long">
-              Pick a sketch to run it on the simulated chip.
-            </span>
+            <span className="muted run-hint-long">Pick a sketch to run it.</span>
             <span className="muted run-hint-short">Pick a sketch under ⋯</span>
           </>
         )}
