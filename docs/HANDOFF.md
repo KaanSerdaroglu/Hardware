@@ -7,6 +7,9 @@ Written at the end of the claude.ai session that built phases 0 and 1
 (https://claude.ai/code/session_01UwUXjPHHy8SrWdLonXCn87, 21 Nov 2026), so a Claude Code session
 in the dev container can continue without that conversation.
 
+For the current continuation brief, read [SESSION-TRANSFER.md](SESSION-TRANSFER.md). It distinguishes
+the original release phases from the circuit extension and records the latest owner preferences.
+
 ## The plan
 
 ### Circuit workspace extension: phase 5 (23 Nov 2026)

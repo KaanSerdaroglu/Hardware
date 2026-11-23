@@ -6,7 +6,9 @@ testing steps, and wait for the owner to test and make commits. Never commit or 
 Phase 1 supplies the isolated [feasibility harness and report](circuit-phase1.md). The owner then
 authorized phase 2, delivered as the [project and connections editor](circuit-phase2.md), followed
 by phase 3, the [3D assembly](circuit-phase3.md), and phase 4,
-[basic electrical behavior](circuit-phase4.md). Stop for owner testing before phase 5.
+[basic electrical behavior](circuit-phase4.md), and phase 5,
+[NPN switching](circuit-phase5.md). Phase 5 is delivered and committed; wait for an explicit request
+before beginning phase 6. Current continuation context: [SESSION-TRANSFER.md](SESSION-TRANSFER.md).
 Evidence: [research note](circuit-workspace-research.md).
 
 ## Agreed outcome
@@ -219,7 +221,8 @@ These are proposed new phases; they do not silently reopen existing paused work.
    links, framing/configuration mismatches and overload/receive errors. Prove no direct serial
    bypass. Verify board instruction stepping and circuit stepping stay coherent.
 7. **Complete learning workflow.** Guided working and broken examples, source citations, exports
-   reopened in a fresh browser, accessibility, desktop/phone operation, documentation and budgets.
+   reopened in a fresh browser, accessibility, desktop operation, documentation and budgets.
+   The owner explicitly discontinued further phone-display checks when authorizing Phase 5.
 
 Test with both deterministic unit/headless cases and Chromium interaction tests. Compare numerical
 results against independent analytical/reference cases, not a second copy of the implementation.

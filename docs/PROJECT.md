@@ -10,6 +10,9 @@ where to change things.
 > `docs/simulation-differences.md` is its companion for anything where a simulation differs from
 > real hardware.
 
+For a new LLM session, read [SESSION-TRANSFER.md](SESSION-TRANSFER.md) for the current circuit
+phase, owner preferences, remaining work and verification baseline.
+
 State as of **22 Nov 2026**: all twelve planned phases are done except Ask (phase 3), which is
 paused. Releases: 1 (microcontroller lab), 2 (logic lab), 3 (compiler, Raspberry Pi Pico, FPGA
 view, installable). Tags are created by the owner. The original project brief is
