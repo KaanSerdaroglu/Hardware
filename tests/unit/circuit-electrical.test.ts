@@ -143,8 +143,8 @@ describe('Phase 4 electrical profiles and diagnostics', () => {
   });
   it('does not silently accept connected unsupported parts or excessive network size', () => {
     const p = newProject();
-    p.components.push(makeComponent('npn', 'q'));
-    connect(p, 'q/emitter', 'uno-1/POWER.6');
+    p.components.push(makeComponent('uart', 'q'));
+    connect(p, 'q/GND', 'uno-1/POWER.6');
     expect(
       new ElectricalNetwork(p).solve().findings.some((f) => f.code === 'unsupported-component'),
     ).toBe(true);

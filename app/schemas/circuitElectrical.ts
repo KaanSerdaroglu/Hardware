@@ -6,6 +6,7 @@ export const ELECTRICAL_PROFILES = [
   'passive',
   'led',
   'diode',
+  'npn',
   'model',
 ] as const;
 export const ElectricalProfilesSchema = z
@@ -26,6 +27,7 @@ export const ElectricalProfilesSchema = z
                       [
                         'docs.arduino.cc',
                         'www.vishay.com',
+                        'www.onsemi.com',
                         'www.bourns.com',
                         'components.omron.com',
                       ].includes(new URL(url).hostname) && url.startsWith('https://'),

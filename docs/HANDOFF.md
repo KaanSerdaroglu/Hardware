@@ -9,6 +9,34 @@ in the dev container can continue without that conversation.
 
 ## The plan
 
+### Circuit workspace extension: phase 5 (23 Nov 2026)
+
+The owner authorized Phase 5 and explicitly discontinued phone-display checks. The existing NPN
+component now participates in synchronous Uno circuit simulation, with separate base/collector/
+emitter currents, Off/Saturated switch/Limited base drive/Unknown states, VBE/VCE and dissipation.
+Detected terminal mistakes, unsupported emitter topology, weak drive and overloads produce persistent
+explanations and correction hints. Two runnable examples use the existing button firmware.
+See [Phase 5 model limits and visual walkthrough](circuit-phase5.md).
+
+The grounded-emitter electrical profile is authored, not a manufacturer SPICE model. Its conservative
+10:1 drive budget uses the 2N3904 saturation-test ratios; the nominal coefficients stay within the
+cited voltage bounds at 10 mA/1 mA and 50 mA/5 mA collector/base current. Those source tests are pulsed;
+this is not a full characteristic fit or amplifier validation. The onsemi rev. 3 PDF was read after
+an advance web-request announcement. No dependency, downloaded file, mesh or schema migration was
+added. Floating operating points remain Unknown and stop with hints; examples use explicit base
+pull-down and collector resistors rather than hidden solver leakage.
+
+Desktop validation covers both examples, actual firmware, correction/history, overload/undo,
+disconnected-emitter reporting and paused reload, plus existing circuit assembly/project regressions.
+Desktop captures were inspected. Phone tests were excluded as requested.
+
+Validation: 304 unit tests passed (one existing skip), 14 desktop browser tests passed. Production
+build, TypeScript, ESLint, content validation, changed-file formatting and the shared feasibility
+harness (32 cases / 73 checks) pass.
+
+**Next action belongs to the owner:** test Phase 5 and commit when satisfied. **Stop here; do not
+begin Phase 6 until explicitly requested.** Earlier delivery notes below are historical.
+
 ### Circuit workspace extension: phase 4 (23 Nov 2026)
 
 The owner authorized Phase 4. The circuit editor now has a separate worker running bounded

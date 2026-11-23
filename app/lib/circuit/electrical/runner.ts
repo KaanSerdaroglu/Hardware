@@ -11,6 +11,7 @@ import { Uno } from '../../sim/uno';
 import type { PortName } from '../../sim/constants';
 import { ElectricalNetwork, logicLevel } from './network';
 import { InputValidity } from './inputValidity';
+import { unknownNpn } from './npn';
 import { finding, type Drives, type Event, type Finding, type Snapshot } from './types';
 
 class CircuitStopped extends Error {}
@@ -179,6 +180,9 @@ export class CircuitRunner {
       this.running = false;
       this.reading = {
         ...this.reading,
+        transistors: Object.fromEntries(
+          Object.keys(this.reading.transistors).map((id) => [id, unknownNpn()]),
+        ),
         volts: Object.fromEntries(Object.keys(this.reading.volts).map((n) => [n, null])),
         pins: Object.fromEntries(Object.keys(this.reading.pins).map((n) => [n, null])),
         amps: Object.fromEntries(Object.keys(this.reading.amps).map((n) => [n, null])),

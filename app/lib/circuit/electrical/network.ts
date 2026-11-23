@@ -3,7 +3,8 @@ import { unoBoard } from '../../board';
 import { circuitChipPinOfHeader as chipPinOfHeader } from './pins';
 import { compileNets } from '../project';
 import { terminalKey, terminalsOf } from '../catalog';
-import { solve, LIMITS, type Circuit, type Device } from './solver';
+import { solve, LIMITS, deviceNodes, deviceBranches, type Circuit, type Device } from './solver';
+import { NPN_PROFILE, inspectNpn, unknownNpn } from './npn';
 import { finding, type Drives, type Reading, type Finding } from './types';
 
 /** Versioned teaching profiles, not SPICE models or manufacturer guarantees. */
@@ -44,6 +45,9 @@ export class ElectricalNetwork {
   }
   solve(drives: Drives = {}, pressed = new Set<string>()): Reading {
     const findings: Finding[] = [];
+    const transistors: Reading['transistors'] = Object.fromEntries(
+      this.project.components.filter((c) => c.kind === 'npn').map((c) => [c.id, unknownNpn()]),
+    );
     const devices: Device[] = [],
       sources: Circuit['sources'] = [];
     const directions: Record<string, string> = {};
@@ -177,6 +181,83 @@ export class ElectricalNetwork {
         case 'pushbutton':
           if (pressed.has(c.id)) resistor(c.id, n('1'), n('3'), 1, '1/2 → 3/4');
           break;
+        case 'npn': {
+          const affected = [c.id, n('base'), n('collector'), n('emitter')];
+          const missing = terminalsOf(c).filter(
+            (t) => !this.connected.has(this.netOf.get(`${c.id}/${t.id}`)!),
+          );
+          if (missing.length)
+            findings.push(
+              finding(
+                'npn-disconnected',
+                affected,
+                `${c.label}: ${missing.map((t) => t.label).join(', ')} has no external connection.`,
+                'Wire Base through a current-limiting resistor, Collector to the load, and Emitter to GND. A loose transistor terminal has no dependable switching state.',
+                'npn',
+              ),
+            );
+          if (rails.get(n('emitter')) !== 0)
+            findings.push(
+              finding(
+                'npn-emitter',
+                affected,
+                `${c.label}: Emitter is not tied directly to GND; this is outside the grounded-emitter switching profile.`,
+                'Check the named terminals: the referenced 2N3904 uses 1 Emitter, 2 Base, 3 Collector. Connect Emitter to circuit GND. Emitter followers, emitter resistors and reverse operation are not validated here.',
+                'npn',
+              ),
+            );
+          if (n('collector') === n('emitter') || n('base') === n('collector'))
+            findings.push(
+              finding(
+                'npn-terminal-short',
+                affected,
+                `${c.label}: Collector shares a net with Base or Emitter.`,
+                'Separate the named terminals and check breadboard tie strips. A bypassed collector or diode-connected transistor is outside this switching profile.',
+                'npn',
+              ),
+            );
+          if (n('base') === n('emitter'))
+            findings.push(
+              finding(
+                'npn-base-grounded',
+                affected,
+                `${c.label}: Base and Emitter share a net, holding the switch off.`,
+                'If switching was intended, separate Base from Emitter and drive Base through a resistor.',
+                'npn',
+                'warning',
+              ),
+            );
+          if (
+            rails.get(n('base'))! > 0 ||
+            [...this.pinNets.values()].some((pin) => root(pin) === n('base'))
+          )
+            findings.push(
+              finding(
+                'npn-base-resistor',
+                affected,
+                `${c.label}: Base is directly connected to a supply or GPIO net.`,
+                'Add a series base resistor before driving high; the nominal internal base resistance is not a replacement for current limiting.',
+                'npn',
+                'warning',
+              ),
+            );
+          devices.push({
+            kind: 'npn',
+            id: c.id,
+            base: n('base'),
+            collector: n('collector'),
+            emitter: n('emitter'),
+            beta: NPN_PROFILE.beta,
+            vbe: NPN_PROFILE.vbe,
+            vce: NPN_PROFILE.vce,
+            baseOhms: NPN_PROFILE.baseOhms,
+            onOhms: NPN_PROFILE.onOhms,
+          });
+          directions[c.id] = 'Collector → Emitter';
+          directions[`${c.id}:base`] = 'Base → Emitter';
+          directions[`${c.id}:emitter`] = 'Emitter → circuit (base + collector)';
+          break;
+        }
         case 'led':
         case 'diode':
           devices.push({
@@ -196,8 +277,8 @@ export class ElectricalNetwork {
             finding(
               'unsupported-component',
               [c.id],
-              `${c.label}: ${c.kind} simulation is not available in Phase 4.`,
-              'Disconnect this part to run the basic circuit. NPN switching and wired UART are the next phases.',
+              `${c.label}: ${c.kind} simulation is not available in this phase.`,
+              'Disconnect this part to run the circuit. Wired UART is the next phase.',
             ),
           );
       }
@@ -207,12 +288,7 @@ export class ElectricalNetwork {
       pins: Reading['pins'] = {};
     const allNodes = new Set([...active].map(root));
     sources.forEach((s) => allNodes.add(s.node));
-    devices.forEach((d) => {
-      if (d.kind !== 'npn') {
-        allNodes.add(d.a);
-        allNodes.add(d.b);
-      }
-    });
+    devices.flatMap(deviceNodes).forEach((n) => allNodes.add(n));
     const fail = () => {
       this.nets.forEach((n) => {
         volts[n.id] = null;
@@ -221,16 +297,20 @@ export class ElectricalNetwork {
         pins[p] = null;
       });
       devices.forEach((d) => {
-        amps[d.id] = null;
+        deviceBranches(d).forEach((branch) => {
+          amps[branch.id] = null;
+        });
+        if (d.kind === 'npn') amps[`${d.id}:emitter`] = null;
       });
-      return { volts, amps, pins, directions, findings };
+      return { volts, amps, pins, directions, findings, transistors };
     };
-    if (allNodes.size > LIMITS.nodes || devices.length > LIMITS.devices) {
+    const branchCount = devices.flatMap(deviceBranches).length;
+    if (allNodes.size > LIMITS.nodes || branchCount > LIMITS.devices) {
       findings.push(
         finding(
           'capacity',
           [],
-          `This circuit needs ${allNodes.size} nodes and ${devices.length} branches; the limits are 32 and 64, including MCU drivers.`,
+          `This circuit needs ${allNodes.size} nodes and ${branchCount} branches; the limits are 32 and 64, including MCU drivers.`,
           'Reduce the active circuit size. Unused breadboard holes do not consume this budget.',
         ),
       );
@@ -240,7 +320,10 @@ export class ElectricalNetwork {
     const groups = new Map<string, Set<string>>();
     const parent = new Map([...allNodes].map((n) => [n, n]));
     const find = (n: string): string => (parent.get(n) === n ? n : find(parent.get(n)!));
-    for (const d of devices) if (d.kind !== 'npn') parent.set(find(d.a), find(d.b));
+    for (const d of devices) {
+      const nodes = deviceNodes(d);
+      for (const n of nodes.slice(1)) parent.set(find(nodes[0]!), find(n));
+    }
     for (const n of allNodes) {
       const key = find(n);
       if (!groups.has(key)) groups.set(key, new Set());
@@ -248,7 +331,7 @@ export class ElectricalNetwork {
     }
     const solved: Record<string, number | null> = {};
     for (const group of groups.values()) {
-      const branches = devices.filter((d) => d.kind !== 'npn' && group.has(d.a));
+      const branches = devices.filter((d) => group.has(deviceNodes(d)[0]!));
       const result = solve({
         sources: sources.filter((s) => group.has(s.node)),
         devices: branches,
@@ -256,18 +339,27 @@ export class ElectricalNetwork {
       });
       for (const n of group) solved[n] = result.volts?.[n] ?? null;
       branches.forEach((d) => {
-        amps[d.id] = result.amps?.[d.id] ?? null;
+        deviceBranches(d).forEach((branch) => {
+          amps[branch.id] = result.amps?.[branch.id] ?? null;
+        });
+        if (d.kind === 'npn') {
+          const ib = amps[`${d.id}:base`],
+            ic = amps[d.id];
+          amps[`${d.id}:emitter`] = ib == null || ic == null ? null : ib + ic;
+        }
       });
       for (const d of result.diagnostics) {
         // Zero diode current is a normal OFF state. Reverse polarity is reported below instead.
-        if (d.code === 'not-conducting') continue;
+        if (d.code === 'not-conducting' || d.code === 'base-limited') continue;
         findings.push(
           finding(
             d.code,
             d.affected,
             d.observation,
             d.hint,
-            'model',
+            devices.some((part) => part.kind === 'npn' && d.affected.includes(part.id))
+              ? 'npn'
+              : 'model',
             d.code === 'underdetermined' ? 'warning' : d.severity,
           ),
         );
@@ -329,13 +421,12 @@ export class ElectricalNetwork {
     for (const [n, voltage] of rails)
       if (voltage > 0) {
         let current = 0;
-        for (const d of devices)
-          if (d.kind !== 'npn') {
-            const a = amps[d.id];
-            if (a == null) continue;
-            if (d.a === n) current += a;
-            if (d.b === n) current -= a;
-          }
+        for (const branch of devices.flatMap(deviceBranches)) {
+          const a = amps[branch.id];
+          if (a == null) continue;
+          if (branch.a === n) current += a;
+          if (branch.b === n) current -= a;
+        }
         const limit = voltage === 3.3 ? 0.05 : PROFILE.supplyAmps;
         if (Math.abs(current) > limit)
           findings.push(
@@ -350,6 +441,19 @@ export class ElectricalNetwork {
       }
     for (const c of this.project.components) {
       const n = (t: string) => solved[node(c.id, t)];
+      if (c.kind === 'npn' && devices.some((d) => d.id === c.id)) {
+        const result = inspectNpn(
+          c.label,
+          [c.id, node(c.id, 'base'), node(c.id, 'collector'), node(c.id, 'emitter')],
+          n('base'),
+          n('collector'),
+          n('emitter'),
+          amps[`${c.id}:base`],
+          amps[c.id],
+        );
+        transistors[c.id] = result.reading;
+        findings.push(...result.findings);
+      }
       if (c.kind === 'resistor' || c.kind === 'potentiometer') {
         const branches = devices.filter((d) => d.id === c.id || d.id.startsWith(`${c.id}:`));
         for (const d of branches)
@@ -399,6 +503,6 @@ export class ElectricalNetwork {
           );
       }
     }
-    return { volts, amps, pins, directions, findings };
+    return { volts, amps, pins, directions, findings, transistors };
   }
 }

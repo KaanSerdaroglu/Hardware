@@ -68,14 +68,15 @@ learner's browser, from a static site.
 Audience: curious learners, hobbyists and students. Every explanation is tied to the page of a
 datasheet (or a schematic or source file) it came from.
 
-### Circuit projects (extension phase 4, 23 Nov 2026)
+### Circuit projects (extension phase 5, 23 Nov 2026)
 
 **Circuit projects** in the main navigation opens `#/circuits`, a saved Uno circuit editor with
 a lazy-loaded 3D assembly and equivalent form controls. Explore selects objects/terminals;
 Arrange previews movement and whole-part breadboard snapping; Wire previews named endpoints
 before connecting them. Undoable placement, rotation, wire bends/colors, top/underside views,
 whole-circuit fitting and selected-object focusing are available. Phase 4 runs basic resistive
-electrical circuits coupled to the Uno; transistor switching and wired UART remain later phases. The existing explorers' simulation and serial monitors are unchanged.
+electrical circuits coupled to the Uno; Phase 5 adds grounded-emitter NPN switching. Wired UART
+remains the next phase. The existing explorers' simulation and serial monitors are unchanged.
 
 - `app/schemas/circuit.ts`: strict version 1 JSON format, stable IDs, versioned component
   definitions, parameters, parent-relative poses, wire endpoints/color/bends, insertions, program.
@@ -130,13 +131,17 @@ The electrical coordinator lives in `app/lib/circuit/electrical/`: `client.ts` o
 generation checks and verified program loading; `worker.ts` bounds execution work; `runner.ts`
 couples real Uno instructions to GPIO transitions and delayed ADC samples; `network.ts` adapts
 project nets to versioned teaching profiles; `solver.ts` is shared with the Phase 1 harness.
+`npn.ts` defines the conservative grounded-emitter switching profile and its operating-point checks.
+The network includes both base/emitter and collector/emitter KCL branches, sums emitter current for
+display, and counts both independent branches toward capacity and supply-current accounting.
 `inputValidity.ts` tracks partially unknown port reads through immediate masks and interrupt
 save/restore without altering interrupt timing. `pins.ts` derives supported header mapping directly
 from official CAD nets, excluding RESET/PC6. Unused breadboard contacts do not consume solver capacity.
 
 `CircuitSimulation.tsx` provides Run/Pause/Step/Reset, live buttons and saved pot positions, voltage
 and signed-current tables, LED glow, a bounded digital trace, persistent simulation diagnostics,
-and five examples. `content/circuit/electrical.json` contains model assumptions and revisioned
+and seven examples, including normal and weak-base-drive NPN switches.
+`content/circuit/electrical.json` contains model assumptions and revisioned
 source-page links, checked by `ElectricalProfilesSchema` during content validation. The ADC example
 is a small generated AVR assembly fixture embedded as portable HEX/source; it does not use Serial.
 
@@ -144,7 +149,11 @@ Electrical edits pause before worker configuration and preserve CPU state; progr
 imports, New and Reset restart it. Layout changes leave execution untouched. Pot position edits
 are saved and undoable live interactions; resistance changes still pause. Buttons and CPU state
 are transient. No circuit Serial monitor bypass exists. See [Phase 4](circuit-phase4.md) for the
-supported envelope, source verification, numerical tolerances and visual test steps.
+basic envelope, source verification, numerical tolerances and visual test steps.
+[Phase 5](circuit-phase5.md) adds NPN state/VBE/VCE/power readings, current/power envelope checks,
+terminal diagnostics and a cited onsemi 2N3904 switching reference. The generated model is not a
+manufacturer SPICE model; limited base drive is an approximate switch estimate, not amplifier
+validation. Floating transistor operating points stop explicitly, without synthetic leakage.
 
 Tests: `tests/unit/circuit-project.test.ts` covers topology, occupancy, transactions, revisions and
 persistence; `circuit-geometry.test.ts` covers transforms, snapping and stale previews.
@@ -770,7 +779,8 @@ The Uno circuit workspace plan is approved in
 [connection-plan editor and portable projects](circuit-phase2.md). Phase 3 adds the
 [movable 3D assembly, virtual-footprint snapping and terminal-based wires](circuit-phase3.md).
 Phase 4 adds [basic electrical behavior, GPIO/ADC coupling and fault diagnostics](circuit-phase4.md).
-NPN switching and wired UART execution remain later phases. After each
+Phase 5 adds [grounded-emitter NPN switching and fault explanations](circuit-phase5.md).
+Wired UART execution remains Phase 6. After each
 delivery, the agent stops for the owner to test and commit before continuing.
 
 ---

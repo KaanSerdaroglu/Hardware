@@ -7,16 +7,30 @@ and nothing is silently assumed. Add to it whenever something is left out or app
 
 Each entry says what differs, what a learner could notice, and where it comes from.
 
-## Circuit workspace (Phase 4)
+## Circuit workspace (Phases 4–5)
 
 `#/circuits` now runs the bounded quasi-static electrical models described in
 [the Phase 4 delivery](circuit-phase4.md). It supports resistors, ideal-track potentiometers,
 1 Ω pressed switches, PWL LEDs/diodes, already-powered Uno supply rails, nominal GPIO drive and
-pull-ups, and single A0–A5 ADC conversions. These are teaching approximations, not manufacturer
+pull-ups, single A0–A5 ADC conversions and grounded-emitter NPN switching. These are teaching approximations, not manufacturer
 SPICE models. No capacitive/inductive behavior, heating, destruction, reverse breakdown, power
-selection, NPN switching or wired UART is simulated. The existing explorers retain their previous
+selection or wired UART is simulated. The existing explorers retain their previous
 behavior and direct Serial monitors.
 
+- NPN behavior is an authored conservative switch profile, not an imported manufacturer model:
+  IB = max(0, (VBE − 0.65)/50), IC = min(10 IB, max(0, (VCE − 0.1)/2)), IE = IB + IC (A/V/Ω).
+  Its 10:1 drive budget references the saturation-test ratios, not physical active-region gain.
+  The two reference cases stay within the cited VBE/VCE bounds in
+  [onsemi 2N3904/D rev. 3, p. 2](https://www.onsemi.com/pdf/datasheet/2n3904-d.pdf#page=2);
+  those datasheet tests are pulsed (≤300 µs, ≤2% duty), not continuous-operation guarantees.
+  App limits are 0–5 V forward operation, 5 mA base, 50 mA collector and virtual 100 mW power.
+  Emitter must be directly grounded; emitter followers, emitter resistors, reverse operation,
+  diode-connected configurations and analog amplification are outside this validated profile.
+  Weak base drive warns and labels the readings as limited-drive switching estimates. Leakage,
+  storage time, capacitance, temperature and breakdown are absent. An undriven base or an off
+  collector connected only through an ideal diode may be underdetermined and stops with Unknown
+  readings and a correction hint. The examples use visible base pull-down and collector resistors;
+  the solver never adds hidden leakage. See [Phase 5](circuit-phase5.md).
 - GPIO thresholds use guaranteed 5 V logic regions. Intermediate/floating inputs remain unknown;
   ADC may sample valid intermediate voltages. Unknown reads stop before guessing a consumed bit.
   Immediate bit masks and ordinary ISR saves/restores preserve validity; other uncertain data flow

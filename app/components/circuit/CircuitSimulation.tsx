@@ -98,8 +98,8 @@ export function CircuitSimulation({
     <section className="circuit-section circuit-simulation" aria-labelledby="simulation-title">
       <h2 id="simulation-title">Electrical simulation</h2>
       <p>
-        Quasi-static teaching models. The Uno is already powered. NPN and wired UART simulation
-        follow in later phases.
+        Quasi-static teaching models. The Uno is already powered. Grounded-emitter NPN switching is
+        supported. Wired UART follows in the next phase.
       </p>
       <div className="circuit-row">
         <label>
@@ -290,6 +290,49 @@ export function CircuitSimulation({
           </tbody>
         </table>
       </div>
+      {project.components.some((c) => c.kind === 'npn') && (
+        <div className="circuit-measurements">
+          <table>
+            <caption>NPN operating points · instantaneous switching estimates</caption>
+            <thead>
+              <tr>
+                <th>Transistor / state</th>
+                <th>VBE / VCE</th>
+                <th>Power</th>
+              </tr>
+            </thead>
+            <tbody>
+              {project.components
+                .filter((c) => c.kind === 'npn')
+                .map((c) => {
+                  const reading = snapshot?.reading.transistors[c.id];
+                  return (
+                    <tr key={c.id} data-testid={`npn-state-${c.id}`}>
+                      <td>
+                        <button onClick={() => onSelect(c.id)}>{c.label}</button> ·{' '}
+                        {reading?.state ?? 'Unknown'}
+                      </td>
+                      <td>
+                        {reading?.vbe == null ? 'Unknown' : `${reading.vbe.toFixed(4)} V`} /{' '}
+                        {reading?.vce == null ? 'Unknown' : `${reading.vce.toFixed(4)} V`}
+                      </td>
+                      <td>
+                        {reading?.watts == null
+                          ? 'Unknown'
+                          : `${(reading.watts * 1000).toFixed(3)} mW`}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+          <p>
+            Collector and base currents enter the transistor; emitter current is their sum leaving
+            it. Limited base drive is a switching estimate, not amplifier validation.{' '}
+            <References source="npn" />
+          </p>
+        </div>
+      )}
       {snapshot?.adc && (
         <p data-testid="adc-sample">
           Last ADC sample: A{snapshot.adc.channel} = {snapshot.adc.volts.toFixed(4)} V →{' '}

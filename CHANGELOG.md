@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Circuit workspace Phase 5: grounded-emitter NPN switching, base/collector/emitter currents,
+  operating-point readings, wiring/overload explanations and two runnable switching examples.
+
 - Circuit workspace Phase 4: basic electrical models coupled to Uno GPIO/PWM/ADC, live buttons
   and potentiometers, current/voltage inspection, LED glow, diagnostic history and runnable examples.
 

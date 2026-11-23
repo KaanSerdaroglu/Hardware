@@ -8,6 +8,8 @@ export const EXAMPLES = [
   'Button and GPIO',
   'PWM LED',
   'Potentiometer and ADC',
+  'NPN switch',
+  'NPN weak base drive',
 ] as const;
 export type Example = (typeof EXAMPLES)[number];
 /** Small, auditable AVR program: repeated A0 conversions; result also remains in r25:r24. */
@@ -56,7 +58,36 @@ export function electricalExample(name: Example): CircuitProject {
   const program = (id: string) => {
     p.program = { kind: 'bundled', ...PROGRAMS.find((s) => s.id === id)! };
   };
-  if (name === 'Potentiometer and ADC') {
+  if (name === 'NPN switch' || name === 'NPN weak base drive') {
+    const base = add('resistor', 'base-resistor', 5, 75);
+    base.label = 'Base resistor';
+    if (base.kind === 'resistor') base.parameters.ohms = name === 'NPN switch' ? 2200 : 100000;
+    const pull = add('resistor', 'base-pulldown', 30, 105);
+    pull.label = 'Base pull-down';
+    if (pull.kind === 'resistor') pull.parameters.ohms = 100000;
+    add('junction', 'base-node', 30, 75).label = 'Base junction';
+    add('npn', 'switch', 55, 75).label = 'NPN switch';
+    add('junction', 'collector-node', 70, 95).label = 'Collector junction';
+    add('resistor', 'load', 85, 75).label = 'Collector load';
+    add('resistor', 'led-resistor', 85, 110).label = 'LED resistor';
+    add('led', 'led', 60, 115);
+    add('pushbutton', 'button', 0, 110);
+    wire('uno-1/IOH.6', 'base-resistor/a');
+    wire('base-resistor/b', 'base-node/node');
+    wire('base-node/node', 'switch/base');
+    wire('base-node/node', 'base-pulldown/a');
+    wire('base-pulldown/b', 'uno-1/POWER.6', '#424a48');
+    wire('switch/emitter', 'uno-1/POWER.7', '#424a48');
+    wire('switch/collector', 'collector-node/node');
+    wire('load/b', 'collector-node/node');
+    wire('uno-1/POWER.5', 'load/a', '#b8453a');
+    wire('uno-1/ICSP.2', 'led-resistor/a', '#b8453a');
+    wire('led-resistor/b', 'led/anode');
+    wire('led/cathode', 'collector-node/node');
+    wire('uno-1/IOL.3', 'button/1');
+    wire('button/3', 'uno-1/IOH.7', '#424a48');
+    program('button');
+  } else if (name === 'Potentiometer and ADC') {
     add('potentiometer', 'pot', 30, 75);
     wire('uno-1/POWER.5', 'pot/a', '#b8453a');
     wire('pot/b', 'uno-1/POWER.6', '#424a48');

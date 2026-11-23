@@ -7,15 +7,22 @@ export type Finding = {
   affected: string[];
   observation: string;
   hint: string;
-  source: 'uno' | 'gpio' | 'adc' | 'passive' | 'led' | 'diode' | 'model';
+  source: 'uno' | 'gpio' | 'adc' | 'passive' | 'led' | 'diode' | 'npn' | 'model';
 };
 export type Event = Finding & { cycle: number; revision: number; resolved: boolean };
+export type NpnReading = {
+  state: 'Off' | 'Saturated switch' | 'Limited base drive' | 'Unknown' | 'Outside model';
+  vbe: number | null;
+  vce: number | null;
+  watts: number | null;
+};
 export type Reading = {
   volts: Record<string, number | null>;
   amps: Record<string, number | null>;
   directions: Record<string, string>;
   pins: Record<string, number | null>;
   findings: Finding[];
+  transistors: Record<string, NpnReading>;
 };
 export type Snapshot = {
   generation: number;

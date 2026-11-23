@@ -53,8 +53,17 @@ export const issue = (
   severity: Diagnostic['severity'] = 'error',
 ): Diagnostic => ({ code, affected, observation, hint, severity });
 
-function terminals(d: Device) {
+export function deviceNodes(d: Device): string[] {
   return d.kind === 'npn' ? [d.base, d.collector, d.emitter] : [d.a, d.b];
+}
+/** Independent KCL branches; emitter current is the sum, not a third independent branch. */
+export function deviceBranches(d: Device): { id: string; a: string; b: string }[] {
+  return d.kind === 'npn'
+    ? [
+        { id: d.id, a: d.collector, b: d.emitter },
+        { id: `${d.id}:base`, a: d.base, b: d.emitter },
+      ]
+    : [{ id: d.id, a: d.a, b: d.b }];
 }
 
 /** Gaussian elimination with scaled partial pivoting. Never regularize a floating node to zero. */
@@ -101,20 +110,20 @@ export function solve(circuit: Circuit, maxIterations: number = LIMITS.iteration
     ...new Set([
       '0',
       ...circuit.sources.map((s) => s.node),
-      ...circuit.devices.flatMap(terminals),
+      ...circuit.devices.flatMap(deviceNodes),
       ...(circuit.probes ?? []),
     ]),
   ];
   if (
     names.length > LIMITS.nodes ||
-    circuit.devices.length > LIMITS.devices ||
+    circuit.devices.flatMap(deviceBranches).length > LIMITS.devices ||
     circuit.sources.length > LIMITS.nodes
   ) {
     diagnostics.push(
       issue(
         'capacity',
         [],
-        `The model supports ${LIMITS.nodes} nodes and ${LIMITS.devices} devices.`,
+        `The model supports ${LIMITS.nodes} nodes and ${LIMITS.devices} current branches.`,
         'Reduce the circuit size; larger circuits have not been validated.',
       ),
     );
