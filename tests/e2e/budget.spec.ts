@@ -27,6 +27,8 @@ const BUDGET_KB: Record<string, number> = {
   // Yosys (about 16 MB) loads in its worker after the page, so it is not counted here.
   '/logic?module=counter': 650,
   '/logic?lesson=pwm': 650,
+  // Circuit projects (Phase 7): 318 KB measured; the 3D assembly and worker load with the page.
+  '/circuits': 350,
 };
 
 for (const [path, kb] of Object.entries(BUDGET_KB)) {
@@ -95,3 +97,34 @@ test('each demo program is at most 10 KB of flash', () => {
   };
   for (const s of manifest.sketches) expect(s.bytes, s.id).toBeLessThanOrEqual(10 * 1024);
 });
+
+/**
+ * Circuit simulation throughput smoke budget (Phase 7). Measured on the development container at
+ * a 4× target: UART echo 0.74×, NPN switch 0.67×, PWM LED 0.55× real time. The worker computes at
+ * most 10 ms per ~33 ms frame. This floor only catches gross regressions; it is machine-dependent
+ * and not a real-time guarantee.
+ */
+const CIRCUIT_FLOOR = 0.15;
+for (const name of ['UART echo', 'PWM LED'])
+  test(`the ${name} circuit simulates at least ${CIRCUIT_FLOOR}× real time`, async ({ page }) => {
+    await page.goto('/#/circuits');
+    await page.getByRole('combobox', { name: 'Example circuit', exact: true }).selectOption(name);
+    await page
+      .getByRole('button', { name: 'Load example (replaces draft; undo available)', exact: true })
+      .click();
+    await expect(page.getByRole('button', { name: 'Reset simulation', exact: true })).toBeEnabled();
+    await page.getByRole('combobox', { name: 'Target speed', exact: true }).selectOption('4');
+    await page.getByRole('button', { name: 'Run circuit', exact: true }).click();
+    const simulatedMs = async () =>
+      Number(
+        /Simulated time: ([\d.]+) ms/.exec(
+          (await page.getByTestId('circuit-run-state').textContent()) ?? '',
+        )![1],
+      );
+    await page.waitForTimeout(1000);
+    const start = await simulatedMs(),
+      t0 = Date.now();
+    await page.waitForTimeout(4000);
+    const rate = ((await simulatedMs()) - start) / (Date.now() - t0);
+    expect(rate, `${name} simulated ms per host ms`).toBeGreaterThanOrEqual(CIRCUIT_FLOOR);
+  });

@@ -32,6 +32,9 @@ export function Layout() {
           <NavLink to="/logic" className={navClass}>
             Logic lab
           </NavLink>
+          <NavLink to="/circuits" className={navClass}>
+            Circuit projects
+          </NavLink>
           <NavLink to="/tours" className={navClass}>
             Tours
           </NavLink>

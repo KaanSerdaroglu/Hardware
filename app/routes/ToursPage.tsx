@@ -5,10 +5,12 @@ import { Segmented } from '../components/Segmented';
 import { sketchById } from '../lib/sketches';
 import { loadSuggestions, saveSuggestions, tours } from '../lib/tours';
 import { lessonList } from '../lib/logic/related';
+import { circuitLessonHref, circuitLessons, loadFinished } from '../lib/circuit/lessons';
 
 /** The guided tours, and the switch that turns tour suggestions off for a clean free view. */
 export function ToursPage() {
   const [suggest, setSuggest] = useState(loadSuggestions);
+  const [finished] = useState(loadFinished);
   return (
     <div className="page tours-page">
       <h1>Guided tours</h1>
@@ -51,6 +53,31 @@ export function ToursPage() {
               <p className="muted">
                 {l.steps.length} steps, {l.block.name}
                 {l.status === 'draft' ? ', draft' : ''}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section aria-labelledby="circuit-lessons-title">
+        <h2 id="circuit-lessons-title" className="tours-section-title">
+          Circuit projects: wire it, break it, fix it
+        </h2>
+        <p className="tours-intro">
+          Each lesson loads a circuit around a simulated Uno, often with a mistake in it. Follow the
+          steps, fix the wiring or values, and the lesson checks the live simulation before you move
+          on.
+        </p>
+        <ol className="tour-list">
+          {circuitLessons.map((l) => (
+            <li key={l.id}>
+              <h3>
+                <Link to={circuitLessonHref(l)}>{l.title}</Link>
+              </h3>
+              <p>{l.summary}</p>
+              <p className="muted">
+                {l.steps.length} steps
+                {l.status === 'draft' ? ', draft' : ''}
+                {finished.has(l.id) ? ', finished in this browser' : ''}
               </p>
             </li>
           ))}

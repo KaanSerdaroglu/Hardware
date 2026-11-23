@@ -20,6 +20,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check:content": "tsx tools/check-content.ts",
+    "check:circuit": "tsx tools/check-circuit.ts",
     "check": "npm run lint && npm run typecheck && npm run test && npm run check:content",
     "build:board": "tsx tools/build-board.ts",
     "extract:datasheets": "tsx tools/extract-datasheets.ts",

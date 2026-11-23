@@ -1,0 +1,93 @@
+{
+  "id": "button-pull",
+  "title": "Buttons need a pull resistor",
+  "summary": "See why an input connected only through an open button has no level, then fix it with a pull-down resistor.",
+  "order": 3,
+  "status": "draft",
+  "steps": [
+    {
+      "id": "floating",
+      "title": "An input with nothing on it",
+      "body": "This program copies D2 to the LED on D13. The button joins D2 to 5 V, so pressing it should light the LED.\n\nWhile the button is released, D2 is connected to nothing: it floats. The program still reads it through PIND [1]. A real pin then reads whatever noise is nearby. The model refuses to guess. Click Run circuit: execution stops at the first read of D2 and explains why.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 86,
+          "section": "14.2.4 Reading the Pin Value",
+          "quote": "Independent of the setting of Data Direction bit DDxn, the port pin can be read through the PINxn Register bit"
+        }
+      ],
+      "profiles": ["gpio"],
+      "load": "Floating button input",
+      "select": "button",
+      "checks": [
+        {
+          "expect": "Execution stops because D2 has no determinate level.",
+          "hint": "Click Run circuit, then read the stopping notice in Simulation diagnostics.",
+          "check": {
+            "kind": "finding",
+            "code": "unknown-read",
+            "active": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "pull-down",
+      "title": "Add a pull-down",
+      "body": "A pull-down resistor gives the input a level when nothing else drives it. Add a resistor and set it to 10 kΩ. D2 already has a wire, and a terminal takes only one, so connect the resistor to Pushbutton terminal 4: it is joined inside the button to terminal 3, which goes to D2. Wire its other end to a free Arduino Uno GND pin.\n\nD2 now reads low while the button is released. The electrical edit pauses the simulation; click Run circuit again.",
+      "profiles": ["gpio", "passive"],
+      "checks": [
+        {
+          "expect": "D2 sits at 0 V while the button is released.",
+          "hint": "Pushbutton 4 → 10 kΩ resistor → a free GND pin (for example the GND beside D13).",
+          "check": {
+            "kind": "voltage",
+            "terminal": "uno-1/IOL.3",
+            "max": 0.1
+          }
+        },
+        {
+          "expect": "The program runs without stopping.",
+          "hint": "Click Run circuit.",
+          "check": {
+            "kind": "running"
+          }
+        }
+      ]
+    },
+    {
+      "id": "press",
+      "title": "Press it",
+      "body": "Click Press Pushbutton. D2 is now joined to 5 V; the 10 kΩ pull-down carries only 0.5 mA while you hold it. The program drives D13 high and the LED lights.\n\nThe chip also has built-in pull-ups: if PORTxn is written logic one while the pin is an input, the pull-up resistor is activated [1]. Arduino's INPUT_PULLUP uses it; the button then goes to GND and reads low when pressed.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 85,
+          "section": "14.2.1 Configuring the Pin",
+          "quote": "If PORTxn is written logic one when the pin is configured as an input pin, the pull-up resistor is activated"
+        }
+      ],
+      "profiles": ["gpio", "led"],
+      "checks": [
+        {
+          "expect": "The button is pressed.",
+          "hint": "Use the Press Pushbutton control under the run controls.",
+          "check": {
+            "kind": "pressed",
+            "component": "button"
+          }
+        },
+        {
+          "expect": "The LED carries current.",
+          "hint": "Keep the simulation running while the button is pressed.",
+          "check": {
+            "kind": "current",
+            "branch": "led",
+            "min": 0.005
+          }
+        }
+      ]
+    }
+  ]
+}

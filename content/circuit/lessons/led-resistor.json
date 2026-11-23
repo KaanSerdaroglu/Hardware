@@ -1,0 +1,91 @@
+{
+  "id": "led-resistor",
+  "title": "An LED and its resistor",
+  "summary": "Find why an LED stays dark, fix its direction, then use Ohm's law to choose its current with the series resistor.",
+  "order": 1,
+  "status": "draft",
+  "steps": [
+    {
+      "id": "reversed",
+      "title": "A dark LED",
+      "body": "This circuit runs from the Uno's 5 V pin through a 330 Ω resistor and an LED to GND. The LED stays dark.\n\nAn LED conducts only from anode to cathode. Here it is wired the other way round, so it is reverse biased and no current flows. The diagnostics below say so: read the notice about the LED.",
+      "citations": [],
+      "profiles": ["led", "uno"],
+      "load": "LED reversed",
+      "select": "led",
+      "checks": [
+        {
+          "expect": "The simulation reports the LED as reverse biased.",
+          "hint": "Scroll to Simulation diagnostics; the notice names the LED and the reverse voltage.",
+          "check": {
+            "kind": "finding",
+            "code": "reverse-bias",
+            "active": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "swap",
+      "title": "Turn the LED round",
+      "body": "Reconnect the LED so its anode faces the resistor and its cathode goes to GND. In the Wires list, Disconnect the two LED wires, then add Resistor · B → LED · Anode and LED · Cathode → Arduino Uno · GND, or use Wire mode in the 3D view.\n\nThe model's LED drops 1.6 V and adds 10 Ω once it conducts, so the current is (5 − 1.6) / (330 + 10) ≈ 10 mA. The measurements table shows it.",
+      "profiles": ["led", "passive"],
+      "checks": [
+        {
+          "expect": "About 10 mA flows from anode to cathode.",
+          "hint": "Check that LED Anode connects to the resistor and LED Cathode to GND.",
+          "check": {
+            "kind": "current",
+            "branch": "led",
+            "min": 0.009,
+            "max": 0.011
+          }
+        }
+      ]
+    },
+    {
+      "id": "ohm",
+      "title": "Choose the current",
+      "body": "The resistor sets the current: I = (5 V − 1.6 V) / (R + 10 Ω). Doubling R roughly halves it.\n\nUnder Edit component, choose the resistor, set Resistance to 680 Ω and save. The LED's current falls to about 4.9 mA and its glow dims.",
+      "profiles": ["led", "passive"],
+      "select": "series",
+      "checks": [
+        {
+          "expect": "The resistor is 680 Ω.",
+          "hint": "Edit component → Resistor → Resistance (Ω) = 680 → Save component.",
+          "check": {
+            "kind": "parameter",
+            "component": "series",
+            "name": "ohms",
+            "min": 680,
+            "max": 680
+          }
+        },
+        {
+          "expect": "The LED carries about 4.9 mA.",
+          "hint": "Keep the LED's direction from the previous step.",
+          "check": {
+            "kind": "current",
+            "branch": "led",
+            "min": 0.0045,
+            "max": 0.0055
+          }
+        }
+      ]
+    },
+    {
+      "id": "limits",
+      "title": "Why the resistor matters",
+      "body": "Without the resistor, almost nothing limits the current: the model would stop with an over-current explanation instead of letting a real LED or pin be damaged. This model treats 20 mA as the LED's operating limit, and an Uno pin as limited to 20 mA [1].\n\nYou have finished this lesson. Try removing the resistor to see the explanation, then press Undo.",
+      "citations": [
+        {
+          "doc": "atmega328p",
+          "page": 84,
+          "section": "14.1 Overview",
+          "quote": "The pin driver is strong enough to drive LED displays"
+        }
+      ],
+      "profiles": ["led", "gpio", "uno"]
+    }
+  ]
+}

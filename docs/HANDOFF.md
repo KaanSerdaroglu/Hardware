@@ -7,7 +7,178 @@ Written at the end of the claude.ai session that built phases 0 and 1
 (https://claude.ai/code/session_01UwUXjPHHy8SrWdLonXCn87, 21 Nov 2026), so a Claude Code session
 in the dev container can continue without that conversation.
 
+For the current continuation brief, read [SESSION-TRANSFER.md](SESSION-TRANSFER.md). It distinguishes
+the original release phases from the circuit extension and records the latest owner preferences.
+
 ## The plan
+
+### Circuit workspace extension: phase 7 (23 Nov 2026)
+
+The owner tested and committed Phase 6 and authorized Phase 7, answering a short interview (Phase 7
+Q1–Q8, recorded in [the Phase 7 delivery](circuit-phase7.md#decisions)). Six guided circuit
+lessons now load example circuits, cite datasheet pages or model profiles, and unlock each step
+when live checks (current, voltage, findings, NPN state, transcript, ADC, glow, parameters,
+presses) are met. Lesson goals appear only in the lesson panel. Two broken examples were added
+(LED reversed; floating button input with a generated AVR fixture). The page gained a Lesson
+chooser, a "How this simulator works" section and a polite diagnostics announcement; the Tours page
+lists the lessons with per-browser finished marks.
+
+Budgets: `/circuits` transfers 318 KB (limit 350), the worker reaches 0.55–0.74× real time at a 4×
+target on the container (floor 0.15×), and a long busy run stays within every cap. The circuit is
+not real-time on that machine because the worker computes for at most 10 ms per ~33 ms frame; that
+is reported to the owner rather than changed. Accessibility: axe on `/circuits` and two lessons in
+light/dark, a keyboard-only lesson completion and a fresh-browser export round trip pass.
+
+No dependency, download, mesh or project-format change. Lesson quotes reuse passages already cited
+elsewhere, because no datasheet text cache exists in the container. All lessons are `draft`.
+
+**Next action belongs to the owner:** test Phase 7, review the lesson content and commit when
+satisfied. This completes the approved circuit-workspace plan; later scope (Pico circuits, several
+boards, SPI/I²C, more components) needs a new request.
+
+### Circuit workspace extension: phase 6 (23 Nov 2026)
+
+The owner authorized Phase 6 and answered a short design interview (Phase 6 Q1–Q11, recorded in
+[the Phase 6 delivery](circuit-phase6.md#decisions)). The UART terminal now communicates through the
+project's wires: terminal and USART0 transmitters schedule frame levels at simulated cycles, the
+network solves them, and both receivers sample solved net levels with three-sample majority.
+`McuUart` exclusively owns USART0 in the circuit runner (two-character FIFO, firmware-visible FE0/
+DOR0/UPE0, pin ownership); the explorer's direct serial path is never used there. Wiring, ground,
+contention, mismatch, framing, overrun and unrouted-traffic problems have persistent diagnostics.
+Four examples use the bundled `serial-hello` firmware. At the owner's request (Q11) the idle
+USB-serial chip is modeled on D0 through RN4 1 kΩ, so a floating D0 now reads high.
+
+No dependency, download, mesh or project-format change was added. Two Phase 4 tests that asserted
+UART was unsupported were updated. Validation: 323 unit tests passed (one existing skip); 19 circuit
+desktop browser tests (including 4 new UART tests) and 6 explorer simulation tests passed; lint,
+TypeScript, content validation, `check:circuit` (32 cases / 73 checks) and the build pass. Phone
+tests were excluded as previously requested.
+
+Phase 6 was tested and committed by the owner before Phase 7 began.
+
+### Circuit workspace extension: phase 5 (23 Nov 2026)
+
+The owner authorized Phase 5 and explicitly discontinued phone-display checks. The existing NPN
+component now participates in synchronous Uno circuit simulation, with separate base/collector/
+emitter currents, Off/Saturated switch/Limited base drive/Unknown states, VBE/VCE and dissipation.
+Detected terminal mistakes, unsupported emitter topology, weak drive and overloads produce persistent
+explanations and correction hints. Two runnable examples use the existing button firmware.
+See [Phase 5 model limits and visual walkthrough](circuit-phase5.md).
+
+The grounded-emitter electrical profile is authored, not a manufacturer SPICE model. Its conservative
+10:1 drive budget uses the 2N3904 saturation-test ratios; the nominal coefficients stay within the
+cited voltage bounds at 10 mA/1 mA and 50 mA/5 mA collector/base current. Those source tests are pulsed;
+this is not a full characteristic fit or amplifier validation. The onsemi rev. 3 PDF was read after
+an advance web-request announcement. No dependency, downloaded file, mesh or schema migration was
+added. Floating operating points remain Unknown and stop with hints; examples use explicit base
+pull-down and collector resistors rather than hidden solver leakage.
+
+Desktop validation covers both examples, actual firmware, correction/history, overload/undo,
+disconnected-emitter reporting and paused reload, plus existing circuit assembly/project regressions.
+Desktop captures were inspected. Phone tests were excluded as requested.
+
+Validation: 304 unit tests passed (one existing skip), 14 desktop browser tests passed. Production
+build, TypeScript, ESLint, content validation, changed-file formatting and the shared feasibility
+harness (32 cases / 73 checks) pass.
+
+Phase 5 was tested and committed by the owner before Phase 6 began. Earlier delivery notes below
+are historical.
+
+### Circuit workspace extension: phase 4 (23 Nov 2026)
+
+The owner authorized Phase 4. The circuit editor now has a separate worker running bounded
+quasi-static resistor, pot, switch, LED and diode models coupled synchronously to Uno GPIO/PWM
+and ADC. It includes Run/Pause/Step/Reset, live saved pot settings, transient button controls,
+voltage/signed-current tables, LED glow, a bounded digital trace and persistent fault history with
+hints, source-page links and affected-object selection. Five examples provide visual entry points.
+See [Phase 4 model limits and visual walkthrough](circuit-phase4.md).
+
+The Phase 1 kernel is shared with production. Device equations and nominal ratings are explicit
+teaching profiles, not manufacturer SPICE models. Unused breadboard contacts are excluded from
+solver capacity. Unknown inputs stay unknown; immediate masks and interrupt save/restore retain
+validity without changing interrupt timing. Program loading verifies hashes and rejects stale
+responses. Electrical edits pause while preserving CPU state; layout edits keep running; program
+changes/restores/Reset start fresh. This phase adds no dependencies or downloaded assets.
+
+Validation: 286 unit tests passed (one pre-existing skip), 19 targeted browser checks passed,
+including assembly, underside views, accessibility and the feasibility report. Build, TypeScript,
+ESLint and content validation pass. An unrelated Pico timing test exceeded its timeout under
+concurrent browser load; its isolated rerun and the full sequential unit run both passed.
+
+**Next action belongs to the owner:** test Phase 4 and commit when satisfied. **Stop here; do not
+begin Phase 5 until explicitly requested.** Earlier delivery notes below are historical.
+
+### Circuit workspace extension: phase 3 (23 Nov 2026)
+
+The owner authorized phase 3 after testing/committing phase 2. `#/circuits` now includes the
+3D assembly: Explore/Arrange/Wire modes, movable/rotatable Uno and components, whole-part
+breadboard snap previews, selectable named terminals, terminal-based wires, bend/color controls,
+fit/focus/top/underside cameras and equivalent keyboard-accessible forms. Preview/apply/cancel
+keeps pointer motion out of autosave and history; applying one placement is one undoable edit.
+Moving a breadboard carries inserted components and wire endpoints without changing topology.
+
+The Uno reuses existing geometry. Other parts are generated illustrations with reference-page
+citations and explicit software-defined formed-lead footprints. No manufacturer mesh is claimed.
+The existing virtual breadboard v1 contact layout and serialized schema are unchanged; its new
+geometry is 50 × 84 × 8 mm. Old logical insertions are preserved and visibly flagged when their
+geometry does not fit. Graphics failures leave the named connection/placement forms usable.
+Electrical behavior, real component calibration and wired UART execution remain later phases.
+See [phase 3 model provenance, limits and visual walkthrough](circuit-phase3.md).
+
+Validation: 265 unit tests passed (one pre-existing skip), 16 targeted browser checks passed,
+including mobile accessibility, graphics fallback and existing board underside views. TypeScript,
+production build, ESLint, content validation and changed-code formatting checks pass. Desktop,
+underside and phone screenshots were inspected locally.
+
+Official documentation was researched online with advance announcements. No packages, source
+PDFs or model archives were added/downloaded into the repository; no commits or pushes were made.
+
+**Next action belongs to the owner:** test phase 3 and commit when satisfied. **Stop here; do not
+begin phase 4 until explicitly requested.** The phase 2 notes below are historical.
+
+### Circuit workspace extension: phase 2 (23 Nov 2026)
+
+The owner approved all sixteen scope decisions in [the circuit workspace plan](circuit-workspace-plan.md)
+and authorized implementation one delivery phase at a time. **After each phase, stop, explain
+what changed and how to test it visually, then wait for the owner. The owner makes all commits.**
+
+Phase 1 adds the isolated `tools/circuit/` numerical/UART proof and `npm run check:circuit`.
+It generates `public/generated/circuit-feasibility.html` for visual inspection: working circuits,
+fault explanations/hints, measurements and sampled UART plots. The existing app is unchanged.
+See [phase 1 results, limitations and test steps](circuit-phase1.md) and
+[source audit](circuit-phase1-sources.md). The custom PWL approach is selected for the bounded
+initial scope; fixture parameters are synthetic, physical component calibration is still required,
+and ngspice has not been installed or benchmarked. No packages/assets were downloaded.
+
+The owner then authorized **phase 2: project and connections**. The app now has a lazy-loaded
+`#/circuits` page, reached through **Circuit projects** in the main navigation. It provides a
+form-based connection editor, component settings and saved placement, explicit lead insertions,
+contact-map highlighting and connection-group inspection. This page deliberately has no Run
+control or 3D scene: geometry belongs to phase 3, electrical behavior to phases 4–5, wired UART
+execution to phase 6. The virtual UART can be added and wired as a saved connection plan now.
+
+The version 1 schema, fixed-contact net compiler and transactional session live in
+`app/schemas/circuit.ts` and `app/lib/circuit/`. Edits are validated before publication, retain
+stable terminal identities, distinguish layout/electrical revisions and support 50-step undo/redo.
+Breadboard movement carries inserted parts using relative transforms. Deleting a breadboard
+detaches its parts at their world positions. Wire crossings never create implicit junctions.
+
+Browser autosave uses `hardware-explorer:circuit:v1`; strict JSON export/import includes programs
+(manifest ID + checksum for bundled images, embedded text for uploaded HEX). Invalid imports
+preserve the project. Storage errors remain visible; unreadable saved data and conflicting
+other-tab writes block autosave until explicit replacement. Recovery export preserves the saved
+copy. Imported/reopened projects are stopped; history and resolved diagnostics are session-local.
+
+The breadboard is an explicitly **virtual v1 definition** (30 split rows, four separate continuous
+25-hole rails), not the candidate BB400 or a downloaded manufacturer model. Lead insertion is a
+logical binding only in this phase; physical fit is not checked. Preserve this version's semantics
+if later geometry adopts a different manufacturer layout. No new dependencies, web requests,
+downloads or commits were made.
+
+**Next action belongs to the owner:** visually test [the phase 2 walkthrough](circuit-phase2.md)
+and commit when satisfied. **Stop here. Do not begin phase 3 until explicitly requested.**
+
+### Original release plan
 
 Full brief: https://claude.ai/artifact/CHmqcPbhHWEkQkzE4vbg9j. Twelve phases in three releases;
 each ends with tests passing, then **stop and report**.

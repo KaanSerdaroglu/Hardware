@@ -1,0 +1,164 @@
+[
+  {
+    "id": "uno",
+    "text": "The Uno is already powered: ideal 5 V and 3.3 V rails relative to GND. GPIO is limited to 20 mA and the 3.3 V rail to 50 mA, following the official pinout. This teaching model additionally caps external 5 V loads at 200 mA; this is an app budget, not a regulator rating. USB, VIN, RESET, external AREF and power selection are not simulated. The USB-interface MCU is modeled only as a powered, idle TXD holding D0 high through RN4 (1 kΩ); there is no USB host, no USB data and no direct serial path in the circuit workspace.",
+    "references": [
+      {
+        "title": "Arduino UNO Rev3 schematic",
+        "url": "https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf",
+        "page": 1,
+        "revision": "Rev3"
+      },
+      {
+        "title": "Arduino UNO Rev3 full pinout",
+        "url": "https://docs.arduino.cc/resources/pinouts/A000066-full-pinout.pdf",
+        "page": 1,
+        "revision": "12-Nov-2026"
+      }
+    ]
+  },
+  {
+    "id": "gpio",
+    "text": "Inputs use guaranteed low at or below 1.5 V and high at or above 3 V for 5 V VCC; the interval between is unknown. Floating inputs stay unknown. Outputs use a nominal 25 Ω resistance and pull-ups 30 kΩ: teaching approximations, not calibrated transistor curves. Total absolute GPIO current is conservatively capped at 100 mA, rather than relying on port-group exceptions. Electrical feedback uses every modeled transition, even when the display trace is truncated.",
+    "references": [
+      {
+        "title": "ATmega328P: DC characteristics",
+        "url": "https://docs.arduino.cc/resources/datasheets/Atmel-42735-8-bit-AVR-Microcontroller-ATmega328-328P_Datasheet.pdf",
+        "page": 365,
+        "revision": "Atmel-42735B, 11/2016"
+      }
+    ]
+  },
+  {
+    "id": "adc",
+    "text": "Supported ADC operation: single conversions on A0–A5, prescaler 128, AVCC = 5 V or internal 1.1 V reference. Sample at 13.5 ADC clocks on the first conversion, then 1.5; complete at 25/13 clocks. Conversion start is aligned to the instruction that starts it, not to an independently phased ADC clock. Events execute at instruction boundaries. Source impedance, noise, reference settling and sample capacitance are not modeled. Voltages outside 0–5 V are rejected before conversion; a valid input above the reference saturates at 1023 and is reported.",
+    "references": [
+      {
+        "title": "ATmega328P: conversion timing",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 249,
+        "revision": "DS40002061B"
+      },
+      {
+        "title": "ATmega328P: ADC result",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 256,
+        "revision": "DS40002061B"
+      }
+    ]
+  },
+  {
+    "id": "passive",
+    "text": "Resistors are ideal Ohmic branches with a virtual 0.25 W budget. A potentiometer splits its total resistance at the saved wiper position; positions 0 and 1 make ideal endpoint contacts. Its virtual 0.1 W budget is apportioned to each track section. These app ratings do not describe the generated physical package. The pushbutton has permanent 1–2 and 3–4 pairs, an open circuit when released, and a nominal 1 Ω contact between pairs when pressed; bounce is omitted.",
+    "references": [
+      {
+        "title": "Vishay MRS16/MRS25: resistor reference",
+        "url": "https://www.vishay.com/docs/28724/mrs16m25.pdf",
+        "page": 1,
+        "revision": "07-Mar-2016"
+      },
+      {
+        "title": "Bourns 3386: potentiometer reference",
+        "url": "https://www.bourns.com/docs/product-datasheets/3386.pdf",
+        "page": 2,
+        "revision": "reference linked in Phase 3"
+      },
+      {
+        "title": "Omron B3F: contact reference",
+        "url": "https://components.omron.com/us-en/system/files/2023-01/datasheet_pdf/A070-E1.pdf",
+        "page": 7,
+        "revision": "A070-E1"
+      }
+    ]
+  },
+  {
+    "id": "led",
+    "text": "All LED colors share one red-reference teaching profile: I = max(0, (Vanode − Vcathode − 1.6 V) / 10 Ω), matching TLDR5800's typical 1.8 V point at 20 mA. Colors change appearance only. The app stops above 20 mA, a conservative operating envelope rather than the part's absolute maximum. Brightness is average positive current over simulated time, normalized to 20 mA, not photometry. Reverse bias is reported; reverse leakage, breakdown and heating are omitted.",
+    "references": [
+      {
+        "title": "Vishay TLDR5800: electrical characteristics",
+        "url": "https://www.vishay.com/docs/83004/tldr5800.pdf",
+        "page": 2,
+        "revision": "1.9, 16-Mar-2015"
+      }
+    ]
+  },
+  {
+    "id": "diode",
+    "text": "The diode uses a simple teaching profile I = max(0, (Vanode − Vcathode − 0.6 V) / 10 Ω), inspired by the 1N4148 forward curve. This approximation gives 0.7 V at 10 mA and is not a manufacturer SPICE model. The app stops above 100 mA. Reverse leakage, breakdown, capacitance and recovery time are omitted; reverse bias is reported.",
+    "references": [
+      {
+        "title": "Vishay 1N4148: forward curve and electrical characteristics",
+        "url": "https://www.vishay.com/docs/81857/1n4148.pdf",
+        "page": 2,
+        "revision": "1.6, 07-Nov-2024"
+      }
+    ]
+  },
+  {
+    "id": "npn",
+    "text": "Grounded-emitter NPN switching profile, referencing onsemi 2N3904: 1 Emitter, 2 Base, 3 Collector. IB = max(0, (VBE − 0.65 V) / 50 Ω); IC = min(10 × IB, max(0, (VCE − 0.1 V) / 2 Ω)); emitter current is IB + IC. The 10:1 ratio is a conservative switching-drive budget, not physical active-region hFE. Nominal coefficients are teaching choices checked against the datasheet saturation test bounds at IC/IB = 10 mA/1 mA and 50 mA/5 mA. Those reference tests are pulsed (at most 300 µs and 2% duty), not continuous-operation guarantees. Limits are 0–5 V forward operation, 5 mA base, 50 mA collector and a virtual 100 mW dissipation budget. These app limits are not absolute maximum ratings. Limited base drive produces a warning and approximate switch readings, not a validated amplifier response. Emitter must connect directly to GND. Floating terminals, shorted collector terminals, reverse operation and overloads are reported. Leakage, storage delay, capacitance, temperature, heating and breakdown are omitted. Use an explicit base pull-down and a resistive collector path when the ideal off-state junctions would otherwise leave nodes floating.",
+    "references": [
+      {
+        "title": "onsemi 2N3904: pinout and ratings",
+        "url": "https://www.onsemi.com/pdf/datasheet/2n3904-d.pdf",
+        "page": 1,
+        "revision": "3, October 2024"
+      },
+      {
+        "title": "onsemi 2N3904: saturation test conditions and switching characteristics",
+        "url": "https://www.onsemi.com/pdf/datasheet/2n3904-d.pdf",
+        "page": 2,
+        "revision": "3, October 2024"
+      }
+    ]
+  },
+  {
+    "id": "uart",
+    "text": "The UART terminal is a virtual logic-level instrument, not RS-232 or USB. Its TX drives 0 V or 5 V relative to its own GND through a virtual 100 Ω; its RX draws no current and uses the GPIO thresholds (low at or below 1.5 V, high at or above 3 V). Without its GND on circuit ground, its TX is Unknown and it cannot receive. It is fixed at 8 data bits, no parity, 1 stop bit, at 9600–115200 baud. USART0 supports asynchronous 5–8 data bits, none/even/odd parity, 1 or 2 stop bits, normal or double speed; 9-bit, synchronous, master-SPI and multi-processor modes stop. While enabled, TXD (PD1) is the transmitter's output and RXD (PD0) is an input whose pull-up PORTD0 still selects. Every receiver starts a frame on a high-to-low transition and decides each bit by the majority of three samples at its centre; only the first stop bit is checked. USART0 holds two received characters plus one in the shift register; FE0, UPE0 and DOR0 are visible in UCSR0A. A mismatch warning appears above a 2% rate difference, the datasheet's recommended limit for 8-bit frames at normal speed. A frame starts on the UDR0 write; UDRE0 follows avr8js and stays clear for the whole frame. Events execute at instruction boundaries. The PD1 waveform is generated from the transmitted byte and frame settings.",
+    "references": [
+      {
+        "title": "ATmega328P: alternate functions of Port D (RXD/TXD override)",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 99,
+        "revision": "DS40002061B"
+      },
+      {
+        "title": "ATmega328P: asynchronous clock recovery and data recovery",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 193,
+        "revision": "DS40002061B"
+      },
+      {
+        "title": "ATmega328P: asynchronous operational range",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 194,
+        "revision": "DS40002061B"
+      },
+      {
+        "title": "ATmega328P: UCSR0A receive error flags",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 200,
+        "revision": "DS40002061B"
+      },
+      {
+        "title": "Arduino UNO Rev3 schematic: RN4 between D0/D1 and the ATmega16U2",
+        "url": "https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf",
+        "page": 1,
+        "revision": "Rev3"
+      }
+    ]
+  },
+  {
+    "id": "model",
+    "text": "The circuit workspace solves bounded quasi-static resistive networks: no capacitors, inductors, temperature or destruction. The budget is 32 nodes and 64 branches including MCU drivers and two branches per NPN; unused breadboard holes are excluded. Track sections below 1 µΩ are outside the numerical envelope. Singular networks keep unknown readings. Wired UART, SPI, I²C and other unmodeled peripherals require later work. Detection is limited to the checks described here; passing them is not hardware certification. Severe findings stop execution, while warnings remain in diagnostic history. A conservative whole-port read may stop if the program's immediate bit mask cannot be established.",
+    "references": [
+      {
+        "title": "ATmega328P: port input operation (hardware reference; app limits are specified here)",
+        "url": "https://docs.arduino.cc/resources/datasheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+        "page": 86,
+        "revision": "DS40002061B"
+      }
+    ]
+  }
+]

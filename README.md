@@ -2,7 +2,10 @@
 
 Learn how hardware works on the inside. Click any part of a real Arduino Uno, open its
 ATmega328P chip, and watch the blocks inside work while real code runs. A second lab turns
-Verilog into gates you can see and simulate. Everything runs in the browser.
+Verilog into gates you can see and simulate. **Circuit projects** let you wire LEDs, buttons,
+potentiometers, a transistor and a virtual serial terminal to a 3D Uno, run real programs through
+the circuit, and follow guided lessons that check your fixes against the live simulation.
+Everything runs in the browser.
 
 Project brief: <https://claude.ai/artifact/CHmqcPbhHWEkQkzE4vbg9j>
 
@@ -71,6 +74,13 @@ it to GitHub Pages. In the repository settings, set **Pages → Source** to **Gi
 | 7 · Guided tours, release 1   | Planned |
 | 8–9 · Logic lab, release 2    | Planned |
 | 10–11 · Extensions, release 3 | Planned |
+
+## Circuit projects
+
+`#/circuits` (navigation: **Circuit projects**) is a bounded, quasi-static circuit simulator around
+the Uno, delivered in seven phases: see `docs/circuit-workspace-plan.md` and `docs/circuit-phase1.md`
+… `docs/circuit-phase7.md`. Six guided lessons live in `content/circuit/lessons/` and are listed on
+the Tours page. What the models leave out is in `docs/simulation-differences.md`.
 
 ## How the 3D board is made
 

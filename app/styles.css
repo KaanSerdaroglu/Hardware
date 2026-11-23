@@ -170,6 +170,10 @@ code,
   display: flex;
   gap: var(--space-5);
   height: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  flex-shrink: 1;
 }
 
 .nav-link {
@@ -2845,4 +2849,357 @@ code.mono {
 }
 .fpga-table td {
   text-align: right;
+}
+
+/* Circuit project editor. Geometry and simulation are separate later phases. */
+.circuit-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-bottom: var(--space-7);
+}
+.circuit-page > header {
+  max-width: 760px;
+  margin-bottom: var(--space-6);
+}
+.circuit-page h2 {
+  font-size: var(--step-2);
+  margin: 0 0 var(--space-4);
+}
+.circuit-page h3 {
+  font-size: var(--step-1);
+}
+.circuit-page p {
+  line-height: 1.5;
+}
+.circuit-page label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: var(--space-2) 0;
+}
+.circuit-page input,
+.circuit-page select,
+.circuit-page button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 8px 10px;
+  min-height: 40px;
+  max-width: 100%;
+}
+.circuit-page input,
+.circuit-page select {
+  width: 100%;
+}
+.circuit-page button {
+  cursor: pointer;
+}
+.circuit-page button:hover:not(:disabled) {
+  border-color: var(--gold-ink);
+  background: var(--gold-wash);
+}
+.circuit-page button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.circuit-section {
+  border-top: 1px solid var(--line);
+  padding: var(--space-5) 0;
+  min-width: 0;
+}
+.circuit-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+}
+.circuit-row,
+.circuit-actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.circuit-row label {
+  flex: 1;
+  min-width: 90px;
+}
+.circuit-actions {
+  margin: var(--space-3) 0;
+}
+.circuit-component-editor form + form {
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-4);
+}
+.circuit-muted {
+  color: var(--ink-muted);
+}
+.circuit-endpoint {
+  border: 1px solid var(--line);
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  min-width: 0;
+}
+.circuit-connections {
+  padding: 0;
+  list-style: none;
+}
+.circuit-connections li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-2) 0;
+  overflow-wrap: anywhere;
+}
+.circuit-diagnostics li {
+  margin-bottom: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.circuit-diagnostics li p {
+  margin: var(--space-1) 0;
+}
+.circuit-net-members {
+  max-height: 240px;
+  overflow-y: auto;
+  padding-left: var(--space-5);
+}
+.circuit-breadboard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 16px;
+  padding: var(--space-3);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.circuit-contact-group {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+.circuit-contact-group span {
+  text-align: center;
+  font-size: 10px;
+  line-height: 22px;
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  min-width: 0;
+}
+.circuit-contact-group.rail {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(10, 1fr);
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+}
+.circuit-contact-group span.occupied {
+  background: var(--gold-wash);
+  color: var(--gold-ink);
+  font-weight: 700;
+}
+.circuit-contact-group span.connected {
+  outline: 2px solid var(--gold-ink);
+  outline-offset: -2px;
+}
+@media (max-width: 760px) {
+  .circuit-columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .circuit-page {
+    padding: var(--space-4);
+  }
+  .app-nav {
+    gap: var(--space-3);
+  }
+}
+
+/* Circuit assembly viewport and its equivalent form controls. */
+.circuit-stage {
+  height: 480px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  background: var(--mat);
+}
+.circuit-stage > p {
+  padding: var(--space-4);
+}
+.circuit-stage[data-mode='Arrange'] canvas {
+  cursor: grab;
+}
+.circuit-stage[data-mode='Wire'] canvas {
+  cursor: crosshair;
+}
+.circuit-workspace button[aria-pressed='true'] {
+  border-color: var(--gold-ink);
+  background: var(--gold-wash);
+  color: var(--gold-ink);
+}
+.circuit-model-label {
+  display: block;
+  white-space: nowrap;
+  padding: 3px 7px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 13px;
+}
+.circuit-hover-label {
+  min-height: 1.5em;
+  margin: var(--space-2) 0;
+}
+.circuit-placement-preview,
+.circuit-wire-preview {
+  border-left: 3px solid var(--gold-ink);
+  padding: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0;
+  background: var(--gold-wash);
+}
+.circuit-placement-issues {
+  border-left: 3px solid var(--error);
+  padding: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0;
+}
+.circuit-page label.circuit-check {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+.circuit-check input {
+  width: 18px;
+  min-height: 18px;
+}
+.circuit-model-source {
+  margin: var(--space-4) 0;
+}
+.circuit-snap-form {
+  margin: var(--space-4) 0;
+}
+.circuit-mode-help {
+  max-width: 85ch;
+}
+@media (max-width: 760px) {
+  .circuit-stage {
+    height: 360px;
+  }
+}
+
+.circuit-measurements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.circuit-measurements table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.circuit-measurements th,
+.circuit-measurements td {
+  padding: 0.4rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.circuit-measurements caption {
+  text-align: left;
+  font-weight: 600;
+  padding-block: 0.5rem;
+}
+.circuit-measurements th:nth-child(2),
+.circuit-measurements td:nth-child(2),
+.circuit-measurements button {
+  white-space: nowrap;
+}
+.circuit-references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-size: 0.8rem;
+  margin-block: 0.5rem;
+}
+.circuit-sim-diagnostics > li {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.circuit-trace {
+  width: 100%;
+  max-height: 8rem;
+  border-bottom: 1px solid var(--line);
+}
+.circuit-lesson {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  background: var(--panel);
+  padding: var(--space-4) var(--space-5);
+  margin-block: var(--space-4);
+  max-width: 60rem;
+}
+.circuit-lesson-checks {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-3) 0;
+}
+.circuit-lesson-checks li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.circuit-lesson-checks li[data-met='true'] strong {
+  color: var(--logic-high);
+}
+.circuit-lesson-hint {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+.circuit-lesson-start {
+  margin-top: var(--space-3);
+  max-width: 40rem;
+}
+.circuit-about {
+  margin-top: var(--space-3);
+  max-width: 60rem;
+}
+.circuit-terminal {
+  border-top: 1px solid var(--line);
+  margin-block: var(--space-5);
+  padding-top: var(--space-3);
+}
+.circuit-terminal-wiring {
+  margin: var(--space-2) 0;
+  padding-left: 1.1rem;
+  font-size: var(--step--1);
+  overflow-wrap: anywhere;
+}
+.circuit-terminal-log {
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: var(--space-3);
+  min-height: 6rem;
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: var(--space-2) 0;
+}
+.circuit-terminal-tx {
+  color: var(--gold-ink);
+}
+.circuit-terminal-note {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+.circuit-simulation details {
+  margin-block: 0.8rem;
 }

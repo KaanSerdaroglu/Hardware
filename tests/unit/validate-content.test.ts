@@ -1,4 +1,6 @@
-import { resolve } from 'node:path';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkBitTable, validateContent } from '../../tools/lib/validate-content';
 import type { ChipRegister } from '../../app/schemas';
@@ -16,11 +18,42 @@ describe('validateContent', () => {
       pins: 0,
       chips: 1,
       lessons: 1,
+      circuitLessons: 0,
       askQuestions: 0,
       sketches: 0,
       logicStarters: 0,
       logicLessons: 0,
     });
+  });
+
+  it('rejects circuit lessons with unknown circuits, components or uncited text', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'content-'));
+    cpSync(fixture('content-valid'), dir, { recursive: true });
+    mkdirSync(join(dir, 'circuit/lessons'), { recursive: true });
+    const step = (id: string, extra: object) => ({ id, title: id, body: 'Text.', ...extra });
+    const lesson = (id: string, steps: object[]) =>
+      writeFileSync(
+        join(dir, `circuit/lessons/${id}.json`),
+        JSON.stringify({
+          id,
+          title: id,
+          summary: 'Broken on purpose.',
+          order: 1,
+          status: 'draft',
+          steps,
+        }),
+      );
+    lesson('wrong-names', [
+      step('one', { profiles: ['led'], load: 'No such circuit' }),
+      step('two', { profiles: ['led'], load: 'Powered LED', select: 'ghost', body: 'See [2].' }),
+    ]);
+    lesson('uncited', [step('one', { load: 'Powered LED' }), step('two', {})]);
+    const errors = validateContent(dir).errors.join('\n');
+    expect(errors).toContain('"No such circuit" is not an example circuit');
+    expect(errors).toContain('"ghost" is not a component of the loaded circuit');
+    expect(errors).toContain('cites [2], but there are 0 citations');
+    expect(errors).toContain('every step cites a datasheet page or a cited model profile');
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it('reports every problem in the invalid sample content', () => {

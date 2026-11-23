@@ -10,6 +10,9 @@ where to change things.
 > `docs/simulation-differences.md` is its companion for anything where a simulation differs from
 > real hardware.
 
+For a new LLM session, read [SESSION-TRANSFER.md](SESSION-TRANSFER.md) for the current circuit
+phase, owner preferences, remaining work and verification baseline.
+
 State as of **22 Nov 2026**: all twelve planned phases are done except Ask (phase 3), which is
 paused. Releases: 1 (microcontroller lab), 2 (logic lab), 3 (compiler, Raspberry Pi Pico, FPGA
 view, installable). Tags are created by the owner. The original project brief is
@@ -67,6 +70,124 @@ learner's browser, from a static site.
 
 Audience: curious learners, hobbyists and students. Every explanation is tied to the page of a
 datasheet (or a schematic or source file) it came from.
+
+### Circuit projects (extension phase 7, 23 Nov 2026)
+
+**Circuit projects** in the main navigation opens `#/circuits`, a saved Uno circuit editor with
+a lazy-loaded 3D assembly and equivalent form controls. Explore selects objects/terminals;
+Arrange previews movement and whole-part breadboard snapping; Wire previews named endpoints
+before connecting them. Undoable placement, rotation, wire bends/colors, top/underside views,
+whole-circuit fitting and selected-object focusing are available. Phase 4 runs basic resistive
+electrical circuits coupled to the Uno; Phase 5 adds grounded-emitter NPN switching; Phase 6 makes
+the virtual UART terminal communicate through its wires; Phase 7 adds six guided lessons with live
+goal checks, a "How this simulator works" section, accessibility coverage and budgets. The existing
+explorers' simulation and serial monitors are unchanged.
+
+- `app/schemas/circuit.ts`: strict version 1 JSON format, stable IDs, versioned component
+  definitions, parameters, parent-relative poses, wire endpoints/color/bends, insertions, program.
+  Bounds: one Uno, 64 components, 512 wires, 512 insertions, 32 bends per wire, 1 MB serialized
+  project, 150 KB HEX text and optional 100 KB source. These are editor/storage limits, not
+  validated solver capacity. Uploaded program data must fit the Uno's existing 32 KB HEX parser.
+- `app/lib/circuit/catalog.ts`: named terminals, Uno header IDs and copper nets from the existing
+  official-CAD board model; a software-defined breadboard v1 with 30 rows of two five-hole strips
+  and four isolated continuous 25-hole rails. Other parts currently have logical terminal names,
+  not calibrated package geometry. Resistors/semiconductors do not merge their terminals.
+- `app/lib/circuit/project.ts`: structural validation and deterministic fixed-contact net
+  compilation. Explicit wires and insertion bindings join groups; crossings and layout do not.
+  A physical terminal accepts one wire or lead; explicit junctions allow branches. Unknown
+  fields, versions, endpoints, stale bundled checksums and invalid HEX are rejected visibly.
+- `app/lib/circuit/session.ts`: validated atomic edits, separate electrical/layout revisions,
+  coordinator pause hook for electrical edits, parent-relative breadboard movement, deletion
+  cleanup, 50-edit undo/redo and autosave. Revision numbers remain monotonic across undo/redo.
+  `localStorage` key: `hardware-explorer:circuit:v1`. Errors preserve the current draft; corrupt
+  saved data and detected other-tab changes block overwrite pending explicit replacement.
+  Browser storage has no atomic cross-tab compare-and-swap: simultaneous writes in the narrow
+  read/write interval remain a limitation. Export files remain the portable backup mechanism.
+- `app/lib/circuit/geometry.ts`: stable local/world terminal coordinates, component bounds,
+  wire paths, whole-part snapping and legacy placement diagnostics. Every inserted lead must
+  align with an available hole for a new snap. Parent rotation uses the same transform as the
+  scene, and moving an assembly never changes its existing connections. Preview application
+  checks the original revision to reject stale edits. New components spawn beside the assembly.
+- `app/components/circuit/`: Explore/Arrange/Wire controls, preview/apply/cancel, generated
+  component visuals and the existing Uno PCB/package renderer. The 400 breadboard contacts are
+  instanced per board. Terminal clicks and named forms share the same transactional model.
+  Empty-space camera gestures stay separate from Arrange drags. The floor grid is one-sided,
+  underside lighting is provided, and framing includes component bounds and wire routes.
+  WebGL loading/context failures display recovery instructions while retaining form controls.
+- `app/lib/circuit/modelSources.ts`: in-app provenance and manufacturer reference-page links.
+  Added shapes are generated illustrations, not manufacturer meshes. Formed-lead footprints
+  are explicit software definitions, not a claim that every real variant fits identically.
+- `app/routes/CircuitProjectPage.tsx`: keyboard-accessible form controls, wire preview/list,
+  insertion list, contact map with equivalent named-terminal inspector, program upload, recovery
+  exports and persistent edit/storage diagnostics with correction hints and resolved history.
+  Undo history and resolved messages last for this page session; project contents persist.
+
+Saving preserves project contents, not processor state. Uploaded HEX contents and optional source
+are embedded; bundled images use an ID plus checked manifest hash. Restoring starts stopped.
+Wire bends/colors have form controls and are displayed in 3D; source editing remains outside this
+page. Independent movement of inserted parts is blocked until unplugged; explicit insertion
+previews can rebind a whole part. Legacy Phase 2 logical bindings remain intact and receive visible
+placement warnings if incomplete or misaligned. Body collisions, lead flex and wire tension are
+not modeled. Diagnostics cover placement/edit/import/storage problems and supported electrical
+fault checks, with correction hints and resolved history. Wire endpoints follow terminals; bend coordinates stay in world
+space. Uncommitted previews never enter autosave/export or the undo stack.
+
+The electrical coordinator lives in `app/lib/circuit/electrical/`: `client.ts` owns worker lifecycle,
+generation checks and verified program loading; `worker.ts` bounds execution work; `runner.ts`
+couples real Uno instructions to GPIO transitions and delayed ADC samples; `network.ts` adapts
+project nets to versioned teaching profiles; `solver.ts` is shared with the Phase 1 harness.
+`npn.ts` defines the conservative grounded-emitter switching profile and its operating-point checks.
+`uart.ts` is the wired UART bridge: `McuUart` exclusively owns USART0 (its byte callbacks and UDR0/
+UCSR0A hooks), `LineTransmitter` schedules frame levels at simulated cycles, `LineReceiver` samples
+solved net levels with three-sample majority, and `CycleQueue` keeps every UART action at absolute
+cycles behind one avr8js clock event. The network adds the terminal's 100 Ω TX driver (Unknown when
+its GND is not on circuit ground) and the idle USB-serial chip's RN4 1 kΩ branch on D0.
+The network includes both base/emitter and collector/emitter KCL branches, sums emitter current for
+display, and counts both independent branches toward capacity and supply-current accounting.
+`inputValidity.ts` tracks partially unknown port reads through immediate masks and interrupt
+save/restore without altering interrupt timing. `pins.ts` derives supported header mapping directly
+from official CAD nets, excluding RESET/PC6. Unused breadboard contacts do not consume solver capacity.
+
+`CircuitSimulation.tsx` provides Run/Pause/Step/Reset, live buttons and saved pot positions, voltage
+and signed-current tables, LED glow, a bounded digital trace, persistent simulation diagnostics,
+thirteen examples, including normal and weak-base-drive NPN switches, four UART circuits, a
+reversed LED and a floating button input, and
+`CircuitTerminal.tsx`, one panel per UART terminal (wiring/USART0 status, transcript, Send with line
+ending, Clear).
+`content/circuit/electrical.json` contains model assumptions and revisioned
+source-page links, checked by `ElectricalProfilesSchema` during content validation. The ADC example
+is a small generated AVR assembly fixture embedded as portable HEX/source; it does not use Serial.
+
+Electrical edits pause before worker configuration and preserve CPU state; program changes,
+imports, New and Reset restart it. Layout changes leave execution untouched. Pot position edits
+are saved and undoable live interactions; resistance changes still pause. Buttons and CPU state
+are transient. Serial reaches the firmware only through the wired terminal's TX line and is read
+only from its RX line; the worker has no direct serial command. See [Phase 4](circuit-phase4.md) for the
+basic envelope, source verification, numerical tolerances and visual test steps.
+[Phase 5](circuit-phase5.md) adds NPN state/VBE/VCE/power readings, current/power envelope checks,
+terminal diagnostics and a cited onsemi 2N3904 switching reference. The generated model is not a
+manufacturer SPICE model; limited base drive is an approximate switch estimate, not amplifier
+validation. Floating transistor operating points stop explicitly, without synthetic leakage.
+[Phase 6](circuit-phase6.md) adds wired UART: the terminal specification, USART0 envelope
+(async 5–8 bits, parity, 1/2 stop, U2X; FE0/DOR0/UPE0 and a two-character FIFO), pin ownership,
+UART diagnostics, examples and the USB-serial (RN4) model. Tests: `tests/unit/circuit-uart.test.ts`
+and `tests/e2e/circuit-uart.spec.ts`.
+[Phase 7](circuit-phase7.md) adds guided lessons: `content/circuit/lessons/*.json` (schema
+`app/schemas/circuitLesson.ts`, validated by `check:content`), loaded and evaluated by
+`app/lib/circuit/lessons.ts` and shown by `CircuitLessonPanel.tsx` at
+`#/circuits?lesson=<id>&step=<n>`, also listed on the Tours page. Steps load example circuits and
+declare checks (current, voltage, finding, NPN state, transcript, ADC, glow, parameter, pressed)
+that latch and unlock Next; they are exercise goals shown only in the panel, never diagnostics.
+Finished lessons are kept per browser (`hardware-explorer:circuit-lessons-done`). Budgets:
+`/circuits` transfer ≤ 350 KB, a worker throughput floor and a long-run resource test.
+
+Tests: `tests/unit/circuit-project.test.ts` covers topology, occupancy, transactions, revisions and
+persistence; `circuit-geometry.test.ts` covers transforms, snapping and stale previews.
+`tests/e2e/circuit-project.spec.ts` exercises editing, recovery and mobile accessibility;
+`circuit-assembly.spec.ts` exercises actual terminal picking, camera/drag separation, fitting,
+wire attachment, automatic snapping and graphics fallback. See
+[phase 3 visual verification and model references](circuit-phase3.md), the
+[approved delivery plan](circuit-workspace-plan.md) and [phase 1 feasibility results](circuit-phase1.md).
 
 ---
 
@@ -364,6 +485,13 @@ potentiometer for demos that need them (Uno).
 ## 8. Simulation
 
 ### Shared pieces (`app/lib/sim/`)
+
+An isolated circuit-workspace feasibility harness lives in `tools/circuit/`. Run
+`npm run check:circuit` to validate its numerical/UART cases and generate
+`public/generated/circuit-feasibility.html`, a standalone visual report. It does not change the
+production simulator or provide a circuit editor. Model equations, measured limits and visual
+testing steps are in [`circuit-phase1.md`](circuit-phase1.md); provenance checks are in
+[`circuit-phase1-sources.md`](circuit-phase1-sources.md).
 
 - `Engine` runs a board against the wall clock at 1×, 0.1×, 0.01× or max, in slices capped at 25 ms
   (`MAX_SLICE_MS`), never holding the worker longer than a slice (a board too fast to simulate in real
@@ -669,6 +797,19 @@ Ask improvements (section 14); Pico datasheets in Ask; Pico in-browser compiling
 GCC build like the AVR one) or MicroPython with compiler floating point; more RP2040 registers and a
 QFN pinout drawing; an iCEstick constraints option and bitstream download; fitting the FPGA view;
 3D wires and parts; Pico interrupt tracing (Events tab); more tours and lessons.
+
+The Uno circuit workspace plan is approved in
+[`circuit-workspace-plan.md`](circuit-workspace-plan.md), with source findings in
+[`circuit-workspace-research.md`](circuit-workspace-research.md). Its first delivery is an isolated
+[feasibility harness](circuit-phase1.md). Phase 2 adds the
+[connection-plan editor and portable projects](circuit-phase2.md). Phase 3 adds the
+[movable 3D assembly, virtual-footprint snapping and terminal-based wires](circuit-phase3.md).
+Phase 4 adds [basic electrical behavior, GPIO/ADC coupling and fault diagnostics](circuit-phase4.md).
+Phase 5 adds [grounded-emitter NPN switching and fault explanations](circuit-phase5.md).
+Phase 6 adds [wired UART through the circuit](circuit-phase6.md). Phase 7 adds the
+[learning workflow: guided lessons, accessibility, budgets](circuit-phase7.md), completing the
+approved plan. After each
+delivery, the agent stops for the owner to test and commit before continuing.
 
 ---
 

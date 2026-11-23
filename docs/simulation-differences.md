@@ -7,6 +7,98 @@ and nothing is silently assumed. Add to it whenever something is left out or app
 
 Each entry says what differs, what a learner could notice, and where it comes from.
 
+## Circuit workspace (Phases 4–7)
+
+`#/circuits` now runs the bounded quasi-static electrical models described in
+[the Phase 4 delivery](circuit-phase4.md). It supports resistors, ideal-track potentiometers,
+1 Ω pressed switches, PWL LEDs/diodes, already-powered Uno supply rails, nominal GPIO drive and
+pull-ups, single A0–A5 ADC conversions, grounded-emitter NPN switching and a wired virtual UART
+terminal. These are teaching approximations, not manufacturer SPICE models. No capacitive/inductive
+behavior, heating, destruction, reverse breakdown or power selection is simulated. The existing
+explorers retain their previous behavior and direct Serial monitors.
+
+- Wired UART ([Phase 6](circuit-phase6.md)): the terminal is a virtual 5 V logic-level instrument
+  (100 Ω TX, high-impedance RX, fixed 8N1), not RS-232 or USB. USART0 supports asynchronous 5–8
+  data bits, parity and 1/2 stop bits at normal/double speed; 9-bit, synchronous, master-SPI and
+  multi-processor modes stop. Frames start at the UDR0 write instead of the next baud tick; the
+  receiver starts on the solved edge rather than a 1/16-bit sampling clock; events land on
+  instruction boundaries. UDRE0 stays clear for the whole frame (avr8js timing), so back-to-back
+  transmission waits for each frame rather than using the real write buffer early. DOR0 reads as 1
+  from an overrun until the next UDR0 read, a simplification of its FIFO position. Changing the
+  baud or format during a frame does not affect that frame. The PD1 waveform is generated from the
+  byte and frame settings.
+- The Uno's USB-serial chip (ATmega16U2) is modeled only as a powered, idle TXD holding D0 high
+  through RN4 (1 kΩ, official schematic); its RXD on D1 draws no current. There is no USB host or
+  data, and the 16U2's own output resistance is omitted. A floating D0 therefore reads high, and D0
+  driven low sinks 5 mA through RN4. The circuit workspace has no direct Serial monitor.
+
+- NPN behavior is an authored conservative switch profile, not an imported manufacturer model:
+  IB = max(0, (VBE − 0.65)/50), IC = min(10 IB, max(0, (VCE − 0.1)/2)), IE = IB + IC (A/V/Ω).
+  Its 10:1 drive budget references the saturation-test ratios, not physical active-region gain.
+  The two reference cases stay within the cited VBE/VCE bounds in
+  [onsemi 2N3904/D rev. 3, p. 2](https://www.onsemi.com/pdf/datasheet/2n3904-d.pdf#page=2);
+  those datasheet tests are pulsed (≤300 µs, ≤2% duty), not continuous-operation guarantees.
+  App limits are 0–5 V forward operation, 5 mA base, 50 mA collector and virtual 100 mW power.
+  Emitter must be directly grounded; emitter followers, emitter resistors, reverse operation,
+  diode-connected configurations and analog amplification are outside this validated profile.
+  Weak base drive warns and labels the readings as limited-drive switching estimates. Leakage,
+  storage time, capacitance, temperature and breakdown are absent. An undriven base or an off
+  collector connected only through an ideal diode may be underdetermined and stops with Unknown
+  readings and a correction hint. The examples use visible base pull-down and collector resistors;
+  the solver never adds hidden leakage. See [Phase 5](circuit-phase5.md).
+- GPIO thresholds use guaranteed 5 V logic regions. Intermediate/floating inputs remain unknown;
+  ADC may sample valid intermediate voltages. Unknown reads stop before guessing a consumed bit.
+  Immediate bit masks and ordinary ISR saves/restores preserve validity; other uncertain data flow
+  stops explicitly. PIN synchronizer delays are not modeled. Digital input-disable bits are honored
+  for PIN reads; asynchronous input and peripheral modeling still follows avr8js's implementation.
+- ADC samples at 13.5/1.5 ADC clocks and completes at 25/13. Start follows the initiating instruction,
+  without independently phased prescaler alignment. Events occur on instruction boundaries. Input
+  voltage is validated before quantization; no impedance/noise/reference-settling model is provided.
+  Only single conversions at prescaler 128 with AVCC/internal 1.1 V are supported. Other requested
+  ADC modes stop visibly. Channel and reference are captured at conversion start.
+- Enabled SPI/I²C, unsupported USART modes, comparator coupling, capture interrupts, changed CPU
+  prescaler and sleep are rejected when detected. This is a bounded peripheral profile, not validation of arbitrary AVR
+  programs. Other inherited avr8js limitations remain; not every possible unsupported operation is
+  detected. Passing the supported checks is not a claim of hardware equivalence.
+- Circuit propagation has a 32-round bound per timestamp. Numerical limits are 32 nodes/64 branches,
+  80 nonlinear iterations, 1e-9 A residual and 1e-7 V Newton step. Fractional pot sections below
+  1 µΩ are rejected; exact endpoints are ideal ties. Unresolved islands retain unknown readings.
+  GPIO/ADC rail comparisons allow 1e-8 V numerical roundoff only, before normalization.
+- Guided lessons (Phase 7) check declared goals against the same simulation; a met goal means the
+  model's values matched the exercise, not that real parts would. Circuit simulation is not
+  real-time: on the development container the worker reached 0.55–0.74× real time at a 4× target,
+  so serial text and PWM fades appear slower than on a board. Simulated timing is unaffected.
+- LED glow averages current over simulated time. The trace retains 512 display edges, reports
+  omissions, and never feeds a truncated display stream back into the circuit. The host-time work
+  budget can slow execution below the selected speed; bounded time steps show actual progress.
+- Diagnostics retain active issues and 100 resolved occurrences for this page session. Save/export
+  stores the circuit and program, not diagnostic/processor snapshots. Restore starts paused; Reset
+  clears processor state and buttons. Wiper positions persist. Ordinary rewiring preserves the
+  paused CPU and requires an explicit Run; changing the program starts a new CPU.
+
+The editor's virtual breadboard v1 has 30 rows split into A–E and F–J contacts, plus four separate
+continuous rails of 25 holes each. It is a software definition, not manufacturer-supplied geometry
+or a claim about all breadboards. The generated 3D representation uses 2.54 mm hole pitch and a
+7.62 mm E–F gap. New whole-part snapping checks every lead against an explicit software-defined
+formed footprint and rejects missing/occupied holes atomically. Legacy individual bindings remain
+available; incomplete or misaligned bindings show persistent warnings and dashed visual guides.
+These checks do not certify fit for arbitrary real parts. Body collisions, wire tension and lead
+flex physics are not modeled. Moving a breadboard carries its parts; wire ends follow terminals,
+while bend coordinates remain fixed in world space. Pushbutton contacts 1–2 and 3–4 are the fixed duplicate
+contact pairs in this virtual definition; Phase 4 adds nominal 1 Ω actuated conduction. Generated component
+outlines and reference-page citations are documented in [phase 3](circuit-phase3.md). They are not
+manufacturer-supplied models, and they do not establish electrical ratings or model calibration.
+Any different contact layout must use a new definition version instead of changing saved v1
+projects silently.
+
+`npm run check:circuit` exercises synthetic piecewise-linear resistor/diode/NPN models and a
+sampled 8N1 UART adapter in isolation. These models are not integrated into the learner's board
+explorer. They omit reactive effects, real transistor dynamics, calibrated component tolerances,
+full GPIO electrical behavior and hardware UART oversampling/FIFO/error flags. Unknown or failed
+solves are reported as invalid rather than converted to zero. The report labels its assumptions;
+the full equations, verification scope and timing limits are in
+[`circuit-phase1.md`](circuit-phase1.md). Do not interpret this proof as completed circuit simulation.
+
 ## Raspberry Pi Pico (RP2040, simulated with rp2040js)
 
 ### The boot ROM has no floating-point routines
